@@ -1,7 +1,8 @@
-import { useCallback, useState, type ReactNode } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useIsFetching, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -149,9 +150,19 @@ export function useMismatchGuard() {
   const queryClient = useQueryClient();
   const report = useServerFn(reportGrainMismatch);
   const [ask, setAsk] = useState<{ found: Found[]; resolve: (go: boolean) => void } | null>(null);
+  // Lists that are still loading for the first time. What a container holds is worked out
+  // from those lists, so a check made before they arrive would compare against the wrong
+  // grain (an emptied silo's old paddy, or nothing at all).
+  const stillLoading = useIsFetching({ predicate: (query) => query.state.status === "pending" });
+  const stillLoadingRef = useRef(stillLoading);
+  stillLoadingRef.current = stillLoading;
 
   const run = useCallback(
     async (check: MovementCheck, action: () => unknown) => {
+      if (stillLoadingRef.current > 0) {
+        toast.message(t("Still loading the stock. Try again in a moment."));
+        return;
+      }
       let found: Found[] = [];
       try {
         found = await inspect(queryClient, check);
@@ -184,7 +195,7 @@ export function useMismatchGuard() {
           .catch((error: unknown) => console.error("Mismatch could not be recorded:", error));
       }
     },
-    [queryClient, report],
+    [queryClient, report, t],
   );
 
   const dialog: ReactNode = (

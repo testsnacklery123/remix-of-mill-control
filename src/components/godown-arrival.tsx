@@ -276,7 +276,7 @@ export function GodownBatchesCard({ product }: { product: string }) {
       const { data, error } = await supabase
         .from("godown_batches")
         .select(
-          "id, batch_number, lot_number, variety, quantity, source, created_at, storage_places(name)",
+          "id, batch_number, godown_id, lot_number, variety, quantity, source, created_at, storage_places(name)",
         )
         .eq("product", kind)
         .order("created_at", { ascending: false })
@@ -286,6 +286,26 @@ export function GodownBatchesCard({ product }: { product: string }) {
       return data ?? [];
     },
   });
+  // What arrived is a record of the day it came in; what the lot holds now is read from the lot,
+  // so paddy issued since then is not shown as still lying in the godown.
+  const { data: lots = [] } = useQuery({
+    queryKey: [...LOTS_KEY, "left-now"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("godown_lots")
+        .select("lot_number, storage_place_id, quantity");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const leftNow = (row: { godown_id?: string | null; lot_number?: string | null }) => {
+    const lot = lots.find(
+      (item) =>
+        String(item.storage_place_id) === String(row.godown_id) &&
+        String(item.lot_number) === String(row.lot_number),
+    );
+    return lot ? ton(lot.quantity) : ton(0);
+  };
   if (rows.length === 0) return null;
   return (
     <Card className="mt-6 p-4">
@@ -303,7 +323,8 @@ export function GodownBatchesCard({ product }: { product: string }) {
               <TableHead>{t("Lot")}</TableHead>
               <TableHead>{t("Variety")}</TableHead>
               <TableHead>{t("Godown")}</TableHead>
-              <TableHead className="text-right">{t("Quantity")}</TableHead>
+              <TableHead className="text-right">{t("Arrived")}</TableHead>
+              <TableHead className="text-right">{t("In the lot now")}</TableHead>
               <TableHead>{t("From")}</TableHead>
               <TableHead>{t("Stored at")}</TableHead>
             </TableRow>
@@ -316,6 +337,7 @@ export function GodownBatchesCard({ product }: { product: string }) {
                 <TableCell>{row.variety || "—"}</TableCell>
                 <TableCell>{row.storage_places?.name || "—"}</TableCell>
                 <TableCell className="text-right">{ton(row.quantity)}</TableCell>
+                <TableCell className="text-right">{leftNow(row)}</TableCell>
                 <TableCell>{row.source || "—"}</TableCell>
                 <TableCell>{fmtDateTime(row.created_at)}</TableCell>
               </TableRow>

@@ -725,12 +725,11 @@ function PlantPage() {
       rowsByDryer.set(dryerId, [...(rowsByDryer.get(dryerId) ?? []), row]);
     });
     Array.from(rowsByDryer.entries())
-      .flatMap(([dryerId, rows]) =>
-        currentLoadRuns<any>(
-          rows,
-          (dryers ?? []).find((dryer: any) => String(dryer.id) === dryerId)?.loaded_at,
-        ),
-      )
+      .flatMap(([dryerId, rows]) => {
+        const dryer = (dryers ?? []).find((dryer: any) => String(dryer.id) === dryerId);
+        // An emptied dryer shows no run times at all.
+        return Number(dryer?.quantity || 0) > 0 ? currentLoadRuns<any>(rows, dryer?.loaded_at) : [];
+      })
       .forEach((row: any) => {
         const dryerId = String(row.physical_place_id ?? "");
         const processName = row.process_name || "Dry";
@@ -1701,15 +1700,19 @@ function PlantPage() {
     // Get active/running status
     const dryerRunHistory = useMemo(
       () =>
-        // Only the runs of the load the dryer holds now: a load that has not run yet shows none.
-        currentLoadRuns<any>(
-          (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
-          dryer.loaded_at,
+        // Only the runs of the load the dryer holds now: a load that has not run yet shows none,
+        // and neither does a dryer that has been emptied.
+        (Number(dryer.quantity || 0) > 0
+          ? currentLoadRuns<any>(
+              (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
+              dryer.loaded_at,
+            )
+          : []
         ).sort(
           (a: any, b: any) =>
             new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
         ),
-      [dryerRuns, dryer.id, dryer.loaded_at],
+      [dryerRuns, dryer.id, dryer.loaded_at, dryer.quantity],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;
@@ -2550,15 +2553,19 @@ function PlantPage() {
     const batches = getAssignedPlantBatchesForDryer(dryer);
     const dryerRunHistory = useMemo(
       () =>
-        // Only the runs of the load the dryer holds now: a load that has not run yet shows none.
-        currentLoadRuns<any>(
-          (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
-          dryer.loaded_at,
+        // Only the runs of the load the dryer holds now: a load that has not run yet shows none,
+        // and neither does a dryer that has been emptied.
+        (Number(dryer.quantity || 0) > 0
+          ? currentLoadRuns<any>(
+              (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
+              dryer.loaded_at,
+            )
+          : []
         ).sort(
           (a: any, b: any) =>
             new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
         ),
-      [dryerRuns, dryer.id, dryer.loaded_at],
+      [dryerRuns, dryer.id, dryer.loaded_at, dryer.quantity],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;
@@ -4959,13 +4966,11 @@ function PlantPage() {
                       {transferred ? t("Transfer Completed") : t("Waiting for Transfer Complete")}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {t("Transfer Started")}:{" "}
-                      {new Date(activeBatch.createdAt).toLocaleString(getIntlLocale())}
+                      {t("Transfer Started")}: {fmtDateTime(activeBatch.createdAt)}
                     </div>
                     {transferred && activeBatch.completedAt ? (
                       <div className="mt-1 text-xs font-medium text-green-700">
-                        {t("Transfer Completed")}:{" "}
-                        {new Date(activeBatch.completedAt).toLocaleString(getIntlLocale())}
+                        {t("Transfer Completed")}: {fmtDateTime(activeBatch.completedAt)}
                       </div>
                     ) : null}
                   </div>

@@ -47,10 +47,9 @@ import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { dryerLots } from "@/lib/machine-lots";
-import { ton, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
-import { getIntlLocale } from "@/lib/language-settings";
 
 type Selection = {
   id: string;
@@ -132,7 +131,7 @@ function AnalysisTable({ records }: { records: Analysis[] }) {
                 {record.moisture == null ? "—" : `${record.moisture}%`}
               </td>
               <td className="py-1 text-right text-muted-foreground">
-                {new Date(record.created_at).toLocaleString(getIntlLocale())}
+                {fmtDateTime(record.created_at)}
               </td>
             </tr>
           ))}
@@ -872,15 +871,13 @@ export function IssueToDryerPanel() {
                 {transferred ? t("Transfer Completed") : t("Waiting for Transfer Complete")}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                {t("Transfer Started")}: {new Date(batch.createdAt).toLocaleString(getIntlLocale())}
+                {t("Transfer Started")}: {fmtDateTime(batch.createdAt)}
               </div>
               {transferred &&
               (batch.holdingEntry?.transferred_at || batch.holdingEntry?.closed_at) ? (
                 <div className="mt-1 text-xs font-medium text-green-700">
                   {t("Transfer Completed")}:{" "}
-                  {new Date(
-                    batch.holdingEntry.transferred_at || batch.holdingEntry.closed_at,
-                  ).toLocaleString(getIntlLocale())}
+                  {fmtDateTime(batch.holdingEntry.transferred_at || batch.holdingEntry.closed_at)}
                 </div>
               ) : null}
             </div>

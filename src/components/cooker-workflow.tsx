@@ -29,7 +29,7 @@ import {
   useStorageRecentActivity,
   type StorageRecentActivity,
 } from "@/lib/storage-recent-activity";
-import { ton, sentenceCaseProcess } from "@/lib/format";
+import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
 import { isDestinationAllowed } from "@/lib/transfer-rules";
@@ -66,7 +66,6 @@ import { QuickFillChips } from "@/components/quick-fill-chips";
 import { matchSourceQuantity } from "@/lib/quick-fill";
 import { TRANSFER_SHAPE_NOTE, canAddSource, isManyToMany } from "@/lib/transfer-shape";
 import { useLanguage } from "@/lib/language";
-import { getIntlLocale } from "@/lib/language-settings";
 
 function duration(
   start: string | null | undefined,
@@ -588,7 +587,7 @@ function CookerCard({
     displayOperation?.status === "issued" && displayOperation.transfer_completed_at
       ? "HOLDING"
       : displayOperation
-        ? displayOperation.status.toUpperCase()
+        ? w(String(displayOperation.status).toUpperCase())
         : "OFF";
   useEffect(() => {
     if (!isCooking && !hasActiveCookerRun) return;
@@ -793,15 +792,13 @@ function CookerCard({
                 <div>
                   <span className="text-muted-foreground">{w("First Cook Started:")}</span>{" "}
                   {displayOperation?.cooking_started_at
-                    ? new Date(displayOperation.cooking_started_at).toLocaleString(getIntlLocale())
+                    ? fmtDateTime(displayOperation.cooking_started_at)
                     : "—"}
                 </div>
                 <div>
                   <span className="text-muted-foreground">{w("Last Cook Ended:")}</span>{" "}
                   {displayOperation?.cooking_completed_at
-                    ? new Date(displayOperation.cooking_completed_at).toLocaleString(
-                        getIntlLocale(),
-                      )
+                    ? fmtDateTime(displayOperation.cooking_completed_at)
                     : "—"}
                 </div>
                 <div>
@@ -1072,9 +1069,7 @@ function CookerCard({
                                 {record.moisture != null ? `${record.moisture}%` : "—"}
                               </td>
                               <td className="py-1">
-                                {record.created_at
-                                  ? new Date(record.created_at).toLocaleString(getIntlLocale())
-                                  : "—"}
+                                {record.created_at ? fmtDateTime(record.created_at) : "—"}
                               </td>
                             </tr>
                           ))}
@@ -1102,15 +1097,10 @@ function CookerCard({
                           <div>Cycle {index + 1}</div>
                           <div>
                             Started:{" "}
-                            {operation.started_at
-                              ? new Date(operation.started_at).toLocaleString(getIntlLocale())
-                              : "—"}
+                            {operation.started_at ? fmtDateTime(operation.started_at) : "—"}
                           </div>
                           <div>
-                            Ended:{" "}
-                            {operation.ended_at
-                              ? new Date(operation.ended_at).toLocaleString(getIntlLocale())
-                              : "—"}
+                            Ended: {operation.ended_at ? fmtDateTime(operation.ended_at) : "—"}
                           </div>
                           <div>Duration: {duration(operation.started_at, operation.ended_at)}</div>
                           <div>
@@ -1391,7 +1381,7 @@ export function CookerWorkflow({
           .order("name")
       ).data ?? [],
   });
-  const { data: cookers = [] } = useQuery({
+  const { data: cookers = [], isFetched: cookersLoaded } = useQuery({
     queryKey: ["cooker-storage-places", equipment],
     queryFn: async () =>
       (
@@ -1450,7 +1440,7 @@ export function CookerWorkflow({
           .order("plant_batch_number", { ascending: true })
       ).data ?? [],
   });
-  const { data: allCookerHoldingEntries = [] } = useQuery({
+  const { data: allCookerHoldingEntries = [], isFetched: holdingsLoaded } = useQuery({
     queryKey: ["cooker-holding-entries"],
     queryFn: async () =>
       (
@@ -1528,7 +1518,7 @@ export function CookerWorkflow({
       ).data ?? [],
     refetchInterval: 5000,
   });
-  const { data: allOperations = [] } = useQuery({
+  const { data: allOperations = [], isFetched: operationsLoaded } = useQuery({
     queryKey: ["cooker-operations"],
     queryFn: async () =>
       (
@@ -2570,7 +2560,21 @@ export function CookerWorkflow({
     );
     const batchProcess = sentenceCaseProcess(entryBatch?.process) || "—";
     const batchVariety = entryBatch?.variety || "—";
-    const when = (value: any) => (value ? new Date(value).toLocaleString(getIntlLocale()) : "—");
+    // While the transfer waits, the destination shows what it holds now ("Empty" for nothing).
+    const waitingContents = unloadDestinations.map((destination: any) =>
+      destinationContents(destination.place),
+    );
+    const waitingText = (values: string[]) =>
+      Array.from(new Set(values.filter(Boolean))).join(", ") || "Empty";
+    const waitingProcess = waitingText(
+      waitingContents.map((item: { process: string }) =>
+        item.process ? sentenceCaseProcess(item.process) : "",
+      ),
+    );
+    const waitingVariety = waitingText(
+      waitingContents.map((item: { variety: string }) => item.variety),
+    );
+    const when = (value: any) => (value ? fmtDateTime(value) : "—");
     return (
       <Card
         key={entry.id}
@@ -2612,8 +2616,8 @@ export function CookerWorkflow({
             </div>
             <div>
               <div className="font-semibold text-slate-700">DESTINATION</div>
-              <div>Process: {transferred ? batchProcess : "—"}</div>
-              <div>Variety: {transferred ? batchVariety : "—"}</div>
+              <div>Process: {transferred ? batchProcess : waitingProcess}</div>
+              <div>Variety: {transferred ? batchVariety : waitingVariety}</div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm">
@@ -3352,10 +3356,7 @@ export function CookerWorkflow({
                                 <div className="font-semibold text-slate-700">DESTINATION</div>
                                 <div>{cooker?.name || w("Cooker")}</div>
                                 <div className="text-muted-foreground">
-                                  Entered:{" "}
-                                  {entry.entered_at
-                                    ? new Date(entry.entered_at).toLocaleString(getIntlLocale())
-                                    : "—"}
+                                  Entered: {entry.entered_at ? fmtDateTime(entry.entered_at) : "—"}
                                 </div>
                               </div>
                             </div>
@@ -3438,9 +3439,7 @@ export function CookerWorkflow({
                                           </td>
                                           <td className="py-1 text-right text-muted-foreground">
                                             {record.created_at
-                                              ? new Date(record.created_at).toLocaleString(
-                                                  getIntlLocale(),
-                                                )
+                                              ? fmtDateTime(record.created_at)
                                               : "—"}
                                           </td>
                                         </tr>
@@ -3513,7 +3512,11 @@ export function CookerWorkflow({
                               : (cookedBatch ?? cookerPlantBatch);
                           const plantBatchNumber = sourcePlantBatchNumber(operation, plantBatches);
                           const cookerRunHistory = operation.cooker_runs ?? [];
-                          const sourceRows = cookerSourceRows(operation, sourcePlaces, plantBatches);
+                          const sourceRows = cookerSourceRows(
+                            operation,
+                            sourcePlaces,
+                            plantBatches,
+                          );
                           const sourcePlantBatchId =
                             sourceRows.find((source: any) => source.plantBatchId)?.plantBatchId ??
                             plantBatches.find(
@@ -3564,11 +3567,7 @@ export function CookerWorkflow({
                                     </div>
                                     <div className="mt-1 text-xs text-muted-foreground">
                                       Transfer Started:{" "}
-                                      {operation.issued_at
-                                        ? new Date(operation.issued_at).toLocaleString(
-                                            getIntlLocale(),
-                                          )
-                                        : "—"}
+                                      {operation.issued_at ? fmtDateTime(operation.issued_at) : "—"}
                                     </div>
                                   </div>
                                   <Badge variant="secondary">
@@ -3690,9 +3689,7 @@ export function CookerWorkflow({
                                                     </td>
                                                     <td className="py-1 text-right text-muted-foreground">
                                                       {record.created_at
-                                                        ? new Date(
-                                                            record.created_at,
-                                                          ).toLocaleString("en-IN")
+                                                        ? fmtDateTime(record.created_at)
                                                         : "—"}
                                                     </td>
                                                   </tr>
@@ -3716,14 +3713,8 @@ export function CookerWorkflow({
                                       {cookerRunHistory.map((run: any, index: number) => (
                                         <div key={run.id || index}>
                                           {w("Cook")} {index + 1}:{" "}
-                                          {run.started_at
-                                            ? new Date(run.started_at).toLocaleString(
-                                                getIntlLocale(),
-                                              )
-                                            : "—"}
-                                          {run.ended_at
-                                            ? ` → ${new Date(run.ended_at).toLocaleString(getIntlLocale())}`
-                                            : ""}
+                                          {run.started_at ? fmtDateTime(run.started_at) : "—"}
+                                          {run.ended_at ? ` → ${fmtDateTime(run.ended_at)}` : ""}
                                         </div>
                                       ))}
                                     </div>
@@ -3783,9 +3774,7 @@ export function CookerWorkflow({
                                                 </td>
                                                 <td className="py-1 text-right text-muted-foreground">
                                                   {record.created_at
-                                                    ? new Date(record.created_at).toLocaleString(
-                                                        "en-IN",
-                                                      )
+                                                    ? fmtDateTime(record.created_at)
                                                     : "—"}
                                                 </td>
                                               </tr>
@@ -3901,8 +3890,7 @@ export function CookerWorkflow({
                               {cooker?.name || w("Cooker")} ·{w("Waiting for Start Cooking")}
                             </div>
                             <div className="mt-1 text-xs font-semibold text-green-700">
-                              Transfer Completed:{" "}
-                              {new Date(entry.transferred_at).toLocaleString(getIntlLocale())}
+                              Transfer Completed: {fmtDateTime(entry.transferred_at)}
                             </div>
                           </div>
                           <Badge variant="secondary">{ton(entry.quantity)} TRANSFERRED</Badge>
@@ -3959,15 +3947,10 @@ export function CookerWorkflow({
                                 </div>
                                 <div className="mt-1 text-xs text-muted-foreground">
                                   Transfer Started:{" "}
-                                  {operation.issued_at
-                                    ? new Date(operation.issued_at).toLocaleString(getIntlLocale())
-                                    : "—"}
+                                  {operation.issued_at ? fmtDateTime(operation.issued_at) : "—"}
                                 </div>
                                 <div className="mt-1 text-xs font-semibold text-green-700">
-                                  Transfer Completed:{" "}
-                                  {new Date(operation.transfer_completed_at).toLocaleString(
-                                    getIntlLocale(),
-                                  )}
+                                  Transfer Completed: {fmtDateTime(operation.transfer_completed_at)}
                                 </div>
                               </div>
                               <Badge variant="secondary">TRANSFERRED</Badge>
@@ -4054,15 +4037,10 @@ export function CookerWorkflow({
                                       </div>
                                       <div>
                                         Started:{" "}
-                                        {run.started_at
-                                          ? new Date(run.started_at).toLocaleString(getIntlLocale())
-                                          : "—"}
+                                        {run.started_at ? fmtDateTime(run.started_at) : "—"}
                                       </div>
                                       <div>
-                                        Ended:{" "}
-                                        {run.ended_at
-                                          ? new Date(run.ended_at).toLocaleString(getIntlLocale())
-                                          : "—"}
+                                        Ended: {run.ended_at ? fmtDateTime(run.ended_at) : "—"}
                                       </div>
                                     </div>
                                   ))}
@@ -4104,9 +4082,7 @@ export function CookerWorkflow({
                                           </td>
                                           <td className="py-1 text-right">
                                             {record.created_at
-                                              ? new Date(record.created_at).toLocaleString(
-                                                  getIntlLocale(),
-                                                )
+                                              ? fmtDateTime(record.created_at)
                                               : "—"}
                                           </td>
                                         </tr>
@@ -4139,9 +4115,7 @@ export function CookerWorkflow({
                               </div>
                               <div className="mt-1 text-xs text-muted-foreground">
                                 Transfer completed:{" "}
-                                {entry.completed_at
-                                  ? new Date(entry.completed_at).toLocaleString()
-                                  : ""}
+                                {entry.completed_at ? fmtDateTime(entry.completed_at) : ""}
                               </div>
                             </div>
                             <Badge variant="secondary">TRANSFERRED</Badge>
@@ -4196,20 +4170,25 @@ export function CookerWorkflow({
         ) : (
           <>
             <div className={`space-y-4 ${tab === "cooker" ? "" : "hidden"}`}>
-              {tab === "cooker" && cookersWithCurrentBatches.length === 0 && (
-                <Card className="p-6 text-center text-sm text-muted-foreground">
-                  <div className="font-medium text-foreground">
-                    {cookers.length === 0
-                      ? w("No cookers have been added yet")
-                      : w("No cooker is loaded right now")}
-                  </div>
-                  <div className="mt-1">
-                    {cookers.length === 0
-                      ? w("Add a cooker in Silos, then issue grain to it.")
-                      : w("Issue grain to a cooker and it will appear here.")}
-                  </div>
-                </Card>
-              )}
+              {/* Said only once the machines and their loads are known, never while they load. */}
+              {tab === "cooker" &&
+                cookersLoaded &&
+                holdingsLoaded &&
+                operationsLoaded &&
+                cookersWithCurrentBatches.length === 0 && (
+                  <Card className="p-6 text-center text-sm text-muted-foreground">
+                    <div className="font-medium text-foreground">
+                      {cookers.length === 0
+                        ? w("No cookers have been added yet")
+                        : w("No cooker is loaded right now")}
+                    </div>
+                    <div className="mt-1">
+                      {cookers.length === 0
+                        ? w("Add a cooker in Silos, then issue grain to it.")
+                        : w("Issue grain to a cooker and it will appear here.")}
+                    </div>
+                  </Card>
+                )}
               {tab === "cooker" && (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {cookersWithCurrentBatches.map((cooker: any) => (
@@ -4291,9 +4270,7 @@ export function CookerWorkflow({
                                 <QuickFillChips
                                   value={unloadQuantity}
                                   max={unloadAvailable}
-                                  fills={[
-                                    { label: w("Use Full Cooker"), value: unloadAvailable },
-                                  ]}
+                                  fills={[{ label: w("Use Full Cooker"), value: unloadAvailable }]}
                                   onChange={(next) =>
                                     setUnloadQuantity(next > 0 ? String(next) : "")
                                   }
@@ -4342,7 +4319,8 @@ export function CookerWorkflow({
                                     setUnloadOperationId(String(operation.id));
                                   }}
                                 >
-                                  {cooker?.name || w("Cooker")} · {equipment === "boiler" ? "BB" : "CB"}-
+                                  {cooker?.name || w("Cooker")} ·{" "}
+                                  {equipment === "boiler" ? "BB" : "CB"}-
                                   {loadBatchNumber(operation, cookedBatch) ?? "—"}
                                   <span>{ton(cookedBatch?.remaining_quantity)}</span>
                                 </Button>
@@ -4412,16 +4390,10 @@ export function CookerWorkflow({
                                       Cycle {index + 1}
                                     </div>
                                     <div>
-                                      Started:{" "}
-                                      {run.started_at
-                                        ? new Date(run.started_at).toLocaleString(getIntlLocale())
-                                        : "—"}
+                                      Started: {run.started_at ? fmtDateTime(run.started_at) : "—"}
                                     </div>
                                     <div>
-                                      Ended:{" "}
-                                      {run.ended_at
-                                        ? new Date(run.ended_at).toLocaleString(getIntlLocale())
-                                        : "—"}
+                                      Ended: {run.ended_at ? fmtDateTime(run.ended_at) : "—"}
                                     </div>
                                     <div>
                                       Duration: {formatDurationSeconds(runDurationSeconds(run))}

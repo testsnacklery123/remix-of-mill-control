@@ -18,14 +18,13 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { sentenceCaseProcess } from "@/lib/format";
+import { fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { MillAnalysisDialog } from "@/components/mill-analysis-dialog";
 import { MillBatchReportLink, millProcessText } from "@/components/mill-batch-report";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { QuickFillChips } from "@/components/quick-fill-chips";
 import { useLanguage } from "@/lib/language";
-import { getIntlLocale } from "@/lib/language-settings";
 import {
   MILL_SOURCE,
   limitToRoom,
@@ -379,7 +378,7 @@ function MillPage() {
               {millProcessText(transfer.process)}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
-              {t("Issued:")} {new Date(transfer.issued_at).toLocaleString(getIntlLocale())}
+              {t("Issued:")} {fmtDateTime(transfer.issued_at)}
             </div>
           </div>
           <Button variant="outline" onClick={() => setAnalysisTransfer(transfer)}>

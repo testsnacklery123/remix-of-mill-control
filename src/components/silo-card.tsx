@@ -268,6 +268,7 @@ export function SiloCard({
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return String(value);
     return date.toLocaleString(getIntlLocale(), {
+      timeZone: "Asia/Kolkata",
       day: "2-digit",
       month: "2-digit",
       year: "2-digit",
