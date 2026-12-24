@@ -35,6 +35,7 @@ import { useRouteNotices } from "@/lib/use-route-notices";
 import { isDestinationAllowed } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import {
+  destinationsHeading,
   isGodownKind,
   isRiceKind,
   PLACE_KIND_LABELS,
@@ -119,6 +120,25 @@ function placeTypeLabel(type: string | null | undefined) {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
+}
+
+/**
+ * Every analysis saved for a load, oldest first. Analysis is saved against the load itself,
+ * the batch waiting in the machine, or the finished batch, depending on when it was taken.
+ */
+function operationAnalysisRecords(operation: any, finishedBatch?: any) {
+  const records = [
+    ...(operation?.cooker_analysis_records ?? []),
+    ...(firstRelation(operation?.cooker_plant_batches)?.cooker_analysis_records ?? []),
+    ...(firstRelation(operation?.cooked_plant_batches)?.cooker_analysis_records ?? []),
+    ...(finishedBatch?.cooker_analysis_records ?? []),
+  ];
+  return Array.from(new Map(records.map((record: any) => [String(record.id), record])).values())
+    .filter((record: any) => record.analysis_scope !== "combined")
+    .sort(
+      (a: any, b: any) =>
+        new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
+    );
 }
 
 function paddyIssueBatch(issue: any) {
@@ -1896,10 +1916,7 @@ export function CookerWorkflow({
     (a: any, b: any) =>
       new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
   );
-  const unloadAnalysisRecords = [...(unloadBatch?.cooker_analysis_records ?? [])].sort(
-    (a: any, b: any) =>
-      new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime(),
-  );
+  const unloadAnalysisRecords = operationAnalysisRecords(unloadOperation, unloadBatch);
   const unloadSourceTotal = Math.max(
     Number(unloadBatch?.remaining_quantity || 0),
     Number(selectedUnloadCooker?.quantity || 0),
@@ -2515,12 +2532,7 @@ export function CookerWorkflow({
     const tone = transferred ? "green" : "blue";
     const border = transferred ? "border-green-200" : "border-blue-200";
     const runs = entryOperation?.cooker_runs ?? [];
-    const analysisRecords = [...(entryBatch?.cooker_analysis_records ?? [])]
-      .filter((record: any) => record.analysis_scope !== "combined")
-      .sort(
-        (a: any, b: any) =>
-          new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
-      );
+    const analysisRecords = operationAnalysisRecords(entryOperation, entryBatch);
     const unloadDestinations = (entry.cooker_unload_destinations ?? []).map((destination: any) => ({
       ...destination,
       place: destinations.find(
@@ -2592,14 +2604,18 @@ export function CookerWorkflow({
               <div className="text-muted-foreground">{ton(entry.unload_quantity)}</div>
             </div>
             <div>
-              <div className="mb-2 text-xs text-muted-foreground">To Silos</div>
+              <div className="mb-2 text-xs text-muted-foreground">
+                {destinationsHeading(
+                  unloadDestinations.map((destination: any) => destination.place?.type),
+                )}
+              </div>
               {unloadDestinations.length === 0 ? (
                 <div className="text-muted-foreground">—</div>
               ) : (
                 unloadDestinations.map((destination: any) => (
                   <div key={destination.id} className="mb-2 last:mb-0">
                     <Badge variant="outline" className="mb-1">
-                      {placeTypeLabel(destination.place?.type)}
+                      {placeTypeLabel(destination.place?.type) || "Destination"}
                     </Badge>
                     <div className="font-medium">{destination.place?.name || "Destination"}</div>
                     <div className="text-muted-foreground">{ton(destination.quantity)}</div>
@@ -2888,31 +2904,18 @@ export function CookerWorkflow({
                             </div>
                           </div>
                         </div>
-                        {selectedCurrentSourceBatches.length > 0 ? (
+                        {selectedSourceBatches.length > 0 ? (
                           <div className="mt-4 space-y-3">
                             <div className="text-xs text-muted-foreground">Current batches</div>
-                            {selectedCurrentSourceBatches.map((item: any) => (
+                            {selectedSourceBatches.map((item: any) => (
                               <div
                                 key={`${item.sourceSiloId}-${item.id}`}
                                 className="rounded-2xl border border-border bg-slate-50 p-3"
                               >
                                 {(() => {
-                                  const used =
-                                    Number(item.used_qty || 0) +
-                                    (item.production_runs ?? [])
-                                      .filter(
-                                        (run: any) =>
-                                          String(run.paddy_silo_id) === String(item.sourceSiloId),
-                                      )
-                                      .reduce(
-                                        (sum: number, run: any) =>
-                                          sum + Number(run.paddy_used_qtl || 0),
-                                        0,
-                                      );
-                                  const remaining = Math.max(
-                                    0,
-                                    Number(item.issued_qty || 0) - used,
-                                  );
+                                  // What the silo holds of this batch right now; earlier usage
+                                  // is already taken off by the movement record.
+                                  const remaining = Math.max(0, Number(item.issued_qty || 0));
                                   return (
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="font-medium">
@@ -4142,6 +4145,20 @@ export function CookerWorkflow({
         ) : (
           <>
             <div className={`space-y-4 ${tab === "cooker" ? "" : "hidden"}`}>
+              {tab === "cooker" && cookersWithCurrentBatches.length === 0 && (
+                <Card className="p-6 text-center text-sm text-muted-foreground">
+                  <div className="font-medium text-foreground">
+                    {cookers.length === 0
+                      ? w("No cookers have been added yet")
+                      : w("No cooker is loaded right now")}
+                  </div>
+                  <div className="mt-1">
+                    {cookers.length === 0
+                      ? w("Add a cooker in Silos, then issue grain to it.")
+                      : w("Issue grain to a cooker and it will appear here.")}
+                  </div>
+                </Card>
+              )}
               {tab === "cooker" && (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {cookersWithCurrentBatches.map((cooker: any) => (

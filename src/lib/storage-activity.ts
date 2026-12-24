@@ -17,7 +17,7 @@ export function getDryerActivityDisplayStatus(input: {
   isRunning: boolean;
   activityStatus?: string | null;
   hasActiveUnload: boolean;
-  hasCurrentBatch: boolean;
+  hasCurrentBatch?: boolean;
   quantity: number | string | null | undefined;
 }): DryerActivityDisplayStatus {
   if (input.isRunning) return { status: "Drying", color: "text-emerald-700" };
@@ -29,7 +29,9 @@ export function getDryerActivityDisplayStatus(input: {
   if (activityStatus === "unloading" || input.hasActiveUnload) {
     return { status: "Unloading", color: "text-orange-700" };
   }
-  if (input.hasCurrentBatch && toStorageNumber(input.quantity) > 0) {
+  // Grain in the dryer is held whether or not a drying batch exists yet: a load can arrive
+  // straight from intake or another machine before the dryer is ever started.
+  if (toStorageNumber(input.quantity) > 0) {
     return { status: "Holding", color: "text-blue-700" };
   }
   return { status: "Empty", color: "text-slate-700" };

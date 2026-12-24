@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { processKey } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 import { allowedDestinations } from "@/lib/transfer-rules";
-import { isGodownKind, PLACE_KIND_LABELS, placeEntries } from "@/lib/storage-moves";
+import {
+  destinationsHeading,
+  isGodownKind,
+  PLACE_KIND_LABELS,
+  placeEntries,
+} from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
@@ -54,6 +59,7 @@ import { SiloCard } from "@/components/silo-card";
 import { DryAnalysisDialog } from "@/components/dry-analysis-dialog";
 import { UnloadSiloAnalysisDialog } from "@/components/unload-silo-analysis-dialog";
 import { CookerWorkflow } from "@/components/cooker-workflow";
+import { plantBatchesInDryer } from "@/lib/dryer-assignments";
 import { IssueToDryerPanel } from "@/components/issue-to-dryer-panel";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import {
@@ -726,14 +732,14 @@ function PlantPage() {
         ),
       )
       .forEach((row: any) => {
-      const dryerId = String(row.physical_place_id ?? "");
-      const processName = row.process_name || "Dry";
-      const key = `${row.cycle_number}:${row.process_type}:${processName}`;
-      const end = row.ended_at ? new Date(row.ended_at).getTime() : Date.now();
-      const seconds = Math.max(0, Math.floor((end - new Date(row.started_at).getTime()) / 1000));
-      const groups = histories.get(dryerId) ?? new Map<string, number>();
-      groups.set(key, (groups.get(key) ?? 0) + seconds);
-      histories.set(dryerId, groups);
+        const dryerId = String(row.physical_place_id ?? "");
+        const processName = row.process_name || "Dry";
+        const key = `${row.cycle_number}:${row.process_type}:${processName}`;
+        const end = row.ended_at ? new Date(row.ended_at).getTime() : Date.now();
+        const seconds = Math.max(0, Math.floor((end - new Date(row.started_at).getTime()) / 1000));
+        const groups = histories.get(dryerId) ?? new Map<string, number>();
+        groups.set(key, (groups.get(key) ?? 0) + seconds);
+        histories.set(dryerId, groups);
       });
 
     return new Map(
@@ -829,6 +835,22 @@ function PlantPage() {
           .eq("type", "cooker")
           .order("name")
       ).data ?? [],
+  });
+
+  // The other kinds a dryer may be unloaded into once Settings allows them.
+  const { data: moreUnloadPlaces = [] } = useQuery({
+    queryKey: ["storage-more-unload-places"],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty",
+          )
+          .in("type", ["dryer", "boiler", "rice_silo", "final_rice_silo"])
+          .order("name")
+      ).data ?? [],
+    refetchInterval: 5000,
   });
 
   const { data: dryingEvents } = useQuery({
@@ -1283,7 +1305,7 @@ function PlantPage() {
 
     const currentAssignments = getCurrentSessionEventsForDryer(dryerId);
 
-    return currentAssignments
+    const sessionEntries = currentAssignments
       .map((event: any) => {
         const sessionId = String(event?.drying_session_id ?? "").trim();
         const quantity = Number(event?.qty ?? 0);
@@ -1309,8 +1331,16 @@ function PlantPage() {
           entry.plantBatchNumber !== undefined &&
           entry.plantBatchNumber !== null &&
           Number(entry.quantity ?? 0) > 0,
-      )
-      .sort((a, b) => Number(a.plantBatchNumber ?? 0) - Number(b.plantBatchNumber ?? 0));
+      );
+
+    // Loads that came straight from intake or another machine have no drying session yet.
+    return plantBatchesInDryer({
+      dryerId,
+      sessionEntries,
+      holdings: dryerHoldingEntries as any[],
+      plantBatchById,
+      loaded: { process: dryer?.loading_process, variety: dryer?.loading_variety },
+    });
   };
 
   const getAssignedPlantBatchForDryer = (dryer: any) => {
@@ -1398,19 +1428,15 @@ function PlantPage() {
         ...(dryers || []),
         ...(godowns || []),
         ...(cookers || []),
+        // Boilers and rice silos, so a boiler is never shown as an unnamed cooker.
+        ...(moreUnloadPlaces as any[]),
       ].find((s: any) => String(s.id) === String(dest.target_silo_id));
-      const destType =
-        silo?.type === "paddy_silo"
-          ? "Paddy Silo"
-          : silo?.type === "mill_paddy_silo"
-            ? "Mill Paddy Silo"
-            : isGodownKind(silo?.type)
-              ? (PLACE_KIND_LABELS[String(silo?.type)] ?? "Godown Silo")
-              : "Cooker";
+      const destType = PLACE_KIND_LABELS[String(silo?.type)] ?? "Destination";
       return {
         destId: dest.target_silo_id,
         destName: silo?.name || "Unknown",
         destType,
+        destKind: silo?.type ? String(silo.type) : "",
         qty: Number(dest.quantity || 0),
         lotNumber: dest.lot_number || undefined,
       };
@@ -1459,6 +1485,7 @@ function PlantPage() {
     paddySilos,
     godowns,
     cookers,
+    moreUnloadPlaces,
     dryerRuns,
     dryingEvents,
   ]);
@@ -1744,7 +1771,7 @@ function PlantPage() {
         return getAssignedPlantBatchesForDryer(dryer);
       }
       return driedBatchInfo.sourceDetails || [];
-    }, [driedBatchInfo, dryer.id]);
+    }, [driedBatchInfo, dryer, dryerHoldingEntries, dryingEvents, plantBatches]);
 
     const openUnloadAnalysisDialog = (batchInfo: any) => {
       if (!batchInfo?.id) return;
@@ -3375,21 +3402,6 @@ function PlantPage() {
     () => new Map((godowns ?? []).map((g: any) => [g.id, g.name])),
     [godowns],
   );
-  // The other kinds a dryer may be unloaded into once Settings allows them.
-  const { data: moreUnloadPlaces = [] } = useQuery({
-    queryKey: ["storage-more-unload-places"],
-    queryFn: async () =>
-      (
-        await supabase
-          .from("storage_places")
-          .select(
-            "id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty",
-          )
-          .in("type", ["dryer", "boiler", "rice_silo", "final_rice_silo"])
-          .order("name")
-      ).data ?? [],
-    refetchInterval: 5000,
-  });
   const allUnloadDestinations = useMemo(
     () => [
       ...(paddySilos ?? []),
@@ -4751,6 +4763,7 @@ function PlantPage() {
         destId: string;
         destName: string;
         destType: string;
+        destKind: string;
         qty: number;
         lotNumber?: string;
       }>;
@@ -4997,7 +5010,13 @@ function PlantPage() {
                     </div>
                   </div>
                   <div>
-                    <div className="mb-2 text-xs text-muted-foreground">{t("To Silos")}</div>
+                    <div className="mb-2 text-xs text-muted-foreground">
+                      {t(
+                        destinationsHeading(
+                          activeBatch.unloadDestinations.map((dest) => dest.destKind),
+                        ),
+                      )}
+                    </div>
                     {activeBatch.unloadDestinations.map((dest, idx) => (
                       <div key={idx} className="mb-2">
                         <Badge variant="outline" className="mb-1">

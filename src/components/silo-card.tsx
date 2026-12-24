@@ -23,6 +23,11 @@ import type { StorageRecentActivity } from "@/lib/storage-recent-activity";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
 
+/** Each name once, in the order first seen, leaving out blanks. */
+function uniqueLabels(values: Array<string | null | undefined>): string[] {
+  return Array.from(new Set(values.map((value) => String(value ?? "").trim()).filter(Boolean)));
+}
+
 export interface InventoryEntry {
   id: string;
   quantity: number;
@@ -200,10 +205,11 @@ export function SiloCard({
   const isActiveMovement =
     ["loading", "unloading"].includes(String(activity).toLowerCase()) ||
     ["loading_started", "unloading_started"].includes(recentActivity?.eventType ?? "");
-  const displayVarieties = isEmptySilo ? [] : inventoryVarieties.slice(0, 1);
+  // A silo holding mixed batches names every process and variety inside it, not just the first.
+  const displayVarieties = isEmptySilo ? [] : uniqueLabels(inventoryVarieties);
   const displayProcesses = isEmptySilo
     ? []
-    : inventoryProcesses.slice(0, 1).map((process) => sentenceCaseProcess(process));
+    : uniqueLabels(inventoryProcesses.map((process) => sentenceCaseProcess(process)));
   const metadataVarieties = isEmptySilo
     ? isActiveMovement && movementMetadataVariety
       ? [movementMetadataVariety]
@@ -221,7 +227,7 @@ export function SiloCard({
       ? displayProcesses
       : isMovement && movementMetadataProcess
         ? [sentenceCaseProcess(movementMetadataProcess)]
-        : processes.map((process) => sentenceCaseProcess(process)).slice(0, 1);
+        : uniqueLabels(processes.map((process) => sentenceCaseProcess(process)));
   const latestLoadedAt = inventory.reduce<number | null>((latest, entry) => {
     if (!entry.loadedAt) return latest;
     const timestamp = new Date(String(entry.loadedAt)).getTime();

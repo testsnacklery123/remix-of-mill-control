@@ -39,6 +39,28 @@ export const PLACE_KIND_LABELS: Record<string, string> = {
   boiler: "Boiler",
 };
 
+const DESTINATION_GROUPS: Record<string, string> = {
+  godown: "To Godowns",
+  godown_silos: "To Godowns",
+  paddy_silo: "To Silos",
+  mill_paddy_silo: "To Silos",
+  rice_silo: "To Silos",
+  final_rice_silo: "To Silos",
+  dryer: "To Dryers",
+  cooker: "To Cookers",
+  boiler: "To Boilers",
+};
+
+/**
+ * The heading over a list of destinations, named after what they are:
+ * "To Boilers" when every one is a boiler, "To Destinations" when the kinds differ or are not known.
+ */
+export function destinationsHeading(types: unknown[]): string {
+  const groups = new Set(types.map((type) => DESTINATION_GROUPS[String(type)] ?? ""));
+  const only = groups.size === 1 ? [...groups][0] : "";
+  return only || "To Destinations";
+}
+
 /** The storage kinds whose lots come from production and polishing records. */
 export function isRiceKind(type: unknown): boolean {
   return type === "rice_silo" || type === "final_rice_silo";
