@@ -3129,6 +3129,7 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           deleted_by_email: string | null
+          direct_loaded_qty: number
           drying_event_id: string | null
           id: string
           is_deleted: boolean
@@ -3153,6 +3154,7 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_by_email?: string | null
+          direct_loaded_qty?: number
           drying_event_id?: string | null
           id?: string
           is_deleted?: boolean
@@ -3176,6 +3178,7 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           deleted_by_email?: string | null
+          direct_loaded_qty?: number
           drying_event_id?: string | null
           id?: string
           is_deleted?: boolean
@@ -5379,6 +5382,10 @@ export type Database = {
           p_qty: number
           p_variety: string
         }
+        Returns: undefined
+      }
+      mark_issue_placed_in_plant: {
+        Args: { p_issue_id: string }
         Returns: undefined
       }
       master_reset: { Args: Record<PropertyKey, never>; Returns: undefined }
