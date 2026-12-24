@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      _import_rows: {
+        Row: {
+          ord: number
+          row: NonNullable<Json>
+          tbl: string
+        }
+        ComputedFields: never
+        Insert: {
+          ord?: number
+          row: NonNullable<Json>
+          tbl: string
+        }
+        Update: {
+          ord?: number
+          row?: NonNullable<Json>
+          tbl?: string
+        }
+        Relationships: []
+      }
       active_unload_batches: {
         Row: {
           completed_at: string | null
