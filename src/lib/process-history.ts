@@ -3,6 +3,8 @@
 export type ProcessRun = {
   started_at?: string | null;
   lineage_key?: string | null;
+  plant_batch_id?: string | null;
+  dried_plant_batch_id?: string | null;
 };
 
 const time = (value: unknown) => (value ? new Date(String(value)).getTime() : 0);
@@ -21,5 +23,11 @@ export function currentLoadRuns<T extends ProcessRun>(
   if (!latest) return [];
   const loaded = loadedAt ? new Date(loadedAt).getTime() : 0;
   if (loaded && time(latest.started_at) < loaded) return [];
-  return started.filter((run) => (run.lineage_key ?? "") === (latest.lineage_key ?? ""));
+  const batchOf = (run: T) =>
+    run.lineage_key || run.plant_batch_id || run.dried_plant_batch_id || "";
+  const batch = batchOf(latest);
+  // A run that names no batch at all cannot be tied to the last one, so only runs since the
+  // load arrived count: never every run the machine has ever had.
+  if (!batch) return started.filter((run) => !loaded || time(run.started_at) >= loaded);
+  return started.filter((run) => batchOf(run) === batch);
 }

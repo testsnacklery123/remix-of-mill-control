@@ -692,7 +692,7 @@ function PlantPage() {
         await supabase
           .from("dryer_runs")
           .select(
-            "id, dryer_id, plant_batch_id, started_at, ended_at, run_number, batch_number, dried_plant_batch_id, target_duration_seconds, actual_duration_seconds",
+            "id, dryer_id, plant_batch_id, started_at, ended_at, run_number, batch_number, dried_plant_batch_id, lineage_key, target_duration_seconds, actual_duration_seconds",
           )
           .order("started_at", { ascending: true })
       ).data ?? [],
@@ -1212,18 +1212,26 @@ function PlantPage() {
   // Stock sitting in a dryer keeps the drying and cooking it has already had: before START DRYER
   // that comes from the plant batch waiting in the dryer, afterwards from its drying batch.
   const withDryerBatchHistory = (dryer: any, entries: any[], driedBatchId: string | null) => {
-    const holding = (dryerHoldingEntries as any[]).find(
+    const openHoldings = (dryerHoldingEntries as any[]).filter(
       (entry: any) =>
         String(entry.dryer_id) === String(dryer.id) &&
         entry.status === "open" &&
         entry.plant_batch_id,
     );
+    const holding = openHoldings[0];
     const historyBatchId = driedBatchId ?? (holding ? String(holding.plant_batch_id) : null);
     if (!historyBatchId) return entries;
     const waiting = !driedBatchId;
     if (entries.length > 0) {
+      // Everything dried together shares the drying batch's history, so no lot in a mixed load
+      // reads as fresh after the run. Waiting loads share it only when one batch is waiting.
+      const shared =
+        !waiting ||
+        new Set(openHoldings.map((entry: any) => String(entry.plant_batch_id))).size === 1;
       return entries.map((entry: any, index: number) =>
-        index === 0 ? { ...entry, historyBatchId, historyIncludeCurrent: !waiting } : entry,
+        shared || index === 0
+          ? { ...entry, historyBatchId, historyIncludeCurrent: !waiting }
+          : entry,
       );
     }
     if (!holding) return entries;

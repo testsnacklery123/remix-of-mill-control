@@ -22,4 +22,17 @@ describe("runs shown on a machine card", () => {
   it("shows nothing when the place has never run", () => {
     expect(currentLoadRuns([], "2026-12-24T03:17:21Z")).toEqual([]);
   });
+
+  it("never adds an earlier batch's runs when runs carry no lineage", () => {
+    const bare = [
+      { started_at: "2026-12-24T11:45:11Z", plant_batch_id: "a" },
+      { started_at: "2026-12-24T11:47:42Z", plant_batch_id: "b" },
+    ];
+    expect(currentLoadRuns(bare, "2026-12-24T11:47:34Z")).toEqual([bare[1]]);
+    const unnamed = [
+      { started_at: "2026-12-24T11:45:11Z" },
+      { started_at: "2026-12-24T11:47:42Z" },
+    ];
+    expect(currentLoadRuns(unnamed, "2026-12-24T11:47:34Z")).toEqual([unnamed[1]]);
+  });
 });
