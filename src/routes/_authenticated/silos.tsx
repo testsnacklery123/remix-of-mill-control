@@ -4,6 +4,7 @@ import { useProcesses } from "@/lib/use-processes";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
+import { batchTimes, type PlaceActivity } from "@/lib/batch-times";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -242,7 +243,8 @@ function getUnloadEvents(entry: InventoryEntry) {
   const last = events
     .filter((movement) => movement.createdAt)
     .sort(
-      (a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime(),
+      (a, b) =>
+        new Date(b.createdAt as string).getTime() - new Date(a.createdAt as string).getTime(),
     )[0];
   return { events, total, last };
 }
@@ -2120,6 +2122,24 @@ function Page() {
     godownLotInventory,
   ]);
 
+  // When each load and unload of this place was begun, for the Batch History times.
+  const activityPlaceId = selectedSilo?.id ? String(selectedSilo.id) : "";
+  const { data: placeActivity = [] } = useQuery({
+    queryKey: ["silos-place-activity", activityPlaceId],
+    enabled: Boolean(activityPlaceId),
+    queryFn: async () =>
+      ((
+        await supabase
+          .from("storage_activity_events")
+          .select("event_type, event_at, workflow_id")
+          .eq("physical_place_id", activityPlaceId)
+          .in("event_type", ["loading_started", "loaded", "unloading_started", "unloaded"])
+          .order("event_at", { ascending: false })
+          .limit(1000)
+      ).data ?? []) as PlaceActivity[],
+    refetchInterval: 15000,
+  });
+
   const siloMovements = useMemo(() => {
     const movements = (selectedHistory ?? []).flatMap(
       (entry: InventoryEntry) => entry.movementHistory ?? [],
@@ -2410,7 +2430,7 @@ function Page() {
                             {t("Loading start time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {entry.loading_started_at ? fmtDateTime(entry.loading_started_at) : "—"}
+                            {fmtDateTime(batchTimes(entry, placeActivity).loadingStart)}
                           </div>
                         </div>
                         <div>
@@ -2418,7 +2438,7 @@ function Page() {
                             {t("Loading end time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {entry.loading_ended_at ? fmtDateTime(entry.loading_ended_at) : "—"}
+                            {fmtDateTime(batchTimes(entry, placeActivity).loadingEnd)}
                           </div>
                         </div>
                         <div>
@@ -2426,9 +2446,7 @@ function Page() {
                             {t("Unloading start time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {entry.unloading_started_at
-                              ? fmtDateTime(entry.unloading_started_at)
-                              : "—"}
+                            {fmtDateTime(batchTimes(entry, placeActivity).unloadingStart)}
                           </div>
                         </div>
                         <div>
@@ -2436,7 +2454,7 @@ function Page() {
                             {t("Unloading end time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {entry.unloading_ended_at ? fmtDateTime(entry.unloading_ended_at) : "—"}
+                            {fmtDateTime(batchTimes(entry, placeActivity).unloadingEnd)}
                           </div>
                         </div>
                         {selectedSilo?.type === "dryer" ? (
