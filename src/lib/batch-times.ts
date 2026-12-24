@@ -8,6 +8,7 @@ export type PlaceActivity = {
   event_type: string;
   event_at: string;
   workflow_id?: string | null;
+  quantity?: number | string | null;
 };
 
 export type BatchTimes = {
@@ -52,8 +53,61 @@ function startedAt(
   return started ?? landedAt;
 }
 
-export function batchTimes(entry: TimedEntry, activity: PlaceActivity[] = []): BatchTimes {
+/**
+ * When each load of a dryer, cooker or boiler left it, from the machine's own activity: every
+ * unload takes from the oldest load still inside. The stock rows of a machine do not say which
+ * machine the grain left, so its activity is the record to read.
+ */
+function machineUnloads(activity: PlaceActivity[]) {
+  const timed = activity
+    .map((event) => ({ ...event, at: toTime(event.event_at), qty: Number(event.quantity || 0) }))
+    .filter((event): event is typeof event & { at: number } => event.at != null)
+    .sort((a, b) => a.at - b.at);
+  const loads = timed
+    .filter((event) => event.event_type === "loaded")
+    .map((event) => ({
+      at: event.at,
+      left: event.qty,
+      start: null as number | null,
+      end: null as number | null,
+    }));
+  timed
+    .filter((event) => event.event_type === "unloaded")
+    .forEach((unload) => {
+      const start = startedAt(unload.at, "unloaded", "unloading_started", activity);
+      let remaining = unload.qty;
+      for (const load of loads) {
+        if (remaining <= 0) break;
+        if (load.left <= 0 || load.at > unload.at) continue;
+        const taken = Math.min(load.left, remaining);
+        load.left -= taken;
+        remaining -= taken;
+        load.start ??= start;
+        load.end = unload.at;
+      }
+    });
+  return loads;
+}
+
+export function batchTimes(
+  entry: TimedEntry,
+  activity: PlaceActivity[] = [],
+  options: { machine?: boolean } = {},
+): BatchTimes {
   const loadingEnd = toTime(entry.loadedAt);
+  if (options.machine) {
+    const load =
+      loadingEnd == null
+        ? undefined
+        : machineUnloads(activity).find((item) => Math.abs(item.at - loadingEnd) < SAME_MOMENT_MS);
+    return {
+      loadingStart:
+        loadingEnd == null ? null : startedAt(loadingEnd, "loaded", "loading_started", activity),
+      loadingEnd,
+      unloadingStart: load?.start ?? null,
+      unloadingEnd: load?.end ?? null,
+    };
+  }
   const unloads = (entry.movementHistory ?? [])
     .filter((movement) => /^(drained|unloaded) from/i.test(String(movement.label ?? "")))
     .map((movement) => toTime(movement.createdAt))

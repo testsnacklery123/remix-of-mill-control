@@ -2131,7 +2131,7 @@ function Page() {
       ((
         await supabase
           .from("storage_activity_events")
-          .select("event_type, event_at, workflow_id")
+          .select("event_type, event_at, workflow_id, quantity")
           .eq("physical_place_id", activityPlaceId)
           .in("event_type", ["loading_started", "loaded", "unloading_started", "unloaded"])
           .order("event_at", { ascending: false })
@@ -2139,6 +2139,16 @@ function Page() {
       ).data ?? []) as PlaceActivity[],
     refetchInterval: 15000,
   });
+
+  const historyTimes = (entry: InventoryEntry) =>
+    batchTimes(
+      // A mill paddy silo's history keeps the arrival under "unloaded" (from the dryer).
+      selectedSilo?.type === "mill_paddy_silo"
+        ? { ...entry, loadedAt: entry.unloadedAt ?? entry.loadedAt }
+        : entry,
+      placeActivity,
+      { machine: selectedSilo?.type === "dryer" || isCookerLikeType(selectedSilo?.type) },
+    );
 
   const siloMovements = useMemo(() => {
     const movements = (selectedHistory ?? []).flatMap(
@@ -2430,7 +2440,7 @@ function Page() {
                             {t("Loading start time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {fmtDateTime(batchTimes(entry, placeActivity).loadingStart)}
+                            {fmtDateTime(historyTimes(entry).loadingStart)}
                           </div>
                         </div>
                         <div>
@@ -2438,7 +2448,7 @@ function Page() {
                             {t("Loading end time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {fmtDateTime(batchTimes(entry, placeActivity).loadingEnd)}
+                            {fmtDateTime(historyTimes(entry).loadingEnd)}
                           </div>
                         </div>
                         <div>
@@ -2446,7 +2456,7 @@ function Page() {
                             {t("Unloading start time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {fmtDateTime(batchTimes(entry, placeActivity).unloadingStart)}
+                            {fmtDateTime(historyTimes(entry).unloadingStart)}
                           </div>
                         </div>
                         <div>
@@ -2454,7 +2464,7 @@ function Page() {
                             {t("Unloading end time")}
                           </div>
                           <div className="mt-1 font-medium">
-                            {fmtDateTime(batchTimes(entry, placeActivity).unloadingEnd)}
+                            {fmtDateTime(historyTimes(entry).unloadingEnd)}
                           </div>
                         </div>
                         {selectedSilo?.type === "dryer" ? (

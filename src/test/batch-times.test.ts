@@ -53,4 +53,27 @@ describe("loading and unloading times on a Batch History card", () => {
     expect(times.unloadingStart).toBeNull();
     expect(times.unloadingEnd).toBeNull();
   });
+
+  it("reads a machine's unload from its own activity, oldest load first", () => {
+    const activity = [
+      { event_type: "loaded", event_at: "2026-12-24T09:10:53Z", workflow_id: "a", quantity: 5 },
+      { event_type: "unloading_started", event_at: "2026-12-24T09:12:06Z", workflow_id: "b" },
+      { event_type: "unloaded", event_at: "2026-12-24T09:12:14Z", workflow_id: "b", quantity: 5 },
+      { event_type: "loaded", event_at: "2026-12-24T09:24:09Z", workflow_id: "c", quantity: 5 },
+    ];
+    // The stock rows suggest an unrelated movement at 09:13:06; the machine's activity wins.
+    const first = batchTimes(
+      {
+        loadedAt: at("09:10:53"),
+        movementHistory: [{ label: "Unloaded from cooker", createdAt: at("09:13:06") }],
+      },
+      activity,
+      { machine: true },
+    );
+    expect(first.unloadingStart).toBe(at("09:12:06"));
+    expect(first.unloadingEnd).toBe(at("09:12:14"));
+    const second = batchTimes({ loadedAt: at("09:24:09") }, activity, { machine: true });
+    expect(second.unloadingStart).toBeNull();
+    expect(second.unloadingEnd).toBeNull();
+  });
 });
