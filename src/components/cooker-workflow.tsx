@@ -52,6 +52,7 @@ import {
 import { isGodown } from "@/lib/godown-arrivals";
 import { buildPaddyEntries } from "@/lib/inventory";
 import { BatchHistory } from "@/components/batch-history";
+import { destinationContents, loadAnalysisRecords } from "@/lib/cooker-analysis";
 import { toast } from "sonner";
 import { CookerAnalysisDialog } from "@/components/cooker-analysis-dialog";
 import {
@@ -120,25 +121,6 @@ function placeTypeLabel(type: string | null | undefined) {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-}
-
-/**
- * Every analysis saved for a load, oldest first. Analysis is saved against the load itself,
- * the batch waiting in the machine, or the finished batch, depending on when it was taken.
- */
-function operationAnalysisRecords(operation: any, finishedBatch?: any) {
-  const records = [
-    ...(operation?.cooker_analysis_records ?? []),
-    ...(firstRelation(operation?.cooker_plant_batches)?.cooker_analysis_records ?? []),
-    ...(firstRelation(operation?.cooked_plant_batches)?.cooker_analysis_records ?? []),
-    ...(finishedBatch?.cooker_analysis_records ?? []),
-  ];
-  return Array.from(new Map(records.map((record: any) => [String(record.id), record])).values())
-    .filter((record: any) => record.analysis_scope !== "combined")
-    .sort(
-      (a: any, b: any) =>
-        new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
-    );
 }
 
 function paddyIssueBatch(issue: any) {
@@ -1957,7 +1939,12 @@ export function CookerWorkflow({
     (a: any, b: any) =>
       new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
   );
-  const unloadAnalysisRecords = operationAnalysisRecords(unloadOperation, unloadBatch);
+  const unloadAnalysisRecords = loadAnalysisRecords({
+    operation: unloadOperation,
+    finishedBatch: unloadBatch,
+    pendingByPlantBatchId: pendingAnalysisByPlantBatchId,
+    operations,
+  });
   const unloadSourceTotal = Math.max(
     Number(unloadBatch?.remaining_quantity || 0),
     Number(selectedUnloadCooker?.quantity || 0),
@@ -1977,13 +1964,11 @@ export function CookerWorkflow({
           const destination = destinations.find(
             (item: any) => String(item.id) === String(allocation.destination_silo_id),
           );
-          return sentenceCaseProcess(
-            String(
-              destination?.loading_process ||
-                unloadDestinationActivities[allocation.destination_silo_id]?.metadata?.process ||
-                "",
-            ),
+          const { process } = destinationContents(
+            destination,
+            unloadDestinationActivities[allocation.destination_silo_id]?.metadata,
           );
+          return process ? sentenceCaseProcess(process) : "";
         })
         .filter(Boolean),
     ),
@@ -1995,11 +1980,10 @@ export function CookerWorkflow({
           const destination = destinations.find(
             (item: any) => String(item.id) === String(allocation.destination_silo_id),
           );
-          return String(
-            destination?.loading_variety ||
-              unloadDestinationActivities[allocation.destination_silo_id]?.metadata?.variety ||
-              "",
-          );
+          return destinationContents(
+            destination,
+            unloadDestinationActivities[allocation.destination_silo_id]?.metadata,
+          ).variety;
         })
         .filter(Boolean),
     ),
@@ -2573,7 +2557,12 @@ export function CookerWorkflow({
     const tone = transferred ? "green" : "blue";
     const border = transferred ? "border-green-200" : "border-blue-200";
     const runs = entryOperation?.cooker_runs ?? [];
-    const analysisRecords = operationAnalysisRecords(entryOperation, entryBatch);
+    const analysisRecords = loadAnalysisRecords({
+      operation: entryOperation,
+      finishedBatch: entryBatch,
+      pendingByPlantBatchId: pendingAnalysisByPlantBatchId,
+      operations,
+    });
     const unloadDestinations = (entry.cooker_unload_destinations ?? []).map((destination: any) => ({
       ...destination,
       place: destinations.find(
@@ -4854,8 +4843,8 @@ export function CookerWorkflow({
                           </div>
                           <div>
                             <div className="font-medium text-slate-700">Destination current</div>
-                            <div>Process: {unloadDestinationProcesses || "—"}</div>
-                            <div>Variety: {unloadDestinationVarieties || "—"}</div>
+                            <div>Process: {unloadDestinationProcesses || "Empty"}</div>
+                            <div>Variety: {unloadDestinationVarieties || "Empty"}</div>
                           </div>
                         </div>
                       </div>
