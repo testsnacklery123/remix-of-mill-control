@@ -7,13 +7,35 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const STEP_MACHINE: Record<ProcessStep, string> = { dry: "Dryer", boil: "Boiler", steam: "Cooker" };
 
-export type RouteSourceLike = { batchId: string | null | undefined };
+export type RouteSourceLike = {
+  batchId: string | null | undefined;
+  /** The input batch fresh paddy was issued as, when the grain is still that one issue. */
+  inputBatchId?: string | null | undefined;
+};
+
+/**
+ * The input batch a silo entry of fresh paddy was issued as. Grain that has been dried or
+ * cooked is known by its own batch instead, so it has none.
+ */
+export function inputBatchIdOf(entry: any): string | null {
+  const item = entry?.sourceItem;
+  if ((entry?.sourceType || "paddy_batch") !== "paddy_batch" || !item) return null;
+  const id = item.paddy_issued_for_production_id || (item.batch_id && item.id ? item.id : null);
+  return id && UUID.test(String(id)) ? String(id) : null;
+}
+
+/**
+ * The id route warnings are remembered against: the single input batch for fresh paddy, so
+ * other loads from the same paddy lot still get their warning, and the batch itself otherwise.
+ */
+export function routeMuteId(source: RouteSourceLike): string {
+  const input = String(source.inputBatchId ?? "");
+  return UUID.test(input) ? input : String(source.batchId ?? "");
+}
 
 /** The batch ids that can be remembered: real ids only, each once. */
 export function routeBatchIds(sources: RouteSourceLike[]): string[] {
-  return [
-    ...new Set(sources.map((source) => String(source.batchId ?? "")).filter((id) => UUID.test(id))),
-  ];
+  return [...new Set(sources.map(routeMuteId).filter((id) => UUID.test(id)))];
 }
 
 /**
@@ -22,7 +44,7 @@ export function routeBatchIds(sources: RouteSourceLike[]): string[] {
  */
 export function withoutMuted<T extends RouteSourceLike>(sources: T[], mutedIds: string[]): T[] {
   const muted = new Set(mutedIds.map((id) => id.toLowerCase()));
-  return sources.filter((source) => !muted.has(String(source.batchId ?? "").toLowerCase()));
+  return sources.filter((source) => !muted.has(routeMuteId(source).toLowerCase()));
 }
 
 /**

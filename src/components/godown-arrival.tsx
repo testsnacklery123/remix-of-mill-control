@@ -33,6 +33,7 @@ import {
   type GodownArrival,
   type GodownLot,
   type GodownProduct,
+  lotQuantityNow,
 } from "@/lib/godown-arrivals";
 import { fmtDateTime, ton } from "@/lib/format";
 import { useLanguage } from "@/lib/language";
@@ -286,26 +287,11 @@ export function GodownBatchesCard({ product }: { product: string }) {
       return data ?? [];
     },
   });
-  // What arrived is a record of the day it came in; what the lot holds now is read from the lot,
-  // so paddy issued since then is not shown as still lying in the godown.
-  const { data: lots = [] } = useQuery({
-    queryKey: [...LOTS_KEY, "left-now"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("godown_lots")
-        .select("lot_number, storage_place_id, quantity");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const leftNow = (row: { godown_id?: string | null; lot_number?: string | null }) => {
-    const lot = lots.find(
-      (item) =>
-        String(item.storage_place_id) === String(row.godown_id) &&
-        String(item.lot_number) === String(row.lot_number),
-    );
-    return lot ? ton(lot.quantity) : ton(0);
-  };
+  // What arrived is a record of the day it came in; what the lot holds now is read from the
+  // godown's own lot stock, so grain issued since then is not shown as still lying there.
+  const lots = useGodownLots();
+  const leftNow = (row: { godown_id?: string | null; lot_number?: string | null }) =>
+    ton(lotQuantityNow(lots, row.godown_id, row.lot_number));
   if (rows.length === 0) return null;
   return (
     <Card className="mt-6 p-4">

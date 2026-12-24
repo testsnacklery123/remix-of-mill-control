@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ROUTE_ALERT_BODY_MAX,
   routeAlertBody,
+  inputBatchIdOf,
   routeBatchIds,
   withoutMuted,
 } from "@/lib/route-departure";
@@ -23,6 +24,35 @@ describe("turning off route warnings for a batch", () => {
     expect(
       routeBatchIds([{ batchId: A }, { batchId: A }, { batchId: null }, { batchId: "silo-3" }]),
     ).toEqual([A]);
+  });
+});
+
+describe("route warnings are turned off for one input batch, not the whole paddy lot", () => {
+  const LOT = "33333333-3333-4333-8333-333333333333";
+  const first = { batchId: LOT, inputBatchId: A, process: "raw rice" };
+  const second = { batchId: LOT, inputBatchId: B, process: "raw rice" };
+
+  it("remembers the input batch instead of the lot", () => {
+    expect(routeBatchIds([first])).toEqual([A]);
+  });
+
+  it("still warns for another input batch from the same lot", () => {
+    expect(withoutMuted([first, second], [A])).toEqual([second]);
+  });
+
+  it("does not silence an input batch because its lot was once turned off", () => {
+    expect(withoutMuted([first, second], [LOT])).toEqual([first, second]);
+  });
+
+  it("reads the input batch from a silo entry of fresh paddy only", () => {
+    expect(
+      inputBatchIdOf({ sourceType: "paddy_batch", sourceItem: { id: A, batch_id: LOT } }),
+    ).toBe(A);
+    expect(inputBatchIdOf({ sourceItem: { id: "x", paddy_issued_for_production_id: B } })).toBe(B);
+    expect(
+      inputBatchIdOf({ sourceType: "dried_plant_batch", sourceItem: { id: A, batch_id: LOT } }),
+    ).toBeNull();
+    expect(inputBatchIdOf({ sourceType: "paddy_batch", sourceItem: null })).toBeNull();
   });
 });
 

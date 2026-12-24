@@ -27,6 +27,7 @@ import {
 } from "@/lib/grain-mismatch";
 import { reportGrainMismatch } from "@/lib/grain-mismatch.functions";
 import { processLabel } from "@/lib/processes";
+import { inputBatchIdOf } from "@/lib/route-departure";
 import { batchHistoryQuery, timeRulesQuery } from "@/lib/use-done-sequences";
 import { useLanguage } from "@/lib/language";
 
@@ -36,6 +37,8 @@ export type MovingLot = {
   process?: unknown;
   /** Any batch id `batch_history` understands; without one the process done is not compared. */
   batchId?: string | null | undefined;
+  /** The input batch fresh paddy was issued as; route warnings are remembered against it. */
+  inputBatchId?: string | null | undefined;
   quantity?: unknown;
 };
 
@@ -68,6 +71,7 @@ export function lotsFromInventory(entries: readonly any[] | null | undefined): M
     variety: entry?.variety,
     process: entry?.processStage ?? entry?.process,
     batchId: entry?.historyBatchId || entry?.sourceBatchId || entry?.batchId || null,
+    inputBatchId: inputBatchIdOf(entry),
     quantity: entry?.quantity,
   }));
 }

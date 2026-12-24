@@ -1329,6 +1329,7 @@ export function CookerWorkflow({
   >([]);
   const [isStartingUnload, setIsStartingUnload] = useState(false);
   const [isCompletingUnload, setIsCompletingUnload] = useState(false);
+  const [isCancellingUnload, setIsCancellingUnload] = useState(false);
   const [isCompletingIssue, setIsCompletingIssue] = useState(false);
   const [isStartingCooking, setIsStartingCooking] = useState(false);
   const [analysisBatch, setAnalysisBatch] = useState<any>(null);
@@ -1802,6 +1803,7 @@ export function CookerWorkflow({
   const routeWarning = useRouteNotices(
     selectedSourceBatches.map((item: any) => ({
       batchId: sourceBatchId(item),
+      inputBatchId: item.paddy_issued_for_production_id ?? null,
       process: item.process,
     })),
     equipment === "boiler" ? "boil" : "steam",
@@ -2503,6 +2505,26 @@ export function CookerWorkflow({
     }
   };
 
+  // Nothing has moved until Transfer Complete, so a started unload can simply be called off.
+  const cancelUnload = async (operationId: string) => {
+    setIsCancellingUnload(true);
+    try {
+      const { error } = await supabase.rpc("cancel_cooker_unload", {
+        p_cooker_operation_id: operationId,
+      });
+      if (error) throw error;
+      toast.success(w("Cooker unload cancelled"));
+      refresh();
+      godownArrivals.refresh();
+      setUnloadOperationId("");
+      setAllocations([]);
+    } catch (error: any) {
+      toast.error(error?.message || w("Failed to cancel Cooker unload"));
+    } finally {
+      setIsCancellingUnload(false);
+    }
+  };
+
   const cookersWithCurrentBatches = cookers
     .filter(
       (cooker: any) =>
@@ -2752,17 +2774,29 @@ export function CookerWorkflow({
             />
           </div>
           {!transferred && (
-            <Button
-              type="button"
-              className="mt-3 w-full bg-green-600 hover:bg-green-700 thumb-bar"
-              disabled={isCompletingUnload}
-              onClick={() => {
-                setUnloadOperationId(String(entry.cooker_operation_id));
-                void completeUnload(String(entry.cooker_operation_id));
-              }}
-            >
-              {isCompletingUnload ? "Completing…" : "TRANSFER COMPLETE"}
-            </Button>
+            <div className="mt-3 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10"
+                data-testid="cancel-cooker-unload"
+                disabled={isCancellingUnload || isCompletingUnload}
+                onClick={() => void cancelUnload(String(entry.cooker_operation_id))}
+              >
+                {isCancellingUnload ? "Cancelling…" : "Cancel"}
+              </Button>
+              <Button
+                type="button"
+                className="h-10 flex-1 bg-green-600 hover:bg-green-700 thumb-bar"
+                disabled={isCompletingUnload || isCancellingUnload}
+                onClick={() => {
+                  setUnloadOperationId(String(entry.cooker_operation_id));
+                  void completeUnload(String(entry.cooker_operation_id));
+                }}
+              >
+                {isCompletingUnload ? "Completing…" : "TRANSFER COMPLETE"}
+              </Button>
+            </div>
           )}
         </div>
       </Card>

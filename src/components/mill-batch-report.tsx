@@ -1,3 +1,4 @@
+import { storedProcessDone } from "@/lib/process-done";
 import { useState } from "react";
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { useQuery } from "@tanstack/react-query";
@@ -220,7 +221,7 @@ function MillBatchReport({ name }: { name: string }) {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{t("Process Done")}</dt>
-                  <dd>{source.process_done || "—"}</dd>
+                  <dd>{storedProcessDone(source.process_done) || "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{t("Owner / Lot")}</dt>

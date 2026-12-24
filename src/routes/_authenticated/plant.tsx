@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BatchHistory } from "@/components/batch-history";
+import { BatchHistory, BatchProcessDone } from "@/components/batch-history";
 import {
   Select,
   SelectContent,
@@ -779,36 +779,6 @@ function PlantPage() {
           .order("batch_number")
       ).data ?? [],
   });
-
-  const driedBatchIdsForSummary = useMemo(
-    () => (driedPlantBatches as any[]).map((batch: any) => String(batch.id)).sort(),
-    [driedPlantBatches],
-  );
-  const { data: batchProcessSummary = [] } = useQuery({
-    queryKey: ["batch-process-summary", driedBatchIdsForSummary],
-    enabled: driedBatchIdsForSummary.length > 0,
-    queryFn: async () =>
-      (await supabase.rpc("batch_process_summary", { p_batch_ids: driedBatchIdsForSummary }))
-        .data ?? [],
-    refetchInterval: 15000,
-  });
-  const processSummaryByBatchId = useMemo(
-    () =>
-      new Map<string, any>(
-        (batchProcessSummary as any[]).map((row: any) => [String(row.batch_id), row]),
-      ),
-    [batchProcessSummary],
-  );
-  // "Dry 01:00:00 • Boil 00:40:00 • Steam 00:15:00" for everything the batch has been through so far.
-  const formatBatchProcessTimes = (batchId: string | null | undefined) => {
-    const summary = batchId ? processSummaryByBatchId.get(String(batchId)) : null;
-    if (!summary) return "";
-    return [
-      `Dry ${formatDurationHHMMSS(Number(summary.dry_seconds || 0))}`,
-      `Boil ${formatDurationHHMMSS(Number(summary.boil_seconds || 0))}`,
-      `Steam ${formatDurationHHMMSS(Number(summary.steam_seconds || 0))}`,
-    ].join(" • ");
-  };
 
   const { data: driedBatchSources = [] } = useQuery({
     queryKey: ["dried-batch-sources"],
@@ -2116,12 +2086,10 @@ function PlantPage() {
                             ),
                           )}
                         </div>
-                        {formatBatchProcessTimes(driedBatchInfo.id) && (
-                          <div>
-                            <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
-                            {formatBatchProcessTimes(driedBatchInfo.id)}
-                          </div>
-                        )}
+                        <div>
+                          <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
+                          <BatchProcessDone batchId={driedBatchInfo.id} />
+                        </div>
                         <BatchHistory batchId={driedBatchInfo.id} showTotals={false} />
                         {driedBatchInfo.uniqueProcesses.length > 0 && (
                           <div>
@@ -2978,12 +2946,10 @@ function PlantPage() {
                             ),
                           )}
                         </div>
-                        {formatBatchProcessTimes(driedBatchInfo.id) && (
-                          <div>
-                            <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
-                            {formatBatchProcessTimes(driedBatchInfo.id)}
-                          </div>
-                        )}
+                        <div>
+                          <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
+                          <BatchProcessDone batchId={driedBatchInfo.id} />
+                        </div>
                         <BatchHistory batchId={driedBatchInfo.id} showTotals={false} />
                         {driedBatchInfo.uniqueProcesses.length > 0 && (
                           <div>
@@ -4949,7 +4915,6 @@ function PlantPage() {
           const destinationVarieties = uniqueText(
             destinationPlaces.map((place: any) => place?.loading_variety),
           );
-          const processDone = formatBatchProcessTimes(activeBatch.driedBatchId);
           return (
             <Card
               key={activeBatch.id}
@@ -4990,11 +4955,9 @@ function PlantPage() {
                     <div>
                       {t("Variety")}: {sourceVarieties.join(" • ") || "—"}
                     </div>
-                    {processDone ? (
-                      <div>
-                        {t("Process Done")}: {processDone}
-                      </div>
-                    ) : null}
+                    <div>
+                      {t("Process Done")}: <BatchProcessDone batchId={activeBatch.driedBatchId} />
+                    </div>
                   </div>
                   <div>
                     <div className="font-semibold text-slate-700">{t("DESTINATION")}</div>
@@ -5485,11 +5448,9 @@ function PlantPage() {
                                     {t("Variety:")} {batch.uniqueVarieties.join(", ")}
                                   </div>
                                 )}
-                                {formatBatchProcessTimes(batchId) && (
-                                  <div>
-                                    {t("Process Done")}: {formatBatchProcessTimes(batchId)}
-                                  </div>
-                                )}
+                                <div>
+                                  {t("Process Done")}: <BatchProcessDone batchId={batchId} />
+                                </div>
                                 <BatchHistory batchId={batchId} showTotals={false} />
                               </div>
 

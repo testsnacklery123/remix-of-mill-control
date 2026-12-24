@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { SiloDisplayGraphic } from "@/components/silo-display-graphic";
 import { sentenceCaseProcess, ton } from "@/lib/format";
 import { useEffect, useMemo, useState } from "react";
-import { doneSignature, doneText } from "@/lib/grain-mismatch";
+import { doneSignature } from "@/lib/grain-mismatch";
+import { doneSeconds, processDoneText, storedProcessDone } from "@/lib/process-done";
 import { useDoneSequences } from "@/lib/use-done-sequences";
 import { Lock } from "lucide-react";
 import {
@@ -294,10 +295,9 @@ export function SiloCard({
       .sort((a, b) => new Date(b.loadedAt || 0).getTime() - new Date(a.loadedAt || 0).getTime())
       .find((entry) => entry.processDone)?.processDone ||
     "";
-  const processDoneRows = resolvedProcessDoneLabel
-    .split("•")
-    .map((row) => row.trim())
-    .filter(Boolean);
+  const processDoneRows = [storedProcessDone(resolvedProcessDoneLabel)].filter(Boolean);
+  const doneWords = (done: Parameters<typeof doneSeconds>[0]) =>
+    processDoneText(doneSeconds(done)) || t("Fresh");
 
   // What each batch inside has been through, in order: "Dried (1h) → Cooked (2h)".
   const heldEntries = inventory.filter((entry) => Number(entry.quantity || 0) > 0);
@@ -316,9 +316,11 @@ export function SiloCard({
   const singleRoute =
     doneKnown &&
     !mixedDone &&
-    !processDoneLabel &&
+    // A machine's card is given the times of the load it is running; a storage place reads
+    // its batches' own history, the same record every other screen shows.
+    (!processDoneLabel || !["dryer", "cooker", "boiler"].includes(siloGraphicType)) &&
     heldDone.some((entry) => (entry.done ?? []).length > 0)
-      ? doneText(
+      ? doneWords(
           [...heldDone].sort((a, b) => (b.done ?? []).length - (a.done ?? []).length)[0]?.done ??
             [],
         )
@@ -351,7 +353,7 @@ export function SiloCard({
       </div>
       {heldDone.map((entry) => (
         <div key={entry.id}>
-          {entry.label}: {doneText(entry.done ?? [])}
+          {entry.label}: {doneWords(entry.done ?? [])}
         </div>
       ))}
     </>
@@ -592,8 +594,8 @@ export function SiloCard({
               <div>
                 {t("Process Done")}:{" "}
                 {entry.historyBatchId && doneByBatch.get(String(entry.historyBatchId))
-                  ? doneText(doneByBatch.get(String(entry.historyBatchId)) ?? [])
-                  : entry.processDone ||
+                  ? doneWords(doneByBatch.get(String(entry.historyBatchId)) ?? [])
+                  : storedProcessDone(entry.processDone) ||
                     (entry.historyBatchId ? (
                       <BatchProcessDone batchId={entry.historyBatchId} />
                     ) : (

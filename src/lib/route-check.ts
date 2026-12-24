@@ -8,9 +8,14 @@ import {
   routeTimeNotes,
   type ProcessStep,
 } from "./processes";
-import { routeBatchIds, withoutMuted } from "./route-departure";
+import { routeBatchIds, routeMuteId, withoutMuted } from "./route-departure";
 
-export type RouteSource = { batchId: string | null | undefined; process: unknown };
+export type RouteSource = {
+  batchId: string | null | undefined;
+  /** The input batch fresh paddy was issued as; the warning is remembered against it. */
+  inputBatchId?: string | null | undefined;
+  process: unknown;
+};
 
 /**
  * The notices to show before sending these batches to `next`: one sentence for each
@@ -44,7 +49,7 @@ export async function routeNoticesFor(
   for (const source of withoutMuted(sources, muted)) {
     const plan = processPlan(source.process);
     if (plan.route.length === 0) continue;
-    const id = `${source.batchId ?? ""}|${processLabel(source.process)}`;
+    const id = `${source.batchId ?? ""}|${routeMuteId(source)}|${processLabel(source.process)}`;
     if (seen.has(id)) continue;
     seen.add(id);
     try {

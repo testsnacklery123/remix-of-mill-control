@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798129988907,
+      "tag": "0000_cancel_cooker_unload_and_input_batch_mute",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798130601556,
+      "tag": "0001_process_done_totals_match_history",
+      "breakpoints": true
+    }
+  ]
 }

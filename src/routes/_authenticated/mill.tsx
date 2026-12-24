@@ -1,3 +1,4 @@
+import { storedProcessDone } from "@/lib/process-done";
 import { createFileRoute } from "@tanstack/react-router";
 import { useProcesses } from "@/lib/use-processes";
 import { useMemo, useState, type ReactNode } from "react";
@@ -531,7 +532,9 @@ function MillPage() {
                         </div>
                         <div className="text-sm text-muted-foreground">
                           {entry.variety || "—"} • {sentenceCaseProcess(entry.processStage)}
-                          {entry.processDone ? ` • ${entry.processDone}` : ""}
+                          {storedProcessDone(entry.processDone)
+                            ? ` • ${storedProcessDone(entry.processDone)}`
+                            : ""}
                         </div>
                       </div>
                       <div className="shrink-0 font-medium">

@@ -23,7 +23,10 @@ export function useRouteNotices(
   const report = useServerFn(muteRouteWarnings);
   const planned = sources.filter((source) => processRoute(source.process).length > 0);
   const sourceKey = planned
-    .map((source) => `${source.batchId ?? ""}|${String(source.process ?? "")}`)
+    .map(
+      (source) =>
+        `${source.batchId ?? ""}|${source.inputBatchId ?? ""}|${String(source.process ?? "")}`,
+    )
     .sort()
     .join(",");
   const routeKey = processes

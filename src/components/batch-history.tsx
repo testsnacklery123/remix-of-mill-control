@@ -11,6 +11,9 @@ import {
   stepTimeText,
 } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
+import { doneSequence } from "@/lib/grain-mismatch";
+import { doneSeconds, processDoneText } from "@/lib/process-done";
+import { useDoneSequences } from "@/lib/use-done-sequences";
 
 type HistoryRun = {
   run_number: number | null;
@@ -85,34 +88,10 @@ function stageTotals(stage: HistoryStage) {
     .join(" • ");
 }
 
-/** The drying, boiling and steaming time a batch has had so far, as one line of text. */
+/** What a batch has been through so far, in the wording every screen shares. */
 export function BatchProcessDone({ batchId }: { batchId: string | null | undefined }) {
-  const { data: totals } = useQuery({
-    queryKey: ["batch-history-totals", batchId],
-    enabled: Boolean(batchId),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("batch_process_summary", {
-        p_batch_ids: [batchId as string],
-      });
-      if (error) throw error;
-      return data?.[0] ?? null;
-    },
-    refetchInterval: 15000,
-  });
-  const text = processDoneText({
-    dry: Number(totals?.dry_seconds || 0),
-    boil: Number(totals?.boil_seconds || 0),
-    steam: Number(totals?.steam_seconds || 0),
-  });
-  return <>{text || "—"}</>;
-}
-
-/** "Dry 00:45:00 • Boil 00:10:00": only the steps that actually ran; empty when none did. */
-export function processDoneText(seconds: { dry: number; boil: number; steam: number }) {
-  return (["dry", "boil", "steam"] as const)
-    .filter((name) => seconds[name] > 0)
-    .map((name) => `${RUN_LABELS[name]} ${formatDurationHHMMSS(seconds[name])}`)
-    .join(" • ");
+  const done = useDoneSequences(batchId ? [String(batchId)] : []).get(String(batchId ?? ""));
+  return <>{(done ? processDoneText(doneSeconds(done)) : "") || "—"}</>;
 }
 
 /**
@@ -147,41 +126,25 @@ export function BatchHistory({
     },
     refetchInterval: 15000,
   });
-  const { data: totals } = useQuery({
-    queryKey: ["batch-history-totals", batchId],
-    enabled: Boolean(batchId) && showTotals,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("batch_process_summary", {
-        p_batch_ids: [batchId as string],
-      });
-      if (error) throw error;
-      return data?.[0] ?? null;
-    },
-    refetchInterval: 15000,
-  });
-
   const shown = stages.filter((stage) => includeCurrent || stage.depth > 0);
-  const totalSeconds =
-    Number(totals?.dry_seconds || 0) +
-    Number(totals?.boil_seconds || 0) +
-    Number(totals?.steam_seconds || 0);
+  // Read from the same stages as the list below, so the two can never disagree.
+  const doneSoFar = showTotals
+    ? processDoneText(doneSeconds(doneSequence(stages as Parameters<typeof doneSequence>[0])))
+    : "";
   // Planned versus done, only for a process the mill gave a planned route.
   const plan = processPlan(stages.find((stage) => stage.process)?.process);
   const route = plan.route;
   const progress = route.length > 0 ? routeReview(plan, doneRuns(stages)) : [];
-  if (shown.length === 0 && !(showTotals && totalSeconds > 0) && progress.length === 0) return null;
+  if (shown.length === 0 && !doneSoFar && progress.length === 0) return null;
 
   return (
     <div className={`rounded-md border border-slate-200 bg-white/80 p-2 text-[11px] ${className}`}>
       <div className="font-semibold uppercase tracking-wide text-slate-700">
         {title ?? (includeCurrent ? "Batch History" : "Earlier Stages")}
       </div>
-      {showTotals && totals && totalSeconds > 0 && (
+      {doneSoFar && (
         <div className="mt-1">
-          <span className="text-muted-foreground">Process done so far:</span> Dry{" "}
-          {formatDurationHHMMSS(Number(totals.dry_seconds || 0))} • Boil{" "}
-          {formatDurationHHMMSS(Number(totals.boil_seconds || 0))} • Steam{" "}
-          {formatDurationHHMMSS(Number(totals.steam_seconds || 0))}
+          <span className="text-muted-foreground">Process done so far:</span> {doneSoFar}
         </div>
       )}
       {route.length > 0 && (

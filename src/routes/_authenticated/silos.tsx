@@ -1609,8 +1609,7 @@ function Page() {
       );
     if (silo.type === "dryer")
       return lotsFromInventory(buildCurrentDryerEntries(id, quantity, dryingEvents ?? []));
-    if (isCookerLikeType(silo.type))
-      return lotsFromInventory(machineContents(id, silo.type));
+    if (isCookerLikeType(silo.type)) return lotsFromInventory(machineContents(id, silo.type));
     return [];
   };
   // What this dialog can move, narrowed to what Settings allows for this kind of container.
@@ -1653,7 +1652,11 @@ function Page() {
           : null;
   const transferRouteWarning = useRouteNotices(
     transferNextStep
-      ? transferSourceLots.map((lot) => ({ batchId: lot.batchId ?? null, process: lot.process }))
+      ? transferSourceLots.map((lot) => ({
+          batchId: lot.batchId ?? null,
+          inputBatchId: lot.inputBatchId ?? null,
+          process: lot.process,
+        }))
       : [],
     transferNextStep ?? "dry",
   );

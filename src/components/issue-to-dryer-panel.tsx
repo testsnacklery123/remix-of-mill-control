@@ -28,6 +28,7 @@ import { buildPaddyEntries } from "@/lib/inventory";
 import { BatchHistory } from "@/components/batch-history";
 import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
+import { inputBatchIdOf } from "@/lib/route-departure";
 import {
   dryerSourceAllocations,
   newDryingSessionId,
@@ -502,6 +503,7 @@ export function IssueToDryerPanel() {
   const routeWarning = useRouteNotices(
     selectedSiloInventory.map((entry: any) => ({
       batchId: entry.sourceBatchId || entry.batchId || null,
+      inputBatchId: inputBatchIdOf(entry),
       process: entry.processStage,
     })),
     "dry",

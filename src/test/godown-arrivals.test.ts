@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrivalProblem,
   isGodown,
+  lotQuantityNow,
   lotVarietyMismatch,
   lotsOfProduct,
   resolveLot,
@@ -61,5 +62,12 @@ describe("godown arrivals", () => {
   it("joins an existing lot whatever the letter case typed", () => {
     expect(resolveLot(lots, "g1", " a1 ")).toBe("A1");
     expect(resolveLot(lots, "g1", " B7 ")).toBe("B7");
+  });
+
+  it("what a lot holds now is read from the godown's lot stock", () => {
+    expect(lotQuantityNow(lots, "g1", "A1")).toBe(12);
+    expect(lotQuantityNow(lots, "g1", "a1 ")).toBe(12);
+    expect(lotQuantityNow(lots, "g1", "Empty")).toBe(0);
+    expect(lotQuantityNow(lots, "g2", "Gone")).toBe(0);
   });
 });

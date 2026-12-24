@@ -84,6 +84,16 @@ export function resolveLot(
   return findLot(lots, godownId, lotNumber)?.lot_number ?? lotNumber.trim();
 }
 
+/** What a godown lot holds right now; 0 for a lot that is not there (any more). */
+export function lotQuantityNow(
+  lots: readonly GodownLot[],
+  godownId: string | null | undefined,
+  lotNumber: string | null | undefined,
+): number {
+  if (!godownId || !lotNumber) return 0;
+  return Math.max(0, Number(findLot(lots, String(godownId), String(lotNumber))?.quantity_qtl) || 0);
+}
+
 /**
  * Why this arrival cannot be recorded as entered, or null. A missing lot number and a lot
  * number that another product already uses in this godown are the only reasons.
