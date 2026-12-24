@@ -1,4 +1,5 @@
 import { SiloCard, type SiloCardProps } from "@/components/silo-card";
+import { currentLoadRuns } from "@/lib/process-history";
 import {
   useStorageRecentActivity,
   type StorageRecentActivity,
@@ -12,28 +13,27 @@ export function StorageActivityCard(
   props: SiloCardProps & { recentActivityOverride?: StorageRecentActivity | null },
 ) {
   const { t } = useLanguage();
-  const { data: processHistory = [] } = useQuery({
+  const { data: processHistory } = useQuery({
     queryKey: ["storage-process-history", props.id],
-    queryFn: async () =>
-      (
-        await supabase
+    queryFn: async () => {
+      const [history, place] = await Promise.all([
+        supabase
           .from("process_cycle_history")
           .select("cycle_number, process_type, process_name, started_at, ended_at, lineage_key")
           .eq("physical_place_id", props.id)
           .order("cycle_number", { ascending: true })
-          .order("started_at", { ascending: true })
-      ).data ?? [],
+          .order("started_at", { ascending: true }),
+        supabase.from("storage_places").select("loaded_at").eq("id", props.id).maybeSingle(),
+      ]);
+      return { rows: history.data ?? [], loadedAt: place.data?.loaded_at ?? null };
+    },
     refetchInterval: 3000,
   });
-  // Only the batch in the place right now counts: an empty place shows nothing, and
-  // runs that belonged to an earlier batch in the same place are left out.
-  const historyRows = processHistory as any[];
-  const currentLineageKey = [...historyRows].sort(
-    (x, y) => new Date(y.started_at || 0).getTime() - new Date(x.started_at || 0).getTime(),
-  )[0]?.lineage_key;
+  // Only the load in the place right now counts: an empty place shows nothing, and runs that
+  // belonged to an earlier batch, or that ended before this load arrived, are left out.
   const currentHistory =
     Number(props.quantity || 0) > 0
-      ? historyRows.filter((row) => row.lineage_key === currentLineageKey)
+      ? currentLoadRuns((processHistory?.rows ?? []) as any[], processHistory?.loadedAt)
       : [];
   const historyLabel = Array.from<[string, number]>(
     currentHistory.reduce((groups: Map<string, number>, row: any) => {

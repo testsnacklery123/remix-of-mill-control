@@ -37,6 +37,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { refreshLiveData } from "@/lib/refresh-live";
+import { currentLoadRuns } from "@/lib/process-history";
 import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
@@ -708,20 +710,23 @@ function PlantPage() {
 
   const dryerProcessDoneById = useMemo(() => {
     const histories = new Map<string, Map<string, number>>();
-    // Each dryer shows the runs of the batch it holds now, not of batches it held before.
-    const latestLineageByDryer = new Map<string, { key: string; at: number }>();
+    // Each dryer shows the runs of the load it holds now: not of batches it held before, and
+    // nothing for a load that arrived after the last run and has not been dried yet.
+    const rowsByDryer = new Map<string, any[]>();
     (dryerProcessHistory ?? []).forEach((row: any) => {
       const dryerId = String(row.physical_place_id ?? "");
       if (!dryerId || !row.started_at) return;
-      const at = new Date(row.started_at).getTime();
-      const current = latestLineageByDryer.get(dryerId);
-      if (!current || at >= current.at)
-        latestLineageByDryer.set(dryerId, { key: String(row.lineage_key ?? ""), at });
+      rowsByDryer.set(dryerId, [...(rowsByDryer.get(dryerId) ?? []), row]);
     });
-    (dryerProcessHistory ?? []).forEach((row: any) => {
+    Array.from(rowsByDryer.entries())
+      .flatMap(([dryerId, rows]) =>
+        currentLoadRuns(
+          rows,
+          (dryers ?? []).find((dryer: any) => String(dryer.id) === dryerId)?.loaded_at,
+        ),
+      )
+      .forEach((row: any) => {
       const dryerId = String(row.physical_place_id ?? "");
-      if (!dryerId || !row.started_at) return;
-      if (String(row.lineage_key ?? "") !== latestLineageByDryer.get(dryerId)?.key) return;
       const processName = row.process_name || "Dry";
       const key = `${row.cycle_number}:${row.process_type}:${processName}`;
       const end = row.ended_at ? new Date(row.ended_at).getTime() : Date.now();
@@ -729,7 +734,7 @@ function PlantPage() {
       const groups = histories.get(dryerId) ?? new Map<string, number>();
       groups.set(key, (groups.get(key) ?? 0) + seconds);
       histories.set(dryerId, groups);
-    });
+      });
 
     return new Map(
       Array.from(histories.entries()).map(([dryerId, groups]) => [
@@ -743,7 +748,7 @@ function PlantPage() {
           .join(" • "),
       ]),
     );
-  }, [dryerProcessHistory]);
+  }, [dryerProcessHistory, dryers]);
 
   const { data: dryerHoldingEntries = [] } = useQuery({
     queryKey: ["dryer-holding-entries-start"],
@@ -2848,14 +2853,8 @@ function PlantPage() {
                           : { p_dryer_id: dryer.id, p_target_duration_seconds: null },
                       );
                       if (error) throw error;
-                      qc.invalidateQueries({ queryKey: ["dryer-holding-entries-start"] });
-                      qc.invalidateQueries({ queryKey: ["storage-dryers"] });
-                      qc.invalidateQueries({ queryKey: ["dryer-runs"] });
-                      qc.invalidateQueries({ queryKey: ["dried-plant-batches"] });
-                      qc.invalidateQueries({ queryKey: ["dried-batch-sources"] });
-                      qc.invalidateQueries({ queryKey: ["storage-process-history-plant-dryers"] });
-                      qc.invalidateQueries({ queryKey: ["storage-places"] });
-                      qc.invalidateQueries({ queryKey: ["analysis-records"] });
+                      // The run times, the batch back and the unload preview all re-read now.
+                      void refreshLiveData(qc);
                       const payload = Array.isArray(data) ? data[0] : data;
                       if (payload?.run_number) {
                         toast.success(

@@ -245,7 +245,20 @@ export function findMismatches(
   return kinds;
 }
 
-/** "Drying time differs by 40m (15m allowed)" for each step that is over the allowed difference. */
+/** "1h 30m", "45m", "2m 5s", "30s": a time difference, with the seconds kept under an hour. */
+export function exactDuration(seconds: number): string {
+  const total = Math.round(Math.max(0, seconds));
+  if (total >= 3600) return shortDuration(total);
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (minutes === 0) return `${rest}s`;
+  return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
+}
+
+/**
+ * "Drying time differs by 40m (15m allowed)" for each step that is over the allowed
+ * difference; "(none allowed)" when no difference is allowed.
+ */
 export function timeGapNotes(inside: GrainLot[], incoming: GrainLot[], rules: TimeRules): string[] {
   const notes: string[] = [];
   inside.forEach((a) =>
@@ -254,7 +267,7 @@ export function timeGapNotes(inside: GrainLot[], incoming: GrainLot[], rules: Ti
       timeGaps(a.done, b.done, rules).forEach((gap) => {
         const stage = gap.stages > 1 ? ` (stage ${gap.stage})` : "";
         notes.push(
-          `${STEP_TIME_LABELS[gap.step]}${stage} time differs by ${shortDuration(gap.seconds)} (${shortDuration(gap.allowed)} allowed)`,
+          `${STEP_TIME_LABELS[gap.step]}${stage} time differs by ${exactDuration(gap.seconds)} (${gap.allowed > 0 ? exactDuration(gap.allowed) : "none"} allowed)`,
         );
       });
     }),

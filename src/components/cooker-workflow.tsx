@@ -9,6 +9,7 @@ import {
   type CookerEquipment,
 } from "@/lib/cooker-equipment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { refreshLiveData } from "@/lib/refresh-live";
 import { supabase } from "@/lib/db";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { Card } from "@/components/ui/card";
@@ -1842,6 +1843,29 @@ export function CookerWorkflow({
   const selectedUnloadCooker = cookers.find(
     (cooker: any) => String(cooker.id) === selectedUnloadCookerId,
   );
+  // The unit being unloaded can never be its own destination.
+  const unloadSourceIds = new Set(
+    [selectedUnloadCookerId, unloadOperation?.cooker_id]
+      .map((id) => String(id ?? ""))
+      .filter(Boolean),
+  );
+  const resetUnloadDraft = () => {
+    setAllocations([]);
+    setDestinationId("");
+    setUnloadQuantity("");
+  };
+  const unloadSourceKey = Array.from(unloadSourceIds).join(",");
+  useEffect(() => {
+    // A draft kept from an earlier visit may still name the unit now being unloaded.
+    const sources = new Set(unloadSourceKey.split(",").filter(Boolean));
+    if (sources.size === 0) return;
+    setAllocations((current) =>
+      current.some((allocation) => sources.has(String(allocation.destination_silo_id)))
+        ? current.filter((allocation) => !sources.has(String(allocation.destination_silo_id)))
+        : current,
+    );
+    setDestinationId((current) => (sources.has(String(current)) ? "" : current));
+  }, [unloadSourceKey]);
   const unloadBatch =
     firstRelation(unloadOperation?.cooked_plant_batches) ||
     firstRelation(unloadOperation?.cooker_plant_batches) ||
@@ -1991,7 +2015,8 @@ export function CookerWorkflow({
       "silos-drying-events",
     ])
       queryClient.invalidateQueries({ queryKey: [key], refetchType: "all" });
-    queryClient.invalidateQueries({ queryKey: ["storage-recent-activity"] });
+    // Everything else on screen (holding entries, analysis, batch history) re-reads as well.
+    void refreshLiveData(queryClient);
   };
 
   const validateSourceQuantities = () => {
@@ -4162,6 +4187,8 @@ export function CookerWorkflow({
                               selected={String(cooker.id) === selectedUnloadCookerId}
                               onSelect={() => {
                                 const cookerId = String(cooker.id);
+                                // The destinations chosen for another unit do not carry over.
+                                resetUnloadDraft();
                                 setSelectedUnloadCookerId((current) => {
                                   const isCurrentlySelected = current === cookerId;
                                   if (isCurrentlySelected) {
@@ -4263,7 +4290,11 @@ export function CookerWorkflow({
                                       : "outline"
                                   }
                                   className="w-full justify-between"
-                                  onClick={() => setUnloadOperationId(String(operation.id))}
+                                  onClick={() => {
+                                    if (String(operation.id) !== unloadOperationId)
+                                      resetUnloadDraft();
+                                    setUnloadOperationId(String(operation.id));
+                                  }}
                                 >
                                   {cooker?.name || w("Cooker")} · CB-
                                   {cookedBatch?.batch_number || "—"}
@@ -4453,7 +4484,7 @@ export function CookerWorkflow({
                             {destinations
                               .filter(
                                 (destination: any) =>
-                                  String(destination.id) !== String(unloadOperation?.cooker_id) &&
+                                  !unloadSourceIds.has(String(destination.id)) &&
                                   isDestinationAllowed(transferRules, equipment, destination) &&
                                   ((unloadDestinationCategory === "paddy" &&
                                     destination.type === "paddy_silo") ||

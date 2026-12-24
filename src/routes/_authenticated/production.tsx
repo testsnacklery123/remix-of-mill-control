@@ -971,11 +971,21 @@ function Production() {
 
   const hasSiloMismatch = primarySiloMismatch || alternateSiloMismatch;
   const hasValidProductionRows = productionRows.some((row) => Boolean(row.key && row.qty));
+  // A row asking for more than its input batch has left cannot be issued.
+  const overIssuedKeys = new Set(
+    productionRows
+      .filter((row) => {
+        const group = displayedIssuedItems.find((item: any) => item.key === row.key);
+        return group && Number(row.qty) > toTonFromQtl(group.remaining) + 0.0005;
+      })
+      .map((row) => row.key),
+  );
   const isProductionDisabled =
     recordProduction.isPending ||
     !selectedBatti ||
     !selectedPaddySiloIds.length ||
-    !hasValidProductionRows;
+    !hasValidProductionRows ||
+    overIssuedKeys.size > 0;
 
   const updateIssuedBatch = useMutation({
     mutationFn: async ({
@@ -1279,6 +1289,13 @@ function Production() {
                               }
                               className="h-9 text-sm"
                             />
+                            {overIssuedKeys.has(group.key) ? (
+                              <p className="mt-1 text-xs text-destructive" role="alert">
+                                {t("Cannot use more than {quantity} ton remaining", {
+                                  quantity: ton(remaining),
+                                })}
+                              </p>
+                            ) : null}
                             {selectedProductionKey !== group.key ? (
                               <Button
                                 type="button"

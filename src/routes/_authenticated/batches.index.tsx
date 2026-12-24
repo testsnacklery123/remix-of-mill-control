@@ -413,7 +413,12 @@ function Page() {
                           </Button>
                           <Button
                             onClick={() => issueToProd.mutate()}
-                            disabled={issueToProd.isPending}
+                            disabled={
+                              issueToProd.isPending ||
+                              !selectedLot ||
+                              !(Number(issueQty) > 0) ||
+                              Number(issueQty) > selectedLotRemaining + 0.0005
+                            }
                           >
                             {issueToProd.isPending ? "Issuing..." : "Issue to Production Manager"}
                           </Button>

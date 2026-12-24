@@ -202,6 +202,17 @@ describe("time spent on a step", () => {
       "Boiling time differs by 30m (15m allowed)",
     ]);
   });
+  it("shows seconds and says none allowed when the allowed difference is 0 minutes", () => {
+    const boiled = (seconds: number): GrainLot[] => [
+      { variety: "BPT 5204", process: "boiled rice", done: [{ step: "boil", seconds }] },
+    ];
+    expect(timeGapNotes(boiled(85), boiled(7), rules(false, true, 0))).toEqual([
+      "Boiling time differs by 1m 18s (none allowed)",
+    ]);
+    expect(timeGapNotes(boiled(60), boiled(30), rules(false, true, 0))).toEqual([
+      "Boiling time differs by 30s (none allowed)",
+    ]);
+  });
   it("stays quiet when the difference is within the allowed minutes", () => {
     expect(findMismatches(inside, incoming, rules(false, true, 30))).toEqual([]);
     expect(findMismatches(inside, incoming, rules(true, true, 40))).toEqual([]);
