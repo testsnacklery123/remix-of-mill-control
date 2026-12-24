@@ -96,46 +96,22 @@ async function saveAccess(userId: string, input: NewAccount) {
   }
 }
 
-/** The id of the sign-in account with this email, if there is one. */
-async function findAccountId(email: string): Promise<string | null> {
-  let pageToken: string | undefined;
-  for (let page = 0; page < 50; page += 1) {
-    const result = await getIdentity().listUsers(
-      pageToken ? { pageSize: 100, pageToken } : { pageSize: 100 },
-    );
-    const match = (result.users ?? []).find((user) => user.email?.toLowerCase() === email);
-    if (match) return accountId(match);
-    if (!result.nextPageToken) return null;
-    pageToken = result.nextPageToken;
-  }
-  return null;
-}
-
 /**
- * Makes the mill's first Owner with every tab. Callers must first confirm the
- * setup code and that no Owner exists. An email that already has a sign-in
- * account keeps that account and receives the Owner role.
+ * Makes an existing sign-in account the mill's first Owner with every tab.
+ * Callers must first confirm the setup code and that no Owner exists.
  */
-export async function createFirstOwner(input: {
+export async function makeFirstOwner(input: {
+  userId: string;
   email: string;
   full_name: string;
-}): Promise<{ id: string; email: string }> {
-  const account: NewAccount = {
+}): Promise<void> {
+  await saveAccess(input.userId, {
     email: input.email,
     full_name: input.full_name,
     role: "owner",
     role_name: "Owner",
     allowed_tabs: getDefaultTabsForRole("owner"),
-  };
-  try {
-    return await createAccount(account);
-  } catch (error) {
-    if (!(error instanceof Error) || error.message !== EMAIL_TAKEN) throw error;
-  }
-  const existingId = await findAccountId(input.email);
-  if (!existingId) throw new Error("User creation failed");
-  await saveAccess(existingId, account);
-  return { id: existingId, email: input.email };
+  });
 }
 
 /** Removes the sign-in account, then the role and tabs that let it use the app. */

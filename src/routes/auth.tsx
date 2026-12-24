@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
-import { SignInButton, SignOutButton } from "@lovable.dev/lovable-auth-js";
+import { SignInButton, SignOutButton, SignUpButton } from "@lovable.dev/lovable-auth-js";
 import { lovable } from "@/integrations/lovable-client";
 import { supabase } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ownerSetupStatus, setUpFirstOwner } from "@/lib/owner-setup.functions";
+import { claimFirstOwner, ownerSetupStatus } from "@/lib/owner-setup.functions";
 import { toast } from "sonner";
 import { Wheat } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -123,6 +123,10 @@ function AuthPage() {
               {signedInAs ? (
                 <p className="text-xs text-muted-foreground break-all">{signedInAs}</p>
               ) : null}
+              <FirstOwnerSetup
+                defaultName={session?.user.name ?? ""}
+                onDone={() => void roles.refetch()}
+              />
               <SignOutButton
                 client={lovable.auth}
                 callbackURL="/auth"
@@ -139,43 +143,58 @@ function AuthPage() {
           ) : userId ? (
             <p className="text-sm text-muted-foreground">{t("Verifying your access…")}</p>
           ) : (
-            <SignInButton
-              client={lovable.auth}
-              callbackURL="/dashboard"
-              errorCallbackURL="/auth"
-              locale={language}
-              onSignedIn={() => {
-                void router.invalidate();
-              }}
-              onError={(error) => toast.error(error.message)}
-            >
-              <Button className="w-full" disabled={isPending}>
-                {failed ? t("Try signing in again") : t("Sign in")}
-              </Button>
-            </SignInButton>
+            <div className="space-y-3">
+              <SignInButton
+                client={lovable.auth}
+                callbackURL="/dashboard"
+                errorCallbackURL="/auth"
+                locale={language}
+                onSignedIn={() => {
+                  void router.invalidate();
+                }}
+                onError={(error) => toast.error(error.message)}
+              >
+                <Button className="w-full" disabled={isPending}>
+                  {failed ? t("Try signing in again") : t("Sign in")}
+                </Button>
+              </SignInButton>
+              <SignUpButton
+                client={lovable.auth}
+                callbackURL="/auth"
+                errorCallbackURL="/auth"
+                locale={language}
+                onSignedIn={() => {
+                  void router.invalidate();
+                }}
+                onError={(error) => toast.error(error.message)}
+              >
+                <Button variant="outline" className="w-full" disabled={isPending}>
+                  {t("Create account")}
+                </Button>
+              </SignUpButton>
+            </div>
           )}
 
           <p className="mt-5 text-xs text-muted-foreground">
-            {t("Accounts are created by the Owner. Ask them if you need an account.")}
+            {t("A new account can open the app once the Owner has given it a role.")}
           </p>
-
-          {userId ? null : <FirstOwnerSetup />}
         </Card>
       </main>
     </div>
   );
 }
 
-/** Shown only while the mill has no Owner: creates the first one with the setup code. */
-function FirstOwnerSetup() {
+/**
+ * Shown to a signed-in account with no role, only while the mill has no Owner:
+ * the setup code makes this account the Owner.
+ */
+function FirstOwnerSetup({ defaultName, onDone }: { defaultName: string; onDone: () => void }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const readStatus = useServerFn(ownerSetupStatus);
-  const createOwner = useServerFn(setUpFirstOwner);
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const claim = useServerFn(claimFirstOwner);
+  const [fullName, setFullName] = useState(defaultName);
   const [setupCode, setSetupCode] = useState("");
-  const [createdEmail, setCreatedEmail] = useState("");
 
   const status = useQuery({
     queryKey: ["owner-setup-status"],
@@ -183,24 +202,15 @@ function FirstOwnerSetup() {
   });
 
   const create = useMutation({
-    mutationFn: () => createOwner({ data: { full_name: fullName, email, setup_code: setupCode } }),
-    onSuccess: (result) => {
-      setCreatedEmail(result.email);
+    mutationFn: () => claim({ data: { full_name: fullName, setup_code: setupCode } }),
+    onSuccess: () => {
       setSetupCode("");
       void queryClient.invalidateQueries({ queryKey: ["owner-setup-status"] });
+      onDone();
     },
     onError: (error) => toast.error(error.message),
   });
 
-  if (createdEmail) {
-    return (
-      <p role="status" className="mt-5 rounded-md border border-border p-3 text-sm">
-        {t("Owner account created for {email}. Press Sign in above and use this email.", {
-          email: createdEmail,
-        })}
-      </p>
-    );
-  }
   if (!status.data?.needed) return null;
 
   const submit = (event: FormEvent) => {
@@ -211,13 +221,13 @@ function FirstOwnerSetup() {
   return (
     <form
       onSubmit={submit}
-      className="mt-6 space-y-4 border-t border-border pt-6"
+      className="space-y-4 rounded-md border border-border p-4"
       data-testid="first-owner-setup"
     >
       <div>
         <h2 className="text-lg font-semibold">{t("First-time setup")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("This mill has no Owner yet. Create the Owner account with the setup code.")}
+          {t("This mill has no Owner yet. Enter the setup code to make this account the Owner.")}
         </p>
       </div>
       <div className="space-y-1.5">
@@ -227,17 +237,6 @@ function FirstOwnerSetup() {
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
           autoComplete="name"
-          required
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="owner-email">{t("Email")}</Label>
-        <Input
-          id="owner-email"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          autoComplete="email"
           required
         />
       </div>
@@ -252,8 +251,8 @@ function FirstOwnerSetup() {
           required
         />
       </div>
-      <Button type="submit" variant="outline" className="w-full" disabled={create.isPending}>
-        {create.isPending ? t("Creating…") : t("Create Owner account")}
+      <Button type="submit" className="w-full" disabled={create.isPending}>
+        {create.isPending ? t("Saving…") : t("Become Owner")}
       </Button>
     </form>
   );
