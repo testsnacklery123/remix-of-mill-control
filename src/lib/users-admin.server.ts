@@ -3,7 +3,9 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { IdentityError } from "@lovableapis/identity";
 import type { AppRole } from "./format";
 import { getIdentity } from "./identity.server";
-import type { AppAccessPermission } from "./tab-access";
+import { getDefaultTabsForRole, type AppAccessPermission } from "./tab-access";
+
+const EMAIL_TAKEN = "An account with this email already exists.";
 
 export type NewAccount = {
   email: string;
@@ -43,7 +45,7 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     userId = accountId(created);
   } catch (error) {
     if (error instanceof IdentityError && error.reason === "EMAIL_ALREADY_EXISTS") {
-      throw new Error("An account with this email already exists.");
+      throw new Error(EMAIL_TAKEN);
     }
     if (error instanceof IdentityError && error.code === "INVALID_ARGUMENT") {
       throw new Error("Enter an email address that can receive email.");
@@ -52,6 +54,18 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     throw new Error("User creation failed");
   }
 
+  try {
+    await saveAccess(userId, input);
+  } catch (error) {
+    await removeAccount(userId, "access failure");
+    throw error;
+  }
+
+  return { id: userId, email: input.email };
+}
+
+/** Writes the profile, role and tabs for an account; removes them again if one fails. */
+async function saveAccess(userId: string, input: NewAccount) {
   const profile = await supabaseAdmin.from("profiles").upsert(
     {
       id: userId,
@@ -61,17 +75,13 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     },
     { onConflict: "id" },
   );
-  if (profile.error) {
-    await removeAccount(userId, "profile failure");
-    throw new Error(profile.error.message || "Profile creation failed");
-  }
+  if (profile.error) throw new Error(profile.error.message || "Profile creation failed");
 
   const role = await supabaseAdmin
     .from("user_roles")
     .upsert({ user_id: userId, role: input.role }, { onConflict: "user_id,role" });
   if (role.error) {
     await supabaseAdmin.from("profiles").delete().eq("id", userId);
-    await removeAccount(userId, "role failure");
     throw new Error(role.error.message || "Role assignment failed");
   }
 
@@ -82,11 +92,50 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
   if (tabs.error) {
     await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
     await supabaseAdmin.from("profiles").delete().eq("id", userId);
-    await removeAccount(userId, "tab permission failure");
     throw new Error(tabs.error.message || "Tab access assignment failed");
   }
+}
 
-  return { id: userId, email: input.email };
+/** The id of the sign-in account with this email, if there is one. */
+async function findAccountId(email: string): Promise<string | null> {
+  let pageToken: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const result = await getIdentity().listUsers(
+      pageToken ? { pageSize: 100, pageToken } : { pageSize: 100 },
+    );
+    const match = (result.users ?? []).find((user) => user.email?.toLowerCase() === email);
+    if (match) return accountId(match);
+    if (!result.nextPageToken) return null;
+    pageToken = result.nextPageToken;
+  }
+  return null;
+}
+
+/**
+ * Makes the mill's first Owner with every tab. Callers must first confirm the
+ * setup code and that no Owner exists. An email that already has a sign-in
+ * account keeps that account and receives the Owner role.
+ */
+export async function createFirstOwner(input: {
+  email: string;
+  full_name: string;
+}): Promise<{ id: string; email: string }> {
+  const account: NewAccount = {
+    email: input.email,
+    full_name: input.full_name,
+    role: "owner",
+    role_name: "Owner",
+    allowed_tabs: getDefaultTabsForRole("owner"),
+  };
+  try {
+    return await createAccount(account);
+  } catch (error) {
+    if (!(error instanceof Error) || error.message !== EMAIL_TAKEN) throw error;
+  }
+  const existingId = await findAccountId(input.email);
+  if (!existingId) throw new Error("User creation failed");
+  await saveAccess(existingId, account);
+  return { id: existingId, email: input.email };
 }
 
 /** Removes the sign-in account, then the role and tabs that let it use the app. */

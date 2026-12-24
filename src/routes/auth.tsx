@@ -1,12 +1,16 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { SignInButton, SignOutButton } from "@lovable.dev/lovable-auth-js";
 import { lovable } from "@/integrations/lovable-client";
 import { supabase } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ownerSetupStatus, setUpFirstOwner } from "@/lib/owner-setup.functions";
 import { toast } from "sonner";
 import { Wheat } from "lucide-react";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -154,8 +158,103 @@ function AuthPage() {
           <p className="mt-5 text-xs text-muted-foreground">
             {t("Accounts are created by the Owner. Ask them if you need an account.")}
           </p>
+
+          {userId ? null : <FirstOwnerSetup />}
         </Card>
       </main>
     </div>
+  );
+}
+
+/** Shown only while the mill has no Owner: creates the first one with the setup code. */
+function FirstOwnerSetup() {
+  const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const readStatus = useServerFn(ownerSetupStatus);
+  const createOwner = useServerFn(setUpFirstOwner);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [setupCode, setSetupCode] = useState("");
+  const [createdEmail, setCreatedEmail] = useState("");
+
+  const status = useQuery({
+    queryKey: ["owner-setup-status"],
+    queryFn: () => readStatus(),
+  });
+
+  const create = useMutation({
+    mutationFn: () => createOwner({ data: { full_name: fullName, email, setup_code: setupCode } }),
+    onSuccess: (result) => {
+      setCreatedEmail(result.email);
+      setSetupCode("");
+      void queryClient.invalidateQueries({ queryKey: ["owner-setup-status"] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  if (createdEmail) {
+    return (
+      <p role="status" className="mt-5 rounded-md border border-border p-3 text-sm">
+        {t("Owner account created for {email}. Press Sign in above and use this email.", {
+          email: createdEmail,
+        })}
+      </p>
+    );
+  }
+  if (!status.data?.needed) return null;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    create.mutate();
+  };
+
+  return (
+    <form
+      onSubmit={submit}
+      className="mt-6 space-y-4 border-t border-border pt-6"
+      data-testid="first-owner-setup"
+    >
+      <div>
+        <h2 className="text-lg font-semibold">{t("First-time setup")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {t("This mill has no Owner yet. Create the Owner account with the setup code.")}
+        </p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="owner-full-name">{t("Full name")}</Label>
+        <Input
+          id="owner-full-name"
+          value={fullName}
+          onChange={(event) => setFullName(event.target.value)}
+          autoComplete="name"
+          required
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="owner-email">{t("Email")}</Label>
+        <Input
+          id="owner-email"
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="email"
+          required
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="owner-setup-code">{t("Setup code")}</Label>
+        <Input
+          id="owner-setup-code"
+          type="password"
+          value={setupCode}
+          onChange={(event) => setSetupCode(event.target.value)}
+          autoComplete="off"
+          required
+        />
+      </div>
+      <Button type="submit" variant="outline" className="w-full" disabled={create.isPending}>
+        {create.isPending ? t("Creating…") : t("Create Owner account")}
+      </Button>
+    </form>
   );
 }
