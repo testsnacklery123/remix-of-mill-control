@@ -342,7 +342,9 @@ function buildPaddyTimeline(siloId: string, issued: any[] = [], dryingEvents: an
               event.status === "issued_to_production"
                 ? "Received from production"
                 : event.cooked_plant_batch_id
-                  ? "Received from cooker"
+                  ? /done-boiled/i.test(String(event.process_done || ""))
+                    ? "Received from boiler"
+                    : "Received from cooker"
                   : "Received from dryer",
             qty,
             createdAt: event.unloaded_at || event.created_at || null,

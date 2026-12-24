@@ -5353,6 +5353,7 @@ export type Database = {
         Args: { p_source_event_id: string; p_source_silo_id: string }
         Returns: string
       }
+      join_distinct_labels: { Args: { p_values: string[] }; Returns: string }
       land_intake_in_place: {
         Args: {
           p_batch_id: string

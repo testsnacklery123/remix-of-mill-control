@@ -89,3 +89,7 @@ Every active batch (Issue to Production, Plant issue and unload for dryers, cook
 - [ ] Sales loads do not take deductions and additions — waits on the owner saying whether they should.
 - [x] Units (kg in intake weight boxes, qtl for payable and payments, ton from Issue to Production onward): every screen opened signed in with no errors; Pending Unload deduction boxes tried on a sample truck. The Addition / Deduction selector on a live transfer is still unchecked (no stock).
 - [x] Issue to Unload: a running number that never repeats, shown on the New Paddy Intake box and on Pending Unloads (issuing a real truck with it not tried)
+
+## End-to-end test continued after Skydive (24 Dec 2026)
+
+- [ ] Carry on the Intake → Plant test from the Boiler step (boil, unload, Silos features, warnings, time checks), posting each step in chat as it is done.

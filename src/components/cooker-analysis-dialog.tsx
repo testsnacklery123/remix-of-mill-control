@@ -184,7 +184,7 @@ export function CookerAnalysisDialog({
                 value={formData[field]}
                 onChange={(event) => setField(field, event.target.value)}
                 className="h-8 text-sm"
-                placeholder="0"
+                placeholder="—"
               />
             </div>
           ))}

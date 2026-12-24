@@ -61,6 +61,11 @@ const RUN_LABELS: Record<HistoryRun["process_done"], string> = {
   steam: "Steam",
 };
 
+/** A measured share with its sign, or a dash when it was left blank. */
+function pct(value: number | string | null | undefined) {
+  return value == null || value === "" ? "—" : `${value}%`;
+}
+
 function analysisStageLabel(stage: string | null, kind: HistoryStage["kind"], stageLabel = "") {
   // A stage done in a boiler is labelled "Boiling Batch N" by the database.
   const step = kind === "dry" ? "Drying" : stageLabel.startsWith("Boiling") ? "Boiling" : "Cooking";
@@ -260,8 +265,8 @@ export function BatchHistory({
                       <span className="font-medium">
                         {analysisStageLabel(record.stage, stage.kind, stage.label)}:
                       </span>{" "}
-                      Broken {record.broken ?? "—"}% · Rice {record.rice ?? "—"}% · Discolour{" "}
-                      {record.discolour_grain ?? "—"}% · Moisture {record.moisture ?? "—"}%
+                      Broken {pct(record.broken)} · Rice {pct(record.rice)} · Discolour{" "}
+                      {pct(record.discolour_grain)} · Moisture {pct(record.moisture)}
                     </div>
                   ))}
                 </div>

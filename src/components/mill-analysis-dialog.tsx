@@ -128,7 +128,7 @@ export function MillAnalysisDialog({
                   setFormData((current) => ({ ...current, [field]: event.target.value }))
                 }
                 className="h-8 text-sm"
-                placeholder="0"
+                placeholder="—"
               />
             </div>
           ))}

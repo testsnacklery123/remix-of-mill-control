@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { batchTimes, type PlaceActivity } from "@/lib/batch-times";
-import { buildMachineHistoryEntries } from "@/lib/machine-history";
+import { buildMachineContentEntries, buildMachineHistoryEntries } from "@/lib/machine-history";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,7 +59,6 @@ import {
   buildPaddyHistoryEntries,
   buildMillPaddyEntries,
   buildMillPaddyHistoryEntries,
-  buildCookerEntries,
   buildDryerEntries,
   buildCurrentDryerEntries,
   buildDryerHistoryEntries,
@@ -72,7 +71,7 @@ import {
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { useGodownArrivals, type GodownArrivalEntry } from "@/components/godown-arrival";
 import { isGodown, productLabel } from "@/lib/godown-arrivals";
-import { restingStatus, roomLeft } from "@/lib/storage-activity";
+import { isStorageLocationHolding, restingStatus, roomLeft } from "@/lib/storage-activity";
 
 import { equipmentProcessDone, isCookerLikeType } from "@/lib/cooker-equipment";
 import { TransferSideBox } from "@/components/transfer-side-box";
@@ -177,10 +176,15 @@ function finalizeSiloEntries(
         const cookerBatch = Array.isArray(operation.cooker_plant_batches)
           ? operation.cooker_plant_batches[0]
           : operation.cooker_plant_batches;
+        // Boiling or cooking analysis, so the table names the right step and not drying.
+        const analysisStep =
+          String(match.process_done || operation.process_done || "").toLowerCase() === "boiled"
+            ? "Boiling"
+            : "Cooking";
         analysisRecords = [
           ...(match.cooker_analysis_records ?? []),
           ...(cookerBatch?.cooker_analysis_records ?? []),
-        ];
+        ].map((record: any) => ({ ...record, analysis_step: analysisStep }));
         break;
       }
     }
@@ -209,18 +213,6 @@ function getFillLabel(quantity: number, capacity?: number | null) {
   if (quantity <= 0) return "Empty";
   if (quantity >= capacity) return "Full";
   return "Available";
-}
-
-function getSiloActivityLabel(movements: { label?: string; createdAt?: string }[]) {
-  const sorted = movements
-    .filter((movement) => movement.label)
-    .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-  const latest = sorted[0];
-  if (!latest) return "Holding";
-  const label = String(latest.label).toLowerCase();
-  if (/(assigned to|received from|loaded|received|entered)/.test(label)) return "Loading";
-  if (/(drained from|issued to|unloaded|exit|removed)/.test(label)) return "Unloading";
-  return "Holding";
 }
 
 function getLastEvent(entries: InventoryEntry[], field: "loadedAt" | "unloadedAt") {
@@ -1122,7 +1114,7 @@ function Page() {
         await supabase
           .from("cooker_operations")
           .select(
-            "id, cooker_id, source_paddy_silo_id, status, quantity, batch_number, plant_batch_id, issued_at, transfer_completed_at, unload_started_at, unload_completed_at, process, process_done, source_process, source_variety, paddy_batches(variety), cooker_operation_sources(source_paddy_silo_id, plant_batch_id, paddy_batches(variety), dried_plant_batch_id, dried_plant_batches(id)), cooker_plant_batches(id, batch_number, total_quantity, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooked_plant_batches(id, batch_number, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooker_runs(process_done, started_at, ended_at, target_duration_seconds)",
+            "id, cooker_id, source_paddy_silo_id, status, quantity, batch_number, plant_batch_id, issued_at, transfer_completed_at, unload_started_at, unload_completed_at, process, process_done, source_process, source_variety, paddy_batches(variety), cooker_operation_sources(source_paddy_silo_id, plant_batch_id, paddy_batches(variety), dried_plant_batch_id, dried_plant_batches(id)), cooker_plant_batches(id, batch_number, total_quantity, remaining_quantity, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooked_plant_batches(id, batch_number, total_quantity, remaining_quantity, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooker_runs(process_done, started_at, ended_at, target_duration_seconds)",
           )
           .in("status", ["issued", "cooking", "completed", "unloading", "unloaded"])
           .not("transfer_completed_at", "is", null)
@@ -1150,6 +1142,15 @@ function Page() {
     buildMachineHistoryEntries({
       machineId: machine.id,
       machineType: machine.type,
+      operations: cookerOperations as any[],
+      holdings: cookerHoldings as any[],
+    });
+
+  /** What a cooker or boiler holds now, read from its own batches and waiting loads. */
+  const machineContents = (machineId: unknown, machineType: unknown) =>
+    buildMachineContentEntries({
+      machineId,
+      machineType,
       operations: cookerOperations as any[],
       holdings: cookerHoldings as any[],
     });
@@ -1609,7 +1610,7 @@ function Page() {
     if (silo.type === "dryer")
       return lotsFromInventory(buildCurrentDryerEntries(id, quantity, dryingEvents ?? []));
     if (isCookerLikeType(silo.type))
-      return lotsFromInventory(buildCookerEntries(id, dryingEvents ?? []));
+      return lotsFromInventory(machineContents(id, silo.type));
     return [];
   };
   // What this dialog can move, narrowed to what Settings allows for this kind of container.
@@ -1762,7 +1763,7 @@ function Page() {
         return buildMillPaddyEntries(silo.id, dryingEvents ?? []);
       if (silo.type === "dryer")
         return buildCurrentDryerEntries(silo.id, Number(silo.quantity || 0), dryingEvents ?? []);
-      if (isCookerLikeType(silo.type)) return buildCookerEntries(silo.id, dryingEvents ?? []);
+      if (isCookerLikeType(silo.type)) return machineContents(silo.id, silo.type);
       if (isGodownKind(silo.type))
         return (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
@@ -2022,7 +2023,7 @@ function Page() {
     }
 
     if (isCookerLikeType(selectedSilo.type)) {
-      return attachAnalysis(buildCookerEntries(selectedSilo.id, dryingEvents ?? []));
+      return machineContents(selectedSilo.id, selectedSilo.type);
     }
 
     if (isGodownKind(selectedSilo.type)) {
@@ -2260,7 +2261,11 @@ function Page() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant={selectedCapacity != null ? "secondary" : "outline"}>
-                    {getSiloActivityLabel(siloMovements)}
+                    {selectedSilo.activity_status &&
+                    !isStorageLocationHolding(selectedSilo.activity_status)
+                      ? String(selectedSilo.activity_status).charAt(0).toUpperCase() +
+                        String(selectedSilo.activity_status).slice(1)
+                      : restingStatus(selectedSilo.quantity)}
                   </Badge>
                   <Button
                     type="button"
@@ -2388,11 +2393,11 @@ function Page() {
                                   >
                                     <td className="py-1 pr-2">
                                       {record.stage === "before"
-                                        ? "Before Drying"
+                                        ? `Before ${record.analysis_step || "Drying"}`
                                         : record.stage === "during"
-                                          ? "During Drying"
+                                          ? `During ${record.analysis_step || "Drying"}`
                                           : record.stage === "after"
-                                            ? "After Drying"
+                                            ? `After ${record.analysis_step || "Drying"}`
                                             : record.stage || "—"}
                                     </td>
                                     <td className="py-1 pr-2 text-center">
@@ -2833,7 +2838,10 @@ function Page() {
                   {t("Varieties:")} {uniqueVarieties.length > 0 ? uniqueVarieties.join(", ") : "—"}
                 </Badge>
                 <Badge variant="outline">
-                  {t("Stages:")} {uniqueProcesses.length > 0 ? uniqueProcesses.join(", ") : "—"}
+                  {t("Stages:")}{" "}
+                  {uniqueProcesses.length > 0
+                    ? uniqueProcesses.map((process) => sentenceCaseProcess(process)).join(", ")
+                    : "—"}
                 </Badge>
                 <Badge variant="outline">
                   {t("Lots:")} {selectedInventory.length}
@@ -3211,7 +3219,7 @@ function Page() {
                               );
                             }
                             if (isCookerLikeType(silo.type))
-                              return buildCookerEntries(silo.id, dryingEvents ?? []);
+                              return machineContents(silo.id, silo.type);
                             if (isGodownKind(silo.type))
                               return (godownLotInventory ?? [])
                                 .filter((lot: any) => String(lot.godown_id) === String(silo.id))
@@ -3455,12 +3463,13 @@ function Page() {
                                   ? entry.analysisRecords
                                   : dryingAnalysesFor(entry),
                                 historyBatchId:
-                                  entry.sourceType === "dried_plant_batch" ||
+                                  entry.historyBatchId ??
+                                  (entry.sourceType === "dried_plant_batch" ||
                                   entry.sourceType === "cooked_plant_batch"
                                     ? entry.sourceBatchId
                                     : (entry.sourceItem as any)?.dried_plant_batch_id ||
                                       (entry.sourceItem as any)?.cooked_plant_batch_id ||
-                                      null,
+                                      null),
                               }))}
                               isSelected={selectedSiloId === silo.id}
                               onClick={() => setSelectedSiloId(silo.id)}

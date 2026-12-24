@@ -23,9 +23,16 @@ import type { StorageRecentActivity } from "@/lib/storage-recent-activity";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
 
-/** Each name once, in the order first seen, leaving out blanks. */
+/** Each name once, in the order first seen, leaving out blanks; a mixed load's "A, B" counts as A and B. */
 function uniqueLabels(values: Array<string | null | undefined>): string[] {
-  return Array.from(new Set(values.map((value) => String(value ?? "").trim()).filter(Boolean)));
+  return Array.from(
+    new Set(
+      values
+        .flatMap((value) => String(value ?? "").split(","))
+        .map((value) => value.trim())
+        .filter(Boolean),
+    ),
+  );
 }
 
 export interface InventoryEntry {
@@ -178,8 +185,8 @@ export function SiloCard({
   const fillPercentage = fillPercent(filled, capacityNum);
   const latestEntry =
     inventory.slice().sort((a, b) => {
-      const aTime = a.loadedAt ? new Date(String(a.loadedAt)).getTime() : 0;
-      const bTime = b.loadedAt ? new Date(String(b.loadedAt)).getTime() : 0;
+      const aTime = a.loadedAt ? new Date(a.loadedAt).getTime() : 0;
+      const bTime = b.loadedAt ? new Date(b.loadedAt).getTime() : 0;
       return bTime - aTime;
     })[0] ?? null;
   const clean = (value: unknown) => {
@@ -230,7 +237,8 @@ export function SiloCard({
         : uniqueLabels(processes.map((process) => sentenceCaseProcess(process)));
   const latestLoadedAt = inventory.reduce<number | null>((latest, entry) => {
     if (!entry.loadedAt) return latest;
-    const timestamp = new Date(String(entry.loadedAt)).getTime();
+    const timestamp =
+      typeof entry.loadedAt === "number" ? entry.loadedAt : new Date(entry.loadedAt).getTime();
     if (Number.isNaN(timestamp)) return latest;
     if (latest == null || timestamp > latest) return timestamp;
     return latest;
@@ -238,7 +246,7 @@ export function SiloCard({
 
   const toValidTimestamp = (value: string | number | null | undefined): number | null => {
     if (value == null || value === "") return null;
-    const timestamp = new Date(String(value)).getTime();
+    const timestamp = typeof value === "number" ? value : new Date(value).getTime();
     return Number.isNaN(timestamp) ? null : timestamp;
   };
 
@@ -578,7 +586,7 @@ export function SiloCard({
                 </div>
               ) : null}
               <div>
-                {t("Process")}: {entry.processStage || "—"}
+                {t("Process")}: {sentenceCaseProcess(entry.processStage) || "—"}
               </div>
               <div>
                 {t("Process Done")}:{" "}

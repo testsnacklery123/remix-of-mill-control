@@ -168,7 +168,7 @@ export function UnloadSiloAnalysisDialog({
               value={formData.broken}
               onChange={(e) => setFormData((prev) => ({ ...prev, broken: e.target.value }))}
               className="h-8 text-sm"
-              placeholder="0"
+              placeholder="—"
             />
           </div>
 
@@ -182,7 +182,7 @@ export function UnloadSiloAnalysisDialog({
               value={formData.rice}
               onChange={(e) => setFormData((prev) => ({ ...prev, rice: e.target.value }))}
               className="h-8 text-sm"
-              placeholder="0"
+              placeholder="—"
             />
           </div>
 
@@ -198,7 +198,7 @@ export function UnloadSiloAnalysisDialog({
                 setFormData((prev) => ({ ...prev, discolour_grain: e.target.value }))
               }
               className="h-8 text-sm"
-              placeholder="0"
+              placeholder="—"
             />
           </div>
 

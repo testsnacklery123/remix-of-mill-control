@@ -290,11 +290,17 @@ function cookerSourceRows(operation: any, silos: any[], plantBatches: any[] = []
         label: source.label || `Silo ${index + 1}`,
         name:
           silos.find((silo: any) => String(silo.id) === String(source.source_paddy_silo_id))
-            ?.name || "Paddy Silo",
+            ?.name || "—",
         plantBatchId: enrichedSource.plant_batch_id || null,
         batchNumber: batch?.batch_number || "—",
         plantBatchNumber: sourcePlantBatchNumber(enrichedSource, plantBatches),
-        variety: batch?.variety || operation?.source_variety || "",
+        variety:
+          plantBatches.find(
+            (item: any) => String(item?.id) === String(enrichedSource.plant_batch_id ?? ""),
+          )?.variety ||
+          batch?.variety ||
+          operation?.source_variety ||
+          "",
         process: source.process || operation?.process || operation?.source_process || "",
         quantity: source.quantity,
         driedPlantBatchId: source.dried_plant_batch_id || null,
@@ -307,7 +313,7 @@ function cookerSourceRows(operation: any, silos: any[], plantBatches: any[] = []
       label: "Silo 1",
       name:
         silos.find((silo: any) => String(silo.id) === String(operation?.source_paddy_silo_id))
-          ?.name || "Paddy Silo",
+          ?.name || "—",
       plantBatchId: operation?.plant_batch_id || null,
       batchNumber: batch?.batch_number || "—",
       plantBatchNumber: sourcePlantBatchNumber(operation, plantBatches),
@@ -1107,7 +1113,13 @@ function CookerCard({
                               : "—"}
                           </div>
                           <div>Duration: {duration(operation.started_at, operation.ended_at)}</div>
-                          <div>Process Done: {operation.process_done || "—"}</div>
+                          <div>
+                            Process Done:{" "}
+                            {operation.process_done
+                              ? String(operation.process_done).charAt(0).toUpperCase() +
+                                String(operation.process_done).slice(1)
+                              : "—"}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1393,6 +1405,22 @@ export function CookerWorkflow({
       ).data ?? [],
     refetchInterval: 3000,
   });
+  // Every place by name, so a load that came from a dryer or another machine names it.
+  const { data: machinePlaces = [] } = useQuery({
+    queryKey: ["cooker-machine-place-names"],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select("id, name, type")
+          .in("type", ["dryer", "cooker", "boiler", "batti"])
+          .order("name")
+      ).data ?? [],
+  });
+  const sourcePlaces = useMemo(
+    () => [...(silos as any[]), ...(machinePlaces as any[])],
+    [silos, machinePlaces],
+  );
   // Cookers and boilers share their records; each screen keeps only its own equipment's.
   const ownCookerIds = useMemo(
     () => new Set((cookers as any[]).map((item: any) => String(item.id))),
@@ -1928,7 +1956,7 @@ export function CookerWorkflow({
     unloadOperation?.process_done ||
     unloadOperation?.cooker_runs?.find((run: any) => run.process_done)?.process_done ||
     "";
-  const unloadSourceRows = cookerSourceRows(unloadOperation, silos, plantBatches);
+  const unloadSourceRows = cookerSourceRows(unloadOperation, sourcePlaces, plantBatches);
   const unloadRunHistory = [...(unloadOperation?.cooker_runs ?? [])].sort(
     (a: any, b: any) =>
       new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
@@ -1942,8 +1970,12 @@ export function CookerWorkflow({
   // What can be unloaded is what is left of the chosen batch. The unit's own total can be
   // larger, because it may also hold loads that are still waiting to be cooked.
   const unloadBatchRemaining = Number(unloadBatch?.remaining_quantity || 0);
-  const unloadSourceTotal =
+  const unloadAvailable =
     unloadBatchRemaining > 0 ? unloadBatchRemaining : Number(selectedUnloadCooker?.quantity || 0);
+  // A typed quantity unloads only that part; left blank, the whole batch goes.
+  const unloadRequested = Number(unloadQuantity || 0);
+  const unloadSourceTotal =
+    unloadRequested > 0 ? Math.min(unloadRequested, unloadAvailable) : unloadAvailable;
   const unloadDestinationTotal =
     allocations.reduce((sum, allocation) => sum + Number(allocation.quantity || 0), 0) +
     (allocations.length === 0 ? Number(unloadQuantity || 0) : 0);
@@ -2748,7 +2780,7 @@ export function CookerWorkflow({
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
                     <Label>Silos</Label>
-                    {silos.length > 0 && issueSourceSilos.length === 0 && (
+                    {silos.length > 0 && cookers.length > 0 && issueSourceSilos.length === 0 && (
                       <p className="mt-2 text-sm text-muted-foreground">
                         {w("Settings allows no silo to be issued to this Cooker.")}
                       </p>
@@ -3481,7 +3513,7 @@ export function CookerWorkflow({
                               : (cookedBatch ?? cookerPlantBatch);
                           const plantBatchNumber = sourcePlantBatchNumber(operation, plantBatches);
                           const cookerRunHistory = operation.cooker_runs ?? [];
-                          const sourceRows = cookerSourceRows(operation, silos, plantBatches);
+                          const sourceRows = cookerSourceRows(operation, sourcePlaces, plantBatches);
                           const sourcePlantBatchId =
                             sourceRows.find((source: any) => source.plantBatchId)?.plantBatchId ??
                             plantBatches.find(
@@ -3901,7 +3933,7 @@ export function CookerWorkflow({
                           new Date(a.created_at ?? 0).getTime() -
                           new Date(b.created_at ?? 0).getTime(),
                       );
-                      const sourceRows = cookerSourceRows(operation, silos, plantBatches);
+                      const sourceRows = cookerSourceRows(operation, sourcePlaces, plantBatches);
                       const plantBatchNumbers = Array.from(
                         new Set(
                           sourceRows
@@ -4185,7 +4217,7 @@ export function CookerWorkflow({
                       key={`${cooker.id}-${cooker.operationId}`}
                       cooker={cooker}
                       operations={operations}
-                      sourceSilos={silos}
+                      sourceSilos={sourcePlaces}
                       plantBatches={plantBatches}
                       holdingEntries={cookerHoldingEntries}
                       dryerRuns={dryerRuns}
@@ -4214,7 +4246,7 @@ export function CookerWorkflow({
                               key={cooker.id}
                               cooker={cooker}
                               operations={operations}
-                              sourceSilos={silos}
+                              sourceSilos={sourcePlaces}
                               plantBatches={plantBatches}
                               holdingEntries={cookerHoldingEntries}
                               dryerRuns={dryerRuns}
@@ -4253,14 +4285,14 @@ export function CookerWorkflow({
                                 <div className="flex items-center justify-between text-sm font-medium">
                                   <span>1. {selectedUnloadCooker.name}</span>
                                   <span className="text-muted-foreground">
-                                    Available {ton(unloadSourceTotal)}
+                                    Available {ton(unloadAvailable)}
                                   </span>
                                 </div>
                                 <QuickFillChips
                                   value={unloadQuantity}
-                                  max={unloadSourceTotal}
+                                  max={unloadAvailable}
                                   fills={[
-                                    { label: w("Use Full Cooker"), value: unloadSourceTotal },
+                                    { label: w("Use Full Cooker"), value: unloadAvailable },
                                   ]}
                                   onChange={(next) =>
                                     setUnloadQuantity(next > 0 ? String(next) : "")
@@ -4310,7 +4342,7 @@ export function CookerWorkflow({
                                     setUnloadOperationId(String(operation.id));
                                   }}
                                 >
-                                  {cooker?.name || w("Cooker")} · CB-
+                                  {cooker?.name || w("Cooker")} · {equipment === "boiler" ? "BB" : "CB"}-
                                   {loadBatchNumber(operation, cookedBatch) ?? "—"}
                                   <span>{ton(cookedBatch?.remaining_quantity)}</span>
                                 </Button>
@@ -4328,7 +4360,7 @@ export function CookerWorkflow({
                               <div className="font-semibold text-base">{unloadBatchType}</div>
                               <div className="text-sm text-muted-foreground">
                                 Batch {loadBatchNumber(unloadOperation, unloadBatch) ?? "—"} •{" "}
-                                {ton(unloadSourceTotal)}
+                                {ton(unloadAvailable)}
                               </div>
                             </div>
                             <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
@@ -4336,7 +4368,7 @@ export function CookerWorkflow({
                               <div>
                                 {w("Cooker")}: {selectedUnloadCooker?.name || w("Cooker")}
                               </div>
-                              <div>Current Quantity: {ton(unloadSourceTotal)}</div>
+                              <div>Current Quantity: {ton(unloadAvailable)}</div>
                               {unloadMetadata.process && (
                                 <div>Process: {unloadMetadata.process}</div>
                               )}
@@ -4434,6 +4466,7 @@ export function CookerWorkflow({
                                         <th className="py-1 text-left">Stage</th>
                                         <th className="py-1 text-center">Broken (%)</th>
                                         <th className="py-1 text-center">Rice (%)</th>
+                                        <th className="py-1 text-center">Discolour Grain (%)</th>
                                         <th className="py-1 text-center">Moisture (%)</th>
                                       </tr>
                                     </thead>
@@ -4452,6 +4485,11 @@ export function CookerWorkflow({
                                           </td>
                                           <td className="py-1 text-center">
                                             {record.rice != null ? `${record.rice}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.discolour_grain != null
+                                              ? `${record.discolour_grain}%`
+                                              : "—"}
                                           </td>
                                           <td className="py-1 text-center">
                                             {record.moisture != null ? `${record.moisture}%` : "—"}
@@ -4801,7 +4839,7 @@ export function CookerWorkflow({
                                     {entry.status === "completed"
                                       ? "Completed"
                                       : "Transfer Pending"}
-                                    · CB-
+                                    · {equipment === "boiler" ? "BB" : "CB"}-
                                     {loadBatchNumber(
                                       operations.find(
                                         (operation: any) =>

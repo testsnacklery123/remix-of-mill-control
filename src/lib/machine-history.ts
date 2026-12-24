@@ -22,6 +22,85 @@ function times(values: unknown[]) {
   return values.map(toTime).filter((time): time is number => time != null);
 }
 
+/** A batch still in its machine: issued, being cooked, finished, or partly unloaded. */
+const IN_MACHINE = ["issued", "cooking", "completed", "unloading"];
+
+/** What is left of a batch in its machine; nothing once it is fully unloaded. */
+function remainingInMachine(operation: Row): number {
+  if (!IN_MACHINE.includes(operation["status"])) return 0;
+  const cooked = first(operation["cooked_plant_batches"]);
+  const batch = first(operation["cooker_plant_batches"]);
+  const left = cooked?.["remaining_quantity"] ?? batch?.["remaining_quantity"];
+  return Number(left ?? operation["quantity"] ?? 0);
+}
+
+/**
+ * What a cooker or boiler holds right now: what is left of each batch still in it, and the
+ * loads waiting to start. Each entry carries the batch its history is read from.
+ */
+export function buildMachineContentEntries(input: {
+  machineId: unknown;
+  machineType: unknown;
+  operations: readonly Row[];
+  holdings: readonly Row[];
+}): InventoryEntry[] {
+  const id = String(input.machineId ?? "");
+  if (!id) return [];
+  const boiler = input.machineType === "boiler";
+  const name = boiler ? "Boiling Batch" : "Cooking Batch";
+  const step = boiler ? "Boiling" : "Cooking";
+
+  const batches = input.operations
+    .filter((operation) => String(operation["cooker_id"]) === id)
+    .map((operation) => ({ operation, quantity: remainingInMachine(operation) }))
+    .filter(({ quantity }) => quantity > 0.0005)
+    .map(({ operation, quantity }): InventoryEntry => {
+      const batch = first(operation["cooker_plant_batches"]);
+      const cooked = first(operation["cooked_plant_batches"]);
+      const number = batch?.["batch_number"] ?? operation["batch_number"];
+      const loadedAt = toTime(operation["transfer_completed_at"]) ?? toTime(operation["issued_at"]);
+      return {
+        id: `machine-content-${operation["id"]}`,
+        lotNumber: "—",
+        variety: String(operation["source_variety"] || batch?.["variety"] || "—"),
+        quantity,
+        processStage: sentenceCaseProcess(
+          operation["source_process"] || operation["process"] || batch?.["process"] || "",
+        ),
+        sourceLabel: number == null ? name : `${name} ${number}`,
+        loadedAt,
+        unloadedAt: null,
+        historyBatchId: String(operation["id"]),
+        analysisRecords: [
+          ...((batch?.["cooker_analysis_records"] as Row[] | undefined) ?? []),
+          ...((cooked?.["cooker_analysis_records"] as Row[] | undefined) ?? []),
+        ].map((record) => ({ ...record, analysis_step: step })),
+        movementHistory: [],
+      };
+    });
+
+  const waiting = input.holdings
+    .filter((entry) => String(entry["cooker_id"]) === id && entry["status"] === "open")
+    .map((entry): InventoryEntry => {
+      const plantBatch = first(entry["plant_batches"]);
+      const number = plantBatch?.["plant_batch_number"];
+      return {
+        id: `machine-content-waiting-${entry["id"]}`,
+        lotNumber: "—",
+        variety: String(plantBatch?.["variety"] || "—"),
+        quantity: Number(entry["quantity"] ?? 0),
+        processStage: sentenceCaseProcess(plantBatch?.["process"] || ""),
+        sourceLabel: number == null ? "Plant Batch" : `Plant Batch ${number}`,
+        loadedAt: toTime(entry["transferred_at"]) ?? toTime(entry["entered_at"]),
+        unloadedAt: null,
+        historyBatchId: entry["plant_batch_id"] ? String(entry["plant_batch_id"]) : null,
+        movementHistory: [],
+      };
+    });
+
+  return [...batches, ...waiting];
+}
+
 export function buildMachineHistoryEntries(input: {
   machineId: unknown;
   machineType: unknown;
@@ -66,6 +145,8 @@ export function buildMachineHistoryEntries(input: {
       const unloadingEnd = toTime(operation["unload_completed_at"]);
       const unloadingStart = toTime(operation["unload_started_at"]) ?? unloadingEnd;
       const quantity = Number(batch?.["total_quantity"] ?? operation["quantity"] ?? 0);
+      // Part of a batch can stay behind after an unload; only what left counts as unloaded.
+      const unloaded = Math.max(0, quantity - remainingInMachine(operation));
       const number = batch?.["batch_number"] ?? operation["batch_number"];
       const name = boiler ? "Boiling Batch" : "Cooking Batch";
       const machine = boiler ? "boiler" : "cooker";
@@ -94,7 +175,7 @@ export function buildMachineHistoryEntries(input: {
                 {
                   id: `machine-history-${operation["id"]}-unloaded`,
                   label: `Unloaded from ${machine}`,
-                  qty: quantity,
+                  qty: unloaded,
                   createdAt: unloadingEnd,
                 },
               ]),

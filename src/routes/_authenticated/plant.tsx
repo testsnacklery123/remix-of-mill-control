@@ -246,7 +246,7 @@ function PlantPage() {
     const tab = parsePlantTab(value);
     void navigate({ to: ".", search: tab === "view" ? {} : { tab }, replace: true });
   };
-  const { data: issued } = useQuery({
+  const { data: issued, isFetched: issuedLoaded } = useQuery({
     queryKey: ["plant-issued"],
     queryFn: async () => {
       const { data } = await supabase
@@ -5239,7 +5239,7 @@ function PlantPage() {
                   </div>
                 </Card>
               ))
-            ) : (
+            ) : !issuedLoaded ? null : (
               <Card className="rounded-3xl border border-border bg-white p-6 text-center text-sm text-muted-foreground">
                 {t("No input batches have been issued to the production manager yet.")}
               </Card>
