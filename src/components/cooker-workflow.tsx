@@ -1,6 +1,6 @@
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   CookerEquipmentContext,
   equipmentProcessDone,
@@ -1430,10 +1430,11 @@ export function CookerWorkflow({
         await supabase
           .from("paddy_issued_for_production")
           .select(
-            "id, batch_id, issued_qty, used_qty, issued_at, process, paddy_batches(id, batch_number, variety, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(paddy_silo_id, paddy_used_qtl)",
+            "id, issue_name, batch_id, issued_qty, used_qty, issued_at, process, paddy_batches(id, batch_number, variety, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(paddy_silo_id, paddy_used_qtl, created_at)",
           )
           .order("issued_at", { ascending: false })
       ).data ?? [],
+    refetchInterval: 5000,
   });
   const { data: plantBatches = [] } = useQuery({
     queryKey: ["cooker-plant-batches"],
@@ -1846,17 +1847,48 @@ export function CookerWorkflow({
       return Number(quantity || 0) > 0 && (room == null || Number(quantity || 0) <= room);
     }) &&
     !isManyToMany(sourceSiloIds.length, issueDestinationCount);
-  const unloadableOperations = operations.filter((operation: any) => {
+  const isUnloadable = (operation: any) => {
     const cookedBatch =
       firstRelation(operation.cooked_plant_batches) ||
       firstRelation(operation.cooker_plant_batches);
     const cooker = cookers.find((item: any) => String(item.id) === String(operation.cooker_id));
     return (
-      (!selectedUnloadCookerId || String(operation.cooker_id) === selectedUnloadCookerId) &&
       ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
       (Number(cookedBatch?.remaining_quantity || 0) > 0 || Number(cooker?.quantity || 0) > 0)
     );
-  });
+  };
+  const unloadableOperations = operations.filter(
+    (operation: any) =>
+      (!selectedUnloadCookerId || String(operation.cooker_id) === selectedUnloadCookerId) &&
+      isUnloadable(operation),
+  );
+  // The batch a unit's unload starts from: a finished one first, then the newest.
+  const firstUnloadOperationId = (cookerId: string) => {
+    const statusPriority = (status: string) =>
+      status === "completed" ? 0 : status === "unloading" ? 1 : 2;
+    const first = operations
+      .filter(
+        (operation: any) => String(operation.cooker_id) === cookerId && isUnloadable(operation),
+      )
+      .sort(
+        (a: any, b: any) =>
+          statusPriority(a.status) - statusPriority(b.status) ||
+          new Date(b.issued_at || 0).getTime() - new Date(a.issued_at || 0).getTime(),
+      )[0];
+    return String(first?.id || "");
+  };
+  // A selected unit always has one of its own batches chosen, so its process, variety and
+  // Start Unload never go missing after switching units or coming back to the screen.
+  const unloadCandidateId = selectedUnloadCookerId
+    ? firstUnloadOperationId(selectedUnloadCookerId)
+    : "";
+  const unloadOperationIsCurrent = unloadableOperations.some(
+    (operation: any) => String(operation.id) === unloadOperationId,
+  );
+  useEffect(() => {
+    if (!unloadCandidateId || unloadOperationIsCurrent) return;
+    setUnloadOperationId(unloadCandidateId);
+  }, [unloadCandidateId, unloadOperationIsCurrent]);
   const unloadOperation = operations.find(
     (operation: any) => String(operation.id) === unloadOperationId,
   );
@@ -1874,6 +1906,15 @@ export function CookerWorkflow({
     setDestinationId("");
     setUnloadQuantity("");
   };
+  // The destinations typed in belong to one unit and one batch: choosing another, by any
+  // route, starts an empty draft.
+  const unloadDraftSource = `${selectedUnloadCookerId}:${unloadOperationId}`;
+  const unloadDraftSourceRef = useRef(unloadDraftSource);
+  useEffect(() => {
+    if (unloadDraftSourceRef.current === unloadDraftSource) return;
+    unloadDraftSourceRef.current = unloadDraftSource;
+    resetUnloadDraft();
+  }, [unloadDraftSource]);
   const unloadSourceKey = Array.from(unloadSourceIds).join(",");
   useEffect(() => {
     // A draft kept from an earlier visit may still name the unit now being unloaded.
@@ -2838,8 +2879,16 @@ export function CookerWorkflow({
                           <div>
                             <div className="text-xs text-muted-foreground">Batch</div>
                             <div className="font-semibold">
-                              {selectedCurrentSourceBatches[0]?.issue_name ||
-                                sourceBatchRecord(selectedCurrentSourceBatches[0])?.batch_number}
+                              {Array.from(
+                                new Set(
+                                  selectedSourceBatches
+                                    .map(
+                                      (item: any) =>
+                                        item.issue_name || sourceBatchRecord(item)?.batch_number,
+                                    )
+                                    .filter(Boolean),
+                                ),
+                              ).join(", ") || "—"}
                             </div>
                           </div>
                           <div>
@@ -2847,7 +2896,7 @@ export function CookerWorkflow({
                             <div className="font-semibold">
                               {Array.from(
                                 new Set(
-                                  selectedCurrentSourceBatches
+                                  selectedSourceBatches
                                     .map((item: any) => sentenceCaseProcess(item.process))
                                     .filter(Boolean),
                                 ),
@@ -2859,7 +2908,7 @@ export function CookerWorkflow({
                             <div className="font-semibold">
                               {Array.from(
                                 new Set(
-                                  selectedCurrentSourceBatches
+                                  selectedSourceBatches
                                     .map(
                                       (item: any) =>
                                         sourceBatchRecord(item)?.variety || item.source_variety,
@@ -2899,8 +2948,16 @@ export function CookerWorkflow({
                           <div>
                             <div className="text-xs text-muted-foreground">Lot</div>
                             <div className="font-semibold">
-                              {selectedCurrentSourceBatches[0]?.paddy_batches?.paddy_intakes?.[0]
-                                ?.lot_number || "—"}
+                              {Array.from(
+                                new Set(
+                                  selectedSourceBatches
+                                    .map(
+                                      (item: any) =>
+                                        item.paddy_batches?.paddy_intakes?.[0]?.lot_number,
+                                    )
+                                    .filter(Boolean),
+                                ),
+                              ).join(", ") || "—"}
                             </div>
                           </div>
                         </div>
@@ -4213,29 +4270,7 @@ export function CookerWorkflow({
                                     return "";
                                   }
 
-                                  const firstBatch = unloadableOperations
-                                    .filter(
-                                      (operation: any) => String(operation.cooker_id) === cookerId,
-                                    )
-                                    .sort((a: any, b: any) => {
-                                      const statusPriority = (status: string) =>
-                                        status === "completed" ? 0 : status === "unloading" ? 1 : 2;
-                                      return (
-                                        statusPriority(a.status) - statusPriority(b.status) ||
-                                        new Date(b.issued_at || 0).getTime() -
-                                          new Date(a.issued_at || 0).getTime()
-                                      );
-                                    })
-                                    .find((operation: any) => {
-                                      const cookedBatch =
-                                        firstRelation(operation.cooked_plant_batches) ||
-                                        firstRelation(operation.cooker_plant_batches);
-                                      return (
-                                        Number(cookedBatch?.remaining_quantity || 0) > 0 ||
-                                        Number(cooker.quantity || 0) > 0
-                                      );
-                                    });
-                                  setUnloadOperationId(String(firstBatch?.id || ""));
+                                  setUnloadOperationId(firstUnloadOperationId(cookerId));
                                   return cookerId;
                                 });
                               }}
@@ -4880,7 +4915,16 @@ export function CookerWorkflow({
                   .join(", ")}
               </div>
               <div>Destination total: {ton(issueDestinationTotal)}</div>
-              <div>Process: {sentenceCaseProcess(selectedSourceBatches[0]?.process)}</div>
+              <div>
+                Process:{" "}
+                {Array.from(
+                  new Set(
+                    selectedSourceBatches
+                      .map((item: any) => sentenceCaseProcess(item.process))
+                      .filter(Boolean),
+                  ),
+                ).join(", ") || "—"}
+              </div>
               <RouteNotice messages={routeNotices} />
             </div>
             <DialogFooter>

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { currentUserId } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -86,7 +87,7 @@ function ReasonsCard({
         if (failed) throw failed;
         return;
       }
-      const { data: session } = await supabase.auth.getUser();
+      const userId = await currentUserId();
       const { data: done, error: failed } = await supabase
         .from("adjustment_reasons")
         .upsert(
@@ -94,7 +95,7 @@ function ReasonsCard({
             source_type: sourceKey,
             direction: direction.key,
             reasons: cleanReasons(next[direction.key]),
-            updated_by: session.user?.id ?? null,
+            updated_by: userId,
             updated_at: new Date().toISOString(),
           })),
         )

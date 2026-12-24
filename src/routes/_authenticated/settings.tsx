@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Lock, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { currentUserId } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -476,13 +477,13 @@ function BadgeGroupCard({ group, items }: { group: BadgeGroup; items: BadgeValue
         if (failure) throw failure;
         return;
       }
-      const { data: session } = await supabase.auth.getUser();
+      const userId = await currentUserId();
       const { data: saved, error: failure } = await supabase
         .from("badge_presets")
         .upsert({
           preset_key: group.key,
           items: next,
-          updated_by: session.user?.id ?? null,
+          updated_by: userId,
           updated_at: new Date().toISOString(),
         })
         .select("preset_key");
@@ -739,8 +740,8 @@ function ProcessesCard() {
         if (!removed || removed.length === 0) throw new Error("not saved");
         return;
       }
-      const { data: session } = await supabase.auth.getUser();
-      const updated_by = session.user?.id ?? null;
+      const userId = await currentUserId();
+      const updated_by = userId;
       if (action.kind === "add") {
         const { data: saved, error: failure } = await supabase
           .from("mill_processes")

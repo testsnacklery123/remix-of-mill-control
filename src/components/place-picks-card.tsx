@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { currentUserId } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -72,14 +73,14 @@ function PickCard({ pick, rule, units }: { pick: PlacePick; rule: TransferRule; 
         if (error) throw error;
         return;
       }
-      const { data: session } = await supabase.auth.getUser();
+      const userId = await currentUserId();
       const { data: saved, error } = await supabase
         .from("transfer_destination_rules")
         .upsert({
           source_type: pick.key,
           destination_types: next.types,
           excluded_ids: next.excluded,
-          updated_by: session.user?.id ?? null,
+          updated_by: userId,
           updated_at: new Date().toISOString(),
         })
         .select("source_type");

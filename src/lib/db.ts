@@ -17,3 +17,9 @@ export const supabase: any = new Proxy(typedSupabase, {
     return Reflect.get(target, prop, receiver);
   },
 });
+
+/** The signed-in user's id, or null. The typed Cloud client cannot answer this itself. */
+export async function currentUserId(): Promise<string | null> {
+  const { data } = await auth.getUser();
+  return data.user?.id ?? null;
+}
