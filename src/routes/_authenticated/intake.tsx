@@ -44,7 +44,17 @@ import {
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
-import { kgToQtl, qtl, ton, tonToKg, tonToQtl, fmtDate, fmtDateTime, fmtAmount, sentenceCaseProcess } from "@/lib/format";
+import {
+  kgToQtl,
+  qtl,
+  ton,
+  tonToKg,
+  tonToQtl,
+  fmtDate,
+  fmtDateTime,
+  fmtAmount,
+  sentenceCaseProcess,
+} from "@/lib/format";
 import { GodownPhotoInput } from "@/components/godown-photo-input";
 import { StorageActivityCard } from "@/components/storage-activity-card";
 import { getDerivedQty } from "@/lib/inventory";
@@ -80,7 +90,13 @@ import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
 import { useGodownLots } from "@/components/godown-arrival";
 import { busyReason, roomLeft } from "@/lib/storage-activity";
-import { arrivalProblem, findLot, isGodown, lotVarietyMismatch, resolveLot } from "@/lib/godown-arrivals";
+import {
+  arrivalProblem,
+  findLot,
+  isGodown,
+  lotVarietyMismatch,
+  resolveLot,
+} from "@/lib/godown-arrivals";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { isPlacePicked } from "@/lib/place-picks";
 import { usePlacePick } from "@/lib/use-place-picks";
@@ -88,7 +104,6 @@ import { PLACE_KIND_LABELS, isGodownKind, isRiceKind, placeEntries } from "@/lib
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { planUnload, settleUnload } from "@/lib/direct-to-plant";
 import { canonicalVariety, distinctVarieties, suggestVarieties } from "@/lib/variety-suggestions";
-
 
 /** What goes into one godown, saved by the database together with the unload completion. */
 type GodownPlan = {
@@ -110,13 +125,7 @@ function kgInputToStoredTon(value: number | string | null | undefined): number {
   return Number.isFinite(v) ? v / 1000 : 0;
 }
 
-function KgTonPair({
-  value,
-  label,
-}: {
-  value: number | string | null | undefined;
-  label: string;
-}) {
+function KgTonPair({ value, label }: { value: number | string | null | undefined; label: string }) {
   const { t } = useLanguage();
   const kgValue = Number(value ?? 0);
   const tonValue = kgInputToStoredTon(kgValue);
@@ -128,7 +137,8 @@ function KgTonPair({
         {displayLabel}
       </div>
       <div className="mt-2 font-mono text-base tabular-nums text-foreground">
-        {tonValue.toLocaleString(getIntlLocale(), { maximumFractionDigits: 3 })} {' '}{t("ton")}</div>
+        {tonValue.toLocaleString(getIntlLocale(), { maximumFractionDigits: 3 })} {t("ton")}
+      </div>
     </div>
   );
 }
@@ -778,8 +788,7 @@ function Intake() {
       options={lotChoices.map((item) => ({
         label: lotSuggestionLabel(item),
         value: `${item.lot}|${item.location}`,
-        active:
-          (completeForm.lot_number || "").trim().toLowerCase() === item.lot.toLowerCase(),
+        active: (completeForm.lot_number || "").trim().toLowerCase() === item.lot.toLowerCase(),
       }))}
       onPick={(value) => {
         const item = lotChoices.find((c) => `${c.lot}|${c.location}` === value);
@@ -897,7 +906,8 @@ function Intake() {
   const cannotCompleteDueToSiloCapacity =
     // Places reserved at Start Unloading already have the room.
     !(pendingComplete?.unload_destinations?.length > 0) &&
-    selectedSiloAvailableCapacity != null && pendingPhysical > selectedSiloAvailableCapacity;
+    selectedSiloAvailableCapacity != null &&
+    pendingPhysical > selectedSiloAvailableCapacity;
 
   const createIntakeEntry = async (entry: any) => {
     if (entry.owner_type !== "government" && !entry.owner_name.trim())
@@ -1114,7 +1124,9 @@ function Intake() {
           p_number_of_bags: completeForm.number_of_bags
             ? Number(completeForm.number_of_bags)
             : null,
-          p_lot_number: usesLotNumber(pendingComplete) ? intakeLotNumber(pendingComplete) || null : null,
+          p_lot_number: usesLotNumber(pendingComplete)
+            ? intakeLotNumber(pendingComplete) || null
+            : null,
           p_remarks: completeForm.remarks || null,
           p_process: completeForm.process || defaultProcessKey(processes),
           p_batti_id: completeForm.batti_id || null,
@@ -1399,7 +1411,9 @@ function Intake() {
     );
     const empty = Number(derivedQty || 0) <= 0;
     const named = (values: string[]) =>
-      Array.from(new Set(values.map((value) => value.trim()).filter((value) => value && value !== "—")));
+      Array.from(
+        new Set(values.map((value) => value.trim()).filter((value) => value && value !== "—")),
+      );
     const processes = empty
       ? []
       : named(entries.map((entry: any) => sentenceCaseProcess(entry.processStage) || ""));
@@ -1407,8 +1421,11 @@ function Intake() {
     // A load waiting in a dryer, cooker or boiler is named by what the machine was loaded with.
     if (!empty && processes.length === 0 && s.loading_process)
       processes.push(sentenceCaseProcess(s.loading_process));
-    if (!empty && varieties.length === 0 && s.loading_variety) varieties.push(String(s.loading_variety));
-    const busy = Boolean(busyReason({ activity: s.activity_status, dryingStatus: s.drying_status }));
+    if (!empty && varieties.length === 0 && s.loading_variety)
+      varieties.push(String(s.loading_variety));
+    const busy = Boolean(
+      busyReason({ activity: s.activity_status, dryingStatus: s.drying_status }),
+    );
     const position = unloadOrder.indexOf(id);
     return (
       <StorageActivityCard
@@ -1484,7 +1501,9 @@ function Intake() {
           </div>
         ) : (
           <div className="rounded-2xl border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
-            {t("No places are allowed yet. Choose them in Settings under Issue to Production — Load into.")}
+            {t(
+              "No places are allowed yet. Choose them in Settings under Issue to Production — Load into.",
+            )}
           </div>
         )}
         {unloadOrder.length > 0 && (
@@ -1496,7 +1515,8 @@ function Intake() {
                 const share = plan.shares.find((entry) => entry.id === id);
                 return (
                   <Badge key={id} variant="secondary">
-                    {index + 1}. {place?.name || "—"} {t("- will be filled with:")} {ton(share?.quantity ?? 0)}
+                    {index + 1}. {place?.name || "—"} {t("- will be filled with:")}{" "}
+                    {ton(share?.quantity ?? 0)}
                   </Badge>
                 );
               })}
@@ -1545,7 +1565,9 @@ function Intake() {
             id: share.id,
             name: share.name,
             // A godown does not follow the matching rule; its lot is checked when the unload is completed.
-            inside: isGodown(place?.type) ? [] : lotsFromInventory(place ? placeEntries(place, unloadRecords) : []),
+            inside: isGodown(place?.type)
+              ? []
+              : lotsFromInventory(place ? placeEntries(place, unloadRecords) : []),
           };
         }),
       },
@@ -1584,7 +1606,10 @@ function Intake() {
             const capacity = Number(place?.capacity || 0);
             const filled = Number(place?.quantity || 0) + Number(sent[index]?.quantity || 0);
             return (
-              <div key={entry.id} className="flex gap-3 rounded border border-border bg-background p-3">
+              <div
+                key={entry.id}
+                className="flex gap-3 rounded border border-border bg-background p-3"
+              >
                 {/* The place in its own shape, filled to what it will hold once this truck is in. */}
                 <SiloDisplayGraphic
                   id={`unload-loading-${entry.id}`}
@@ -1618,7 +1643,9 @@ function Intake() {
               id: share.id,
               name: share.name,
               quantity: share.quantity,
-              room: roomLeft(reserved.find((entry: any) => String(entry.id) === String(share.id))?.place),
+              room: roomLeft(
+                reserved.find((entry: any) => String(entry.id) === String(share.id))?.place,
+              ),
             }))}
         />
       </div>
@@ -1670,7 +1697,11 @@ function Intake() {
     }
     const variety = String(intake?.paddy_batches?.variety ?? "").trim();
     for (const godown of godowns) {
-      const problem = arrivalProblem(godownLots, String(godown.id), { product: "paddy", lot, variety });
+      const problem = arrivalProblem(godownLots, String(godown.id), {
+        product: "paddy",
+        lot,
+        variety,
+      });
       if (problem) {
         toast.error(`${godown.name}: ${t(problem)}`);
         return;
@@ -1681,7 +1712,11 @@ function Intake() {
         movement: "Truck unload into godown",
         incoming: [{ variety }],
         destinations: godowns.map((godown: any) => {
-          const inside = lotVarietyMismatch(godownLots, String(godown.id), { product: "paddy", lot, variety });
+          const inside = lotVarietyMismatch(godownLots, String(godown.id), {
+            product: "paddy",
+            lot,
+            variety,
+          });
           return {
             id: String(godown.id),
             name: `${godown.name} · ${t("Lot")} ${lot}`,
@@ -1694,7 +1729,9 @@ function Intake() {
           0,
           Number(intake?.gross_weight_qtl || 0) - kgInputToStoredTon(completeForm.tare || 0),
         );
-        const saved: any[] = Array.isArray(intake?.unload_destinations) ? intake.unload_destinations : [];
+        const saved: any[] = Array.isArray(intake?.unload_destinations)
+          ? intake.unload_destinations
+          : [];
         // Saved by the database together with the completion, so a failure leaves none behind.
         const plans: GodownPlan[] = godowns.map((godown: any) => {
           const planned = saved.find((entry: any) => String(entry.place_id) === String(godown.id));
@@ -1723,7 +1760,9 @@ function Intake() {
       {mismatchGuard.dialog}
       <PageHeader
         title={t("Paddy Intake")}
-        description={t("Record incoming paddy — issue to unload first, then complete intake after unloading.")}
+        description={t(
+          "Record incoming paddy — issue to unload first, then complete intake after unloading.",
+        )}
       />
       {storagePlacesAlert}
       <Tabs
@@ -1736,17 +1775,20 @@ function Intake() {
             value="new"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-md border border-border bg-background/50 px-3 py-1 text-sm font-medium ring-offset-background cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-center sm:text-left sm:flex-none"
           >
-            {t("New Paddy Intake")}</TabsTrigger>
+            {t("New Paddy Intake")}
+          </TabsTrigger>
           <TabsTrigger
             value="pending"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-md border border-border bg-background/50 px-3 py-1 text-sm font-medium ring-offset-background cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-center sm:text-left sm:flex-none"
           >
-            {t("Pending Unloads")}</TabsTrigger>
+            {t("Pending Unloads")}
+          </TabsTrigger>
           <TabsTrigger
             value="recent"
             className="col-span-2 justify-self-center inline-flex items-center justify-center whitespace-nowrap rounded-md border border-border bg-background/50 px-3 py-1 text-sm font-medium ring-offset-background cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-center sm:text-left sm:flex-none"
           >
-            {t("Recent Intake")}</TabsTrigger>
+            {t("Recent Intake")}
+          </TabsTrigger>
         </TabsList>
 
         <div className="space-y-6">
@@ -1762,7 +1804,9 @@ function Intake() {
                         </div>
                         {box.draft_saved_at && (
                           <div className="text-xs text-muted-foreground">
-                            {t("Saved by")}{' '}{box.draft_saved_by || "—"}{' · '}{fmtDateTime(box.draft_saved_at)}
+                            {t("Saved by")} {box.draft_saved_by || "—"}
+                            {" · "}
+                            {fmtDateTime(box.draft_saved_at)}
                           </div>
                         )}
                       </div>
@@ -2151,7 +2195,8 @@ function Intake() {
             </Card>
             <div className="flex justify-end mt-3">
               <Button type="button" variant="outline" size="sm" onClick={addIssueBox}>
-                {t("Add another truck")}</Button>
+                {t("Add another truck")}
+              </Button>
             </div>
           </TabsContent>
 
@@ -2161,7 +2206,9 @@ function Intake() {
                 const isOpen = pendingComplete?.id === item.id;
                 const isStarted = Boolean(item.unload_started_at);
                 const isStoredDirect = item.paddy_batches?.storage_choice === "stored";
-                const withLot = usesLotNumber(pendingComplete?.id === item.id ? pendingComplete : item);
+                const withLot = usesLotNumber(
+                  pendingComplete?.id === item.id ? pendingComplete : item,
+                );
                 const hasStartInfo = Boolean(item.batti_id && item.paddy_silo_id);
                 const openItem = () => {
                   if (pendingComplete?.id === item.id) {
@@ -2242,11 +2289,11 @@ function Intake() {
                           </span>
                           <span>{fmtDate(item.intake_date)}</span>
                           <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                            {t("Variety:")}{' '}{item.paddy_batches?.variety || "—"}
+                            {t("Variety:")} {item.paddy_batches?.variety || "—"}
                           </span>
                           {(usesLotNumber(item) || item.lot_number) && (
                             <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">
-                              {t("Lot")}{' '}{item.lot_number || "No Lot"}
+                              {t("Lot")} {item.lot_number || "No Lot"}
                             </span>
                           )}
                           <span className="inline-flex items-center rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
@@ -2257,17 +2304,22 @@ function Intake() {
                           </span>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                          <span>{t("Owner Party:")}{' '}{item.paddy_batches?.owner_name || "—"}</span>
+                          <span>
+                            {t("Owner Party:")} {item.paddy_batches?.owner_name || "—"}
+                          </span>
                           {isStoredDirect && (
-                            <span>{t("Godown:")}{' '}{item.paddy_batches?.location || "—"}</span>
+                            <span>
+                              {t("Godown:")} {item.paddy_batches?.location || "—"}
+                            </span>
                           )}
                         </div>
                         {isStarted && (
                           <div className="mt-2 space-y-1">
                             <span className="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded">
-                              {t("Started Unloading")}</span>
+                              {t("Started Unloading")}
+                            </span>
                             <div className="text-xs text-muted-foreground">
-                              {t("Unload Started:")}{' '}{fmtDateTime(item.unload_started_at)}
+                              {t("Unload Started:")} {fmtDateTime(item.unload_started_at)}
                             </div>
                             <div className="text-xs text-muted-foreground">
                               {t("Unload Completed:")}{" "}
@@ -2316,14 +2368,17 @@ function Intake() {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-2">
-                      {t("Gross")}{' '}{qtl(tonToQtl(item.gross_weight_qtl))} {' '}{t("· Moisture")}{' '}{item.moisture_pct ?? "—"}%
+                      {t("Gross")} {qtl(tonToQtl(item.gross_weight_qtl))} {t("· Moisture")}{" "}
+                      {item.moisture_pct ?? "—"}%
                     </div>
                     {isOpen && (
                       <div className="rounded-lg border border-border p-4 mt-4 bg-background">
                         <div className="mb-3 flex items-center justify-between gap-2">
                           <div className="min-w-0 text-sm font-semibold">
-                            {t("Complete Unload for")}{' '}{item.paddy_batches?.batch_number}
-                            {item.issue_number ? ` · ${issueToUnloadLabel(t("Issue to Unload"), item.issue_number)}` : ""}
+                            {t("Complete Unload for")} {item.paddy_batches?.batch_number}
+                            {item.issue_number
+                              ? ` · ${issueToUnloadLabel(t("Issue to Unload"), item.issue_number)}`
+                              : ""}
                           </div>
                           <Button
                             type="button"
@@ -2342,9 +2397,11 @@ function Intake() {
                               <div className="grid sm:grid-cols-2 gap-3">
                                 <div className="space-y-2">
                                   <div className="flex min-h-7 items-center justify-between gap-2">
-<Label className="shrink-0 whitespace-nowrap">{t("Lot Number")}</Label>
-{renderLotChips(true)}
-</div>
+                                    <Label className="shrink-0 whitespace-nowrap">
+                                      {t("Lot Number")}
+                                    </Label>
+                                    {renderLotChips(true)}
+                                  </div>
                                   <Input
                                     value={completeForm.lot_number}
                                     onChange={(e) =>
@@ -2480,7 +2537,8 @@ function Intake() {
                                   variant="outline"
                                   onClick={() => setPendingComplete(null)}
                                 >
-                                  {t("Cancel")}</Button>
+                                  {t("Cancel")}
+                                </Button>
                               </div>
                             </div>
                           </div>
@@ -2492,24 +2550,31 @@ function Intake() {
                                 (Direct to Plant) the rows are bags, weights, then deduction. */}
                             <div className="grid sm:grid-cols-6 gap-3">
                               {withLot && (
-                              <div className="space-y-2 sm:col-span-3">
-                                <div className="flex min-h-7 items-center justify-between gap-2">
-<Label className="shrink-0 whitespace-nowrap">{t("Lot Number")}</Label>
-{renderLotChips(false)}
-</div>
-                                <Input
-                                  value={completeForm.lot_number}
-                                  onChange={(e) =>
-                                    setCompleteForm({ ...completeForm, lot_number: e.target.value })
-                                  }
-                                  placeholder={t("Enter lot number")}
-                                />
-                                {renderGodownLotNote(item)}
-                              </div>
+                                <div className="space-y-2 sm:col-span-3">
+                                  <div className="flex min-h-7 items-center justify-between gap-2">
+                                    <Label className="shrink-0 whitespace-nowrap">
+                                      {t("Lot Number")}
+                                    </Label>
+                                    {renderLotChips(false)}
+                                  </div>
+                                  <Input
+                                    value={completeForm.lot_number}
+                                    onChange={(e) =>
+                                      setCompleteForm({
+                                        ...completeForm,
+                                        lot_number: e.target.value,
+                                      })
+                                    }
+                                    placeholder={t("Enter lot number")}
+                                  />
+                                  {renderGodownLotNote(item)}
+                                </div>
                               )}
                               <div className="space-y-2 sm:col-span-3">
                                 <div className="flex min-h-7 items-center justify-between gap-2">
-                                  <Label className="shrink-0 whitespace-nowrap">{t("Bag Size")}</Label>
+                                  <Label className="shrink-0 whitespace-nowrap">
+                                    {t("Bag Size")}
+                                  </Label>
                                   <TextChips
                                     options={badgePresets.bag_size}
                                     isActive={(size) => sameBadgeText(completeForm.bag_size, size)}
@@ -2531,7 +2596,9 @@ function Intake() {
                                     }}
                                     onFocus={() => setBagSizeInputOpen(true)}
                                     onBlur={() => setTimeout(() => setBagSizeInputOpen(false), 200)}
-                                    placeholder={t("Enter or select bag size (e.g., 40kg, 50kg, 70kg)")}
+                                    placeholder={t(
+                                      "Enter or select bag size (e.g., 40kg, 50kg, 70kg)",
+                                    )}
                                     className="w-full"
                                   />
                                   {bagSizeInputOpen && previousBagSizes.length > 0 && (
@@ -2609,16 +2676,25 @@ function Intake() {
                                 />
                                 <KgTonPair value={completeForm.tare} label={t("Equivalent ton")} />
                               </div>
-                              <div className={withLot ? "space-y-2 sm:col-span-6" : "space-y-2 sm:col-span-3"}>
+                              <div
+                                className={
+                                  withLot ? "space-y-2 sm:col-span-6" : "space-y-2 sm:col-span-3"
+                                }
+                              >
                                 <Label>{t("Net Quantity (kg)")}</Label>
-                              <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
-                                {Number(pendingPhysicalKg).toLocaleString(getIntlLocale(), {
-                                  maximumFractionDigits: 2,
-                                })}{" "}
-                                {t("kg")}</div>
-                              <KgTonPair value={pendingPhysicalKg} label={t("Equivalent ton")} />
+                                <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
+                                  {Number(pendingPhysicalKg).toLocaleString(getIntlLocale(), {
+                                    maximumFractionDigits: 2,
+                                  })}{" "}
+                                  {t("kg")}
+                                </div>
+                                <KgTonPair value={pendingPhysicalKg} label={t("Equivalent ton")} />
                               </div>
-                              <div className={withLot ? "space-y-2 sm:col-span-3" : "space-y-2 sm:col-span-2"}>
+                              <div
+                                className={
+                                  withLot ? "space-y-2 sm:col-span-3" : "space-y-2 sm:col-span-2"
+                                }
+                              >
                                 <Label>{t("Deduction %")}</Label>
                                 <Input
                                   type="number"
@@ -2637,7 +2713,11 @@ function Intake() {
                                   }}
                                 />
                               </div>
-                              <div className={withLot ? "space-y-2 sm:col-span-3" : "space-y-2 sm:col-span-2"}>
+                              <div
+                                className={
+                                  withLot ? "space-y-2 sm:col-span-3" : "space-y-2 sm:col-span-2"
+                                }
+                              >
                                 <Label>{t("Deduction Qty (kg)")}</Label>
                                 <Input
                                   type="number"
@@ -2660,17 +2740,21 @@ function Intake() {
                                   }}
                                 />
                                 {withLot && (
-                                  <KgTonPair value={completeForm.deduction} label={t("Equivalent ton")} />
+                                  <KgTonPair
+                                    value={completeForm.deduction}
+                                    label={t("Equivalent ton")}
+                                  />
                                 )}
                               </div>
                               {!withLot && (
                                 <div className="space-y-2 sm:col-span-2">
                                   <Label>{t("Deduction Qty (ton)")}</Label>
                                   <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
-                                    {kgInputToStoredTon(Number(completeForm.deduction || 0)).toLocaleString(
-                                      getIntlLocale(),
-                                      { maximumFractionDigits: 3 },
-                                    )}{" "}
+                                    {kgInputToStoredTon(
+                                      Number(completeForm.deduction || 0),
+                                    ).toLocaleString(getIntlLocale(), {
+                                      maximumFractionDigits: 3,
+                                    })}{" "}
                                     {t("ton")}
                                   </div>
                                 </div>
@@ -2679,12 +2763,14 @@ function Intake() {
 
                             <div className="space-y-2 mt-2">
                               <Label>
-                                {t("Payable (for payment) — Net Payable After Deduction (qtl)")}</Label>
+                                {t("Payable (for payment) — Net Payable After Deduction (qtl)")}
+                              </Label>
                               <div className="h-10 rounded-md border bg-muted px-3 flex items-center font-mono tabular-nums">
                                 {kgToQtl(pendingPayableKg).toLocaleString(getIntlLocale(), {
                                   maximumFractionDigits: 2,
                                 })}{" "}
-                                {t("qtl")}</div>
+                                {t("qtl")}
+                              </div>
                               <KgTonPair value={pendingPayableKg} label={t("Equivalent ton")} />
                             </div>
 
@@ -2728,7 +2814,9 @@ function Intake() {
                                 onChange={(p) =>
                                   setCompleteForm({ ...completeForm, storage_image_url: p })
                                 }
-                                label={t("Godown Storage Photo (optional) — upload or take a photo")}
+                                label={t(
+                                  "Godown Storage Photo (optional) — upload or take a photo",
+                                )}
                                 folder="intake"
                               />
                             </div>
@@ -2764,7 +2852,8 @@ function Intake() {
                                 variant="outline"
                                 onClick={() => setPendingComplete(null)}
                               >
-                                {t("Cancel")}</Button>
+                                {t("Cancel")}
+                              </Button>
                             </div>
                           </>
                         )}
@@ -2774,7 +2863,9 @@ function Intake() {
                 );
               })}
               {pendingIntakes.length === 0 && (
-                <div className="text-sm text-muted-foreground">{t("No batches pending unload.")}</div>
+                <div className="text-sm text-muted-foreground">
+                  {t("No batches pending unload.")}
+                </div>
               )}
             </Card>
           </TabsContent>
@@ -2789,17 +2880,17 @@ function Intake() {
             const status = r.cancelled_at
               ? "Cancelled"
               : r.unload_completed_at
-              ? "Completed"
-              : r.unload_started_at
-                ? "In Progress"
-                : "Pending";
+                ? "Completed"
+                : r.unload_started_at
+                  ? "In Progress"
+                  : "Pending";
             const statusClasses = r.cancelled_at
               ? "bg-rose-100 text-rose-800 border-rose-200"
               : r.unload_completed_at
-              ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-              : r.unload_started_at
-                ? "bg-amber-100 text-amber-900 border-amber-200"
-                : "bg-slate-100 text-slate-900 border-slate-200";
+                ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                : r.unload_started_at
+                  ? "bg-amber-100 text-amber-900 border-amber-200"
+                  : "bg-slate-100 text-slate-900 border-slate-200";
 
             return (
               <div
@@ -2811,8 +2902,10 @@ function Intake() {
                     data-testid="recent-cancelled"
                     className="border-b border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"
                   >
-                    {r.issue_number ? `${issueToUnloadLabel(t("Issue to Unload"), r.issue_number)} · ` : ""}
-                    {t("Cancelled")}{' '}{fmtDateTime(r.cancelled_at)}
+                    {r.issue_number
+                      ? `${issueToUnloadLabel(t("Issue to Unload"), r.issue_number)} · `
+                      : ""}
+                    {t("Cancelled")} {fmtDateTime(r.cancelled_at)}
                     {r.cancel_reason ? ` · ${t("Reason:")} ${r.cancel_reason}` : ""}
                   </div>
                 )}
@@ -2824,24 +2917,24 @@ function Intake() {
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-semibold tracking-[0.16em] text-slate-700">
-                        {t("Variety:")}{' '}{r.paddy_batches?.variety || "—"}
+                        {t("Variety:")} {r.paddy_batches?.variety || "—"}
                       </div>
                       <div className="rounded-2xl border border-sky-200 bg-sky-50 px-2 py-1 text-[10px] font-semibold tracking-[0.16em] text-sky-700">
                         {fmtDate(r.intake_date)}
                       </div>
                       {(usesLotNumber(r) || r.lot_number) && (
                         <div className="rounded-2xl border border-rose-200 bg-rose-50/80 px-2 py-1 text-[10px] font-semibold tracking-[0.16em] text-rose-700">
-                          {t("Lot")}{' '}{r.lot_number || "No Lot"}
+                          {t("Lot")} {r.lot_number || "No Lot"}
                         </div>
                       )}
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <div className="rounded-2xl border border-violet-200 bg-violet-50 px-2 py-1 text-[10px] font-semibold tracking-[0.16em] text-violet-700">
-                        {t("Owner:")}{' '}{r.paddy_batches?.owner_name || "—"}
+                        {t("Owner:")} {r.paddy_batches?.owner_name || "—"}
                       </div>
                       <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-2 py-1 text-[10px] font-semibold tracking-[0.16em] text-amber-900">
-                        {t("Vehicle:")}{' '}{r.truck_number || "—"}
+                        {t("Vehicle:")} {r.truck_number || "—"}
                       </div>
                     </div>
                   </div>
@@ -2849,7 +2942,8 @@ function Intake() {
                   <div className="grid min-w-[32rem] grid-cols-3 gap-3">
                     <div className="flex h-full min-h-[5.6rem] flex-col justify-center gap-1 rounded-xl border border-border/70 bg-muted/20 px-3">
                       <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                        {t("Issued to Unload")}</div>
+                        {t("Issued to Unload")}
+                      </div>
                       <div className="text-sm font-semibold text-foreground truncate">
                         {r.created_at ? fmtDateTime(r.created_at) : "—"}
                       </div>
@@ -2857,17 +2951,27 @@ function Intake() {
 
                     <div className="flex h-full min-h-[5.6rem] flex-col justify-center gap-1 rounded-xl border border-border/70 bg-muted/20 px-3">
                       <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                        {t("Unload Started")}</div>
+                        {t("Unload Started")}
+                      </div>
                       <div className="text-sm font-semibold text-foreground truncate">
-                        {r.unload_started_at ? fmtDateTime(r.unload_started_at) : r.cancelled_at ? "Not started" : "Pending"}
+                        {r.unload_started_at
+                          ? fmtDateTime(r.unload_started_at)
+                          : r.cancelled_at
+                            ? "Not started"
+                            : "Pending"}
                       </div>
                     </div>
 
                     <div className="flex h-full min-h-[5.6rem] flex-col justify-center gap-1 rounded-xl border border-border/70 bg-muted/20 px-3">
                       <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                        {t("Unload Completed")}</div>
+                        {t("Unload Completed")}
+                      </div>
                       <div className="text-sm font-semibold text-foreground truncate">
-                        {r.unload_completed_at ? fmtDateTime(r.unload_completed_at) : r.cancelled_at ? "Cancelled" : "Pending"}
+                        {r.unload_completed_at
+                          ? fmtDateTime(r.unload_completed_at)
+                          : r.cancelled_at
+                            ? "Cancelled"
+                            : "Pending"}
                       </div>
                     </div>
                   </div>
@@ -2896,17 +3000,17 @@ function Intake() {
                             {fmtDate(r.intake_date)}
                           </div>
                           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1 text-[10px] font-medium tracking-[0.16em] text-slate-700">
-                            {t("Variety:")}{' '}{r.paddy_batches?.variety || "—"}
+                            {t("Variety:")} {r.paddy_batches?.variety || "—"}
                           </div>
                           {(usesLotNumber(r) || r.lot_number) && (
                             <div className="rounded-2xl border border-rose-200 bg-rose-50/80 px-3 py-1 text-[10px] font-medium tracking-[0.16em] text-rose-700">
-                              {t("Lot")}{' '}{r.lot_number || "No Lot"}
+                              {t("Lot")} {r.lot_number || "No Lot"}
                             </div>
                           )}
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <div className="rounded-2xl border border-purple-200 bg-purple-50 px-3 py-1 text-[10px] font-medium tracking-[0.16em] text-purple-700">
-                            {t("Owner:")}{' '}{r.paddy_batches?.owner_name || "—"}
+                            {t("Owner:")} {r.paddy_batches?.owner_name || "—"}
                           </div>
                           <div className="rounded-2xl border border-amber-200 bg-amber-50/80 px-3 py-1 text-[10px] font-medium tracking-[0.16em] text-amber-900">
                             {r.truck_number || "—"}
@@ -2927,23 +3031,34 @@ function Intake() {
                     <div className="grid gap-2">
                       <div className="rounded-2xl border border-border bg-muted/10 p-3">
                         <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                          {t("Issued to Unload")}</div>
+                          {t("Issued to Unload")}
+                        </div>
                         <div className="mt-1 text-sm font-semibold text-foreground break-words">
                           {r.created_at ? fmtDateTime(r.created_at) : "—"}
                         </div>
                       </div>
                       <div className="rounded-2xl border border-border bg-muted/10 p-3">
                         <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                          {t("Unload Started")}</div>
+                          {t("Unload Started")}
+                        </div>
                         <div className="mt-1 text-sm font-semibold text-foreground break-words">
-                          {r.unload_started_at ? fmtDateTime(r.unload_started_at) : r.cancelled_at ? "Not started" : "Pending"}
+                          {r.unload_started_at
+                            ? fmtDateTime(r.unload_started_at)
+                            : r.cancelled_at
+                              ? "Not started"
+                              : "Pending"}
                         </div>
                       </div>
                       <div className="rounded-2xl border border-border bg-muted/10 p-3">
                         <div className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                          {t("Unload Completed")}</div>
+                          {t("Unload Completed")}
+                        </div>
                         <div className="mt-1 text-sm font-semibold text-foreground break-words">
-                          {r.unload_completed_at ? fmtDateTime(r.unload_completed_at) : r.cancelled_at ? "Cancelled" : "Pending"}
+                          {r.unload_completed_at
+                            ? fmtDateTime(r.unload_completed_at)
+                            : r.cancelled_at
+                              ? "Cancelled"
+                              : "Pending"}
                         </div>
                       </div>
                     </div>
@@ -2965,9 +3080,7 @@ function Intake() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("Cancel this unload?")}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("Cancel this unload?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {cancelTarget?.issue_number
                 ? `${issueToUnloadLabel(t("Issue to Unload"), cancelTarget.issue_number)} · `
@@ -2975,7 +3088,9 @@ function Intake() {
               {cancelTarget?.truck_number || t("No vehicle number")}
               {". "}
               {cancelTarget?.unload_started_at
-                ? t("Unloading has started. Cancelling frees the place it was loading into and adds nothing to stock.")
+                ? t(
+                    "Unloading has started. Cancelling frees the place it was loading into and adds nothing to stock.",
+                  )
                 : t("Nothing is added to stock.")}{" "}
               {t("The record and its number are kept and shown as Cancelled in Recent Intake.")}
             </AlertDialogDescription>
@@ -2990,7 +3105,9 @@ function Intake() {
             />
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelUnload.isPending}>{t("Keep unload")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={cancelUnload.isPending}>
+              {t("Keep unload")}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               disabled={cancelUnload.isPending || !cancelTarget}
@@ -3008,7 +3125,10 @@ function Intake() {
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Missing Lot Number")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("This unload record does not have a lot number. You can continue, but it is recommended to enter a lot number for traceability.")}</AlertDialogDescription>
+              {t(
+                "This unload record does not have a lot number. You can continue, but it is recommended to enter a lot number for traceability.",
+              )}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
@@ -3018,7 +3138,8 @@ function Intake() {
                 confirmLotWarning();
               }}
             >
-              {t("Continue anyway")}</AlertDialogAction>
+              {t("Continue anyway")}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

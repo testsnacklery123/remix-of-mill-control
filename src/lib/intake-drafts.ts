@@ -64,7 +64,11 @@ const isBox = (box: unknown): box is IntakeBox =>
 
 /** Same content gives the same text, whatever order the database returns the fields in. */
 export function boxSignature(box: Record<string, unknown>): string {
-  return JSON.stringify(Object.keys(box).sort().map((key) => [key, box[key] ?? null]));
+  return JSON.stringify(
+    Object.keys(box)
+      .sort()
+      .map((key) => [key, box[key] ?? null]),
+  );
 }
 
 /** Every New Paddy Intake box saved to the mill, across the shared draft and older per-user ones. */
@@ -74,7 +78,8 @@ export function newIntakeBoxesFromDrafts(
   const seen = new Set<string>();
   const out: IntakeBox[] = [];
   const ordered = [...(rows ?? [])].sort(
-    (a, b) => Number(b.draft_key === NEW_INTAKE_DRAFT_KEY) - Number(a.draft_key === NEW_INTAKE_DRAFT_KEY),
+    (a, b) =>
+      Number(b.draft_key === NEW_INTAKE_DRAFT_KEY) - Number(a.draft_key === NEW_INTAKE_DRAFT_KEY),
   );
   for (const row of ordered) {
     if (!isNewIntakeDraftKey(row.draft_key)) continue;
@@ -174,7 +179,10 @@ export function issueNumberForInsert(issueNumber: unknown): number | null {
  * number is only used up when its truck is issued. A box keeps its number unless that number is
  * below `next`, which means a truck has been issued with it since the box was numbered.
  */
-export function assignIssueNumbers<T extends Record<string, unknown>>(boxes: T[], next: number): T[] {
+export function assignIssueNumbers<T extends Record<string, unknown>>(
+  boxes: T[],
+  next: number,
+): T[] {
   if (!Number.isInteger(next) || next < 1) return boxes;
   const keeps = (box: T) => {
     const n = issueNumberForInsert(box["issue_no"]);

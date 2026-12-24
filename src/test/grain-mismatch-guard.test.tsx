@@ -16,7 +16,9 @@ vi.mock("@/integrations/supabase/client", () => ({
       error: null,
     }),
     from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: settingsRow, error: null }) }) }),
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: settingsRow, error: null }) }),
+      }),
     }),
   },
 }));
@@ -45,8 +47,15 @@ function show(check: MovementCheck, action: () => unknown) {
   fireEvent.click(screen.getByText("move"));
 }
 
-const lot = (batchId: string, variety = "BPT 5204") => ({ variety, process: "steam rice", batchId });
-const into = (inside: MovementCheck["destinations"][number]["inside"], incoming: MovementCheck["incoming"]) => ({
+const lot = (batchId: string, variety = "BPT 5204") => ({
+  variety,
+  process: "steam rice",
+  batchId,
+});
+const into = (
+  inside: MovementCheck["destinations"][number]["inside"],
+  incoming: MovementCheck["incoming"],
+) => ({
   movement: "Silo to Cooker",
   incoming,
   destinations: [{ id: "33333333-3333-4333-8333-333333333333", name: "Cooker 1", inside }],
@@ -58,8 +67,16 @@ describe("mismatch warning", () => {
     settingsRow = null;
     histories[FRESH] = [];
     histories[RECOOKED] = [
-      { depth: 1, started_at: "2026-01-01T00:00:00Z", runs: [{ process_done: "dry", seconds: 3600, started_at: "2026-01-01T00:00:00Z" }] },
-      { depth: 0, started_at: "2026-01-02T00:00:00Z", runs: [{ process_done: "steam", seconds: 7200, started_at: "2026-01-02T00:00:00Z" }] },
+      {
+        depth: 1,
+        started_at: "2026-01-01T00:00:00Z",
+        runs: [{ process_done: "dry", seconds: 3600, started_at: "2026-01-01T00:00:00Z" }],
+      },
+      {
+        depth: 0,
+        started_at: "2026-01-02T00:00:00Z",
+        runs: [{ process_done: "steam", seconds: 7200, started_at: "2026-01-02T00:00:00Z" }],
+      },
     ];
   });
 
@@ -81,10 +98,14 @@ describe("mismatch warning", () => {
     const action = vi.fn(async () => true);
     show(into([lot(FRESH)], [lot(RECOOKED)]), action);
     expect(await screen.findByText("Container mismatch warning")).toBeInTheDocument();
-    expect(screen.getByText("BPT 5204 · Steam rice · Dried (1h) → Cooked (2h)")).toBeInTheDocument();
+    expect(
+      screen.getByText("BPT 5204 · Steam rice · Dried (1h) → Cooked (2h)"),
+    ).toBeInTheDocument();
     expect(screen.getByText("BPT 5204 · Steam rice · Fresh")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Cancel"));
-    await waitFor(() => expect(screen.queryByText("Container mismatch warning")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText("Container mismatch warning")).not.toBeInTheDocument(),
+    );
     expect(action).not.toHaveBeenCalled();
     expect(report).not.toHaveBeenCalled();
   });
@@ -95,7 +116,9 @@ describe("mismatch warning", () => {
     fireEvent.click(await screen.findByText("Proceed anyway"));
     await waitFor(() => expect(report).toHaveBeenCalledTimes(1));
     expect(action).toHaveBeenCalledTimes(1);
-    const sent = report.mock.calls[0]?.[0] as { data: { kinds: string[]; destinationName: string } };
+    const sent = report.mock.calls[0]?.[0] as {
+      data: { kinds: string[]; destinationName: string };
+    };
     expect(sent.data.kinds).toEqual(["variety", "process_done"]);
     expect(sent.data.destinationName).toBe("Cooker 1");
   });
@@ -113,7 +136,11 @@ describe("mismatch warning for time", () => {
   const SHORT = "44444444-4444-4444-8444-444444444444";
   const LONG = "55555555-5555-4555-8555-555555555555";
   const boiled = (minutes: number) => [
-    { depth: 0, started_at: "2026-01-01T00:00:00Z", runs: [{ process_done: "boil", seconds: minutes * 60, started_at: "2026-01-01T00:00:00Z" }] },
+    {
+      depth: 0,
+      started_at: "2026-01-01T00:00:00Z",
+      runs: [{ process_done: "boil", seconds: minutes * 60, started_at: "2026-01-01T00:00:00Z" }],
+    },
   ];
   beforeEach(() => {
     report.mockClear();
@@ -133,7 +160,9 @@ describe("mismatch warning for time", () => {
     settingsRow = { time_check_boil: true, time_tolerance_boil_min: 15 };
     const action = vi.fn(async () => true);
     show(into([lot(LONG)], [lot(SHORT)]), action);
-    expect(await screen.findByText("Boiling time differs by 30m (15m allowed)")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Boiling time differs by 30m (15m allowed)"),
+    ).toBeInTheDocument();
     expect(action).not.toHaveBeenCalled();
   });
 });
@@ -149,7 +178,10 @@ describe("mismatch warning for a first drying", () => {
   beforeEach(() => {
     report.mockClear();
     histories[COOKED] = [stage(0, "steam", "2026-01-02T00:00:00Z")];
-    histories[DRIED_COOKED] = [stage(1, "dry", "2026-01-01T00:00:00Z"), stage(0, "steam", "2026-01-02T00:00:00Z")];
+    histories[DRIED_COOKED] = [
+      stage(1, "dry", "2026-01-01T00:00:00Z"),
+      stage(0, "steam", "2026-01-02T00:00:00Z"),
+    ];
   });
 
   it("warns while the first drying matters", async () => {

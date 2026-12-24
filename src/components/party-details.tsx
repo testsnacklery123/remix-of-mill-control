@@ -8,18 +8,56 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { qtl, ton, tonToQtl, fmtDate, fmtDateTime, inr, pct } from "@/lib/format";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
 import { TableSortHeader } from "@/components/table-sort-header";
-import { Building2, Users, Zap, Package, TrendingUp, DollarSign, FileText, Package2, Banknote, Edit2, History } from "lucide-react";
+import {
+  Building2,
+  Users,
+  Zap,
+  Package,
+  TrendingUp,
+  DollarSign,
+  FileText,
+  Package2,
+  Banknote,
+  Edit2,
+  History,
+} from "lucide-react";
 import { useLanguage } from "@/lib/language";
 
-const PARTY_CATS = ["supplier","customer","service_provider","government","own","truck_owner"] as const;
-const PARTY_CAT_LABEL: Record<string,string> = {
+const PARTY_CATS = [
+  "supplier",
+  "customer",
+  "service_provider",
+  "government",
+  "own",
+  "truck_owner",
+] as const;
+const PARTY_CAT_LABEL: Record<string, string> = {
   supplier: "Supplier",
   customer: "Customer",
   service_provider: "Service Provider",
@@ -44,8 +82,16 @@ const PARTY_CAT_ICON: Record<string, any> = {
   truck_owner: Banknote,
 };
 
-const EXPENSE_CATS = ["labour","diesel","electricity","repairs","transport","packing","miscellaneous"] as const;
-const EXPENSE_CAT_LABEL: Record<string,string> = {
+const EXPENSE_CATS = [
+  "labour",
+  "diesel",
+  "electricity",
+  "repairs",
+  "transport",
+  "packing",
+  "miscellaneous",
+] as const;
+const EXPENSE_CAT_LABEL: Record<string, string> = {
   labour: "Labour",
   diesel: "Diesel",
   electricity: "Electricity",
@@ -55,8 +101,15 @@ const EXPENSE_CAT_LABEL: Record<string,string> = {
   miscellaneous: "Miscellaneous",
 };
 
-const COLLECTION_CATS = ["rice_sale","byproduct_sale","advance_received","refund_settlement","loan_repayment","other"] as const;
-const COLLECTION_CAT_LABEL: Record<string,string> = {
+const COLLECTION_CATS = [
+  "rice_sale",
+  "byproduct_sale",
+  "advance_received",
+  "refund_settlement",
+  "loan_repayment",
+  "other",
+] as const;
+const COLLECTION_CAT_LABEL: Record<string, string> = {
   rice_sale: "Rice Sale",
   byproduct_sale: "By-product Sale",
   advance_received: "Advance Received",
@@ -83,9 +136,9 @@ export function PartyDetailsPanel() {
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [newParty, setNewParty] = useState({
     name: "",
-    party_category: "customer" as typeof PARTY_CATS[number],
-    default_expense_category: "labour" as typeof EXPENSE_CATS[number],
-    default_collection_category: "rice_sale" as typeof COLLECTION_CATS[number],
+    party_category: "customer" as (typeof PARTY_CATS)[number],
+    default_expense_category: "labour" as (typeof EXPENSE_CATS)[number],
+    default_collection_category: "rice_sale" as (typeof COLLECTION_CATS)[number],
     phone: "",
     truck_number: "",
   });
@@ -99,23 +152,37 @@ export function PartyDetailsPanel() {
 
   const { data: parties = [] } = useQuery({
     queryKey: ["parties"],
-    queryFn: async () => (await supabase.from("parties").select("id, name, party_category, default_expense_category, default_collection_category, phone, truck_number, created_at, updated_at").order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("parties")
+          .select(
+            "id, name, party_category, default_expense_category, default_collection_category, phone, truck_number, created_at, updated_at",
+          )
+          .order("name")
+      ).data ?? [],
   });
 
   // Do not auto-select a party on load. Require the user to click a party.
 
-  const selectedParty = useMemo(() => parties.find((p: any) => p.id === selectedPartyId) ?? null, [parties, selectedPartyId]);
+  const selectedParty = useMemo(
+    () => parties.find((p: any) => p.id === selectedPartyId) ?? null,
+    [parties, selectedPartyId],
+  );
 
   // Fetch audit timeline
   // Build combined timeline entries from party and its related records
-  
 
   const openBatchDialog = async (batch: any) => {
     setSelectedBatch(batch);
     setShowBatchDialog(true);
     // fetch sales associated with this batch
     try {
-      const { data } = await supabase.from("sales").select("id, sale_date, product, quantity_qtl, total_amount, truck_number, created_by").eq("paddy_batch_id", batch.id).order("sale_date", { ascending: false });
+      const { data } = await supabase
+        .from("sales")
+        .select("id, sale_date, product, quantity_qtl, total_amount, truck_number, created_by")
+        .eq("paddy_batch_id", batch.id)
+        .order("sale_date", { ascending: false });
       setBatchDetails({ sales: data ?? [] });
     } catch (e) {
       setBatchDetails({ sales: [] });
@@ -155,10 +222,22 @@ export function PartyDetailsPanel() {
   const updatePartyDefaults = useMutation({
     mutationFn: async () => {
       if (!selectedPartyId) throw new Error(t("No party selected"));
-      const { party_category, default_expense_category, default_collection_category, phone, truck_number } = editPartyDefaults;
+      const {
+        party_category,
+        default_expense_category,
+        default_collection_category,
+        phone,
+        truck_number,
+      } = editPartyDefaults;
       const { error } = await supabase
         .from("parties")
-        .update({ party_category, default_expense_category, default_collection_category, phone: phone || null, truck_number: truck_number || null })
+        .update({
+          party_category,
+          default_expense_category,
+          default_collection_category,
+          phone: phone || null,
+          truck_number: truck_number || null,
+        })
         .eq("id", selectedPartyId);
       if (error) throw error;
     },
@@ -246,7 +325,9 @@ export function PartyDetailsPanel() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(t("{recordType} updated successfully", { recordType: t(editingRecordType ?? "Record") }));
+      toast.success(
+        t("{recordType} updated successfully", { recordType: t(editingRecordType ?? "Record") }),
+      );
       qc.invalidateQueries({ queryKey: ["party-details", selectedPartyId] });
       qc.invalidateQueries({ queryKey: ["party-audit"], exact: false });
       setShowEditDialog(false);
@@ -256,24 +337,81 @@ export function PartyDetailsPanel() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const { data: details = { expenses: [], collections: [], loans: [], sales: [], batches: [], paddyIntakes: [], profiles: [] }, isLoading: detailsLoading } = useQuery({
+  const {
+    data: details = {
+      expenses: [],
+      collections: [],
+      loans: [],
+      sales: [],
+      batches: [],
+      paddyIntakes: [],
+      profiles: [],
+    },
+    isLoading: detailsLoading,
+  } = useQuery({
     queryKey: ["party-details", selectedPartyId],
     enabled: !!selectedPartyId,
     queryFn: async () => {
-      const [expensesResp, collectionsResp, loansResp, salesResp, batchesResp, truckOwnerIntakesResp] = await Promise.all([
-        supabase.from("expenses").select("id, expense_date, amount, payment_mode, category, notes, created_by, batch_id, paddy_batches(batch_number)").eq("party_id", selectedPartyId).order("expense_date", { ascending: false }),
-        supabase.from("collections").select("id, receipt_date, amount, payment_mode, reference, notes, created_by").eq("party_id", selectedPartyId).order("receipt_date", { ascending: false }),
-        supabase.from("loans").select("id, loan_date, party_type, amount, interest_rate, payment_mode, notes, created_by").eq("party_id", selectedPartyId).order("loan_date", { ascending: false }),
-        supabase.from("sales").select("id, sale_date, dispatch_type, product, quantity_qtl, total_amount, truck_number, notes, created_by, source_place_name, paddy_batches(batch_number)").eq("party_id", selectedPartyId).order("sale_date", { ascending: false }),
-        supabase.from("paddy_batches").select("id, batch_number, owner_type, variety, net_quantity_qtl, owner_name, created_at, updated_at, owner_party_id").eq("owner_party_id", selectedPartyId).order("created_at", { ascending: false }),
-        supabase.from("paddy_intakes").select("id, intake_date, created_at, truck_number, gross_weight_qtl, tare_weight_qtl, deduction_qtl, net_quantity_qtl, lot_number, remarks, batch_id, paddy_batches(batch_number, owner_name, owner_type, variety)").eq("truck_owner_party_id", selectedPartyId).order("intake_date", { ascending: false }),
+      const [
+        expensesResp,
+        collectionsResp,
+        loansResp,
+        salesResp,
+        batchesResp,
+        truckOwnerIntakesResp,
+      ] = await Promise.all([
+        supabase
+          .from("expenses")
+          .select(
+            "id, expense_date, amount, payment_mode, category, notes, created_by, batch_id, paddy_batches(batch_number)",
+          )
+          .eq("party_id", selectedPartyId)
+          .order("expense_date", { ascending: false }),
+        supabase
+          .from("collections")
+          .select("id, receipt_date, amount, payment_mode, reference, notes, created_by")
+          .eq("party_id", selectedPartyId)
+          .order("receipt_date", { ascending: false }),
+        supabase
+          .from("loans")
+          .select(
+            "id, loan_date, party_type, amount, interest_rate, payment_mode, notes, created_by",
+          )
+          .eq("party_id", selectedPartyId)
+          .order("loan_date", { ascending: false }),
+        supabase
+          .from("sales")
+          .select(
+            "id, sale_date, dispatch_type, product, quantity_qtl, total_amount, truck_number, notes, created_by, source_place_name, paddy_batches(batch_number)",
+          )
+          .eq("party_id", selectedPartyId)
+          .order("sale_date", { ascending: false }),
+        supabase
+          .from("paddy_batches")
+          .select(
+            "id, batch_number, owner_type, variety, net_quantity_qtl, owner_name, created_at, updated_at, owner_party_id",
+          )
+          .eq("owner_party_id", selectedPartyId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("paddy_intakes")
+          .select(
+            "id, intake_date, created_at, truck_number, gross_weight_qtl, tare_weight_qtl, deduction_qtl, net_quantity_qtl, lot_number, remarks, batch_id, paddy_batches(batch_number, owner_name, owner_type, variety)",
+          )
+          .eq("truck_owner_party_id", selectedPartyId)
+          .order("intake_date", { ascending: false }),
       ]);
 
       const supplierPaymentsResp = batchesResp.data?.length
         ? await supabase
             .from("supplier_payments")
-            .select("id, payment_date, amount, payment_mode, reference, created_by, batch_id, paddy_batches(batch_number)")
-            .in("batch_id", batchesResp.data.map((b: any) => b.id))
+            .select(
+              "id, payment_date, amount, payment_mode, reference, created_by, batch_id, paddy_batches(batch_number)",
+            )
+            .in(
+              "batch_id",
+              batchesResp.data.map((b: any) => b.id),
+            )
             .order("payment_date", { ascending: false })
         : { data: [] as any[], error: null };
 
@@ -291,11 +429,13 @@ export function PartyDetailsPanel() {
         source: "batch_payment",
       }));
 
-      const expenses = [...(expensesResp.data ?? []), ...supplierPayments].sort((a: any, b: any) => {
-        const aDate = new Date(a.expense_date).getTime();
-        const bDate = new Date(b.expense_date).getTime();
-        return bDate - aDate;
-      });
+      const expenses = [...(expensesResp.data ?? []), ...supplierPayments].sort(
+        (a: any, b: any) => {
+          const aDate = new Date(a.expense_date).getTime();
+          const bDate = new Date(b.expense_date).getTime();
+          return bDate - aDate;
+        },
+      );
 
       const records = [
         ...expenses,
@@ -303,10 +443,14 @@ export function PartyDetailsPanel() {
         ...(loansResp.data ?? []),
         ...(salesResp.data ?? []),
       ];
-      const userIds = Array.from(new Set(records.map((record: any) => record.created_by).filter(Boolean)));
-      const profiles = userIds.length > 0
-        ? (await supabase.from("profiles").select("id, email, full_name").in("id", userIds)).data ?? []
-        : [];
+      const userIds = Array.from(
+        new Set(records.map((record: any) => record.created_by).filter(Boolean)),
+      );
+      const profiles =
+        userIds.length > 0
+          ? ((await supabase.from("profiles").select("id, email, full_name").in("id", userIds))
+              .data ?? [])
+          : [];
 
       return {
         expenses,
@@ -360,90 +504,128 @@ export function PartyDetailsPanel() {
     query: search,
     fields: ["name", "party_category", "default_expense_category"],
   });
-  
+
   // Build combined timeline entries from party and its related records
   const timelineEntries = useMemo(() => {
     if (!selectedParty) return [];
     const entries: any[] = [];
 
     // Party created/updated
-    if (selectedParty.created_at) entries.push({
-      id: `party-created-${selectedParty.id}`,
-      type: "party_created",
-      date: selectedParty.created_at,
-      summary: t("Party added: {name}", { name: selectedParty.name }),
-      details: selectedParty,
-    });
-    if (selectedParty.updated_at) entries.push({
-      id: `party-updated-${selectedParty.id}`,
-      type: "party_updated",
-      date: selectedParty.updated_at,
-      summary: t("Party updated"),
-      details: selectedParty,
-    });
+    if (selectedParty.created_at)
+      entries.push({
+        id: `party-created-${selectedParty.id}`,
+        type: "party_created",
+        date: selectedParty.created_at,
+        summary: t("Party added: {name}", { name: selectedParty.name }),
+        details: selectedParty,
+      });
+    if (selectedParty.updated_at)
+      entries.push({
+        id: `party-updated-${selectedParty.id}`,
+        type: "party_updated",
+        date: selectedParty.updated_at,
+        summary: t("Party updated"),
+        details: selectedParty,
+      });
 
     // Batches
-    (details.batches || []).forEach((b: any) => entries.push({
-      id: `batch-${b.id}`,
-      type: "batch",
-      date: b.created_at || b.updated_at,
-      summary: t("Batch {batchNumber} ({ownerType})", { batchNumber: b.batch_number, ownerType: b.owner_type }),
-      details: b,
-    }));
+    (details.batches || []).forEach((b: any) =>
+      entries.push({
+        id: `batch-${b.id}`,
+        type: "batch",
+        date: b.created_at || b.updated_at,
+        summary: t("Batch {batchNumber} ({ownerType})", {
+          batchNumber: b.batch_number,
+          ownerType: b.owner_type,
+        }),
+        details: b,
+      }),
+    );
 
     // Sales
-    (details.sales || []).forEach((s: any) => entries.push({
-      id: `sale-${s.id}`,
-      type: "sale",
-      date: s.sale_date,
-      summary: t("Sale {product} · {quantity} · {amount}", { product: s.product, quantity: ton(s.quantity_qtl), amount: inr(s.total_amount) }),
-      details: s,
-    }));
+    (details.sales || []).forEach((s: any) =>
+      entries.push({
+        id: `sale-${s.id}`,
+        type: "sale",
+        date: s.sale_date,
+        summary: t("Sale {product} · {quantity} · {amount}", {
+          product: s.product,
+          quantity: ton(s.quantity_qtl),
+          amount: inr(s.total_amount),
+        }),
+        details: s,
+      }),
+    );
 
     // Paddy intakes (truck owner)
-    (details.paddyIntakes || []).forEach((i: any) => entries.push({
-      id: `intake-${i.id}`,
-      type: "intake",
-      date: i.intake_date || i.created_at,
-      summary: t("Intake {truck} · {quantity}", { truck: i.truck_number || t("Truck"), quantity: qtl(tonToQtl(i.net_quantity_qtl)) }),
-      details: i,
-    }));
+    (details.paddyIntakes || []).forEach((i: any) =>
+      entries.push({
+        id: `intake-${i.id}`,
+        type: "intake",
+        date: i.intake_date || i.created_at,
+        summary: t("Intake {truck} · {quantity}", {
+          truck: i.truck_number || t("Truck"),
+          quantity: qtl(tonToQtl(i.net_quantity_qtl)),
+        }),
+        details: i,
+      }),
+    );
 
     // Collections (payments received)
-    (details.collections || []).forEach((c: any) => entries.push({
-      id: `collection-${c.id}`,
-      type: "collection",
-      date: c.receipt_date,
-      summary: t("Collection {amount} ({paymentMode})", { amount: inr(c.amount), paymentMode: c.payment_mode }),
-      details: c,
-    }));
+    (details.collections || []).forEach((c: any) =>
+      entries.push({
+        id: `collection-${c.id}`,
+        type: "collection",
+        date: c.receipt_date,
+        summary: t("Collection {amount} ({paymentMode})", {
+          amount: inr(c.amount),
+          paymentMode: c.payment_mode,
+        }),
+        details: c,
+      }),
+    );
 
     // Expenses (payments made)
-    (details.expenses || []).forEach((e: any) => entries.push({
-      id: `expense-${e.id}`,
-      type: "expense",
-      date: e.expense_date,
-      summary: t("Expense {category} · {amount}{batch}", { category: e.category, amount: inr(e.amount), batch: e.paddy_batches?.batch_number ? ` · ${t("Batch")} ${e.paddy_batches.batch_number}` : "" }),
-      details: e,
-    }));
+    (details.expenses || []).forEach((e: any) =>
+      entries.push({
+        id: `expense-${e.id}`,
+        type: "expense",
+        date: e.expense_date,
+        summary: t("Expense {category} · {amount}{batch}", {
+          category: e.category,
+          amount: inr(e.amount),
+          batch: e.paddy_batches?.batch_number
+            ? ` · ${t("Batch")} ${e.paddy_batches.batch_number}`
+            : "",
+        }),
+        details: e,
+      }),
+    );
 
     // Loans
-    (details.loans || []).forEach((l: any) => entries.push({
-      id: `loan-${l.id}`,
-      type: "loan",
-      date: l.loan_date,
-      summary: t("Loan {amount} @ {interestRate}", { amount: inr(l.amount), interestRate: pct(l.interest_rate) }),
-      details: l,
-    }));
+    (details.loans || []).forEach((l: any) =>
+      entries.push({
+        id: `loan-${l.id}`,
+        type: "loan",
+        date: l.loan_date,
+        summary: t("Loan {amount} @ {interestRate}", {
+          amount: inr(l.amount),
+          interestRate: pct(l.interest_rate),
+        }),
+        details: l,
+      }),
+    );
 
     // Audit entries
-    (auditLog || []).forEach((a: any) => entries.push({
-      id: `audit-${a.id}`,
-      type: "audit",
-      date: a.created_at,
-      summary: buildAuditSummary(a),
-      details: a,
-    }));
+    (auditLog || []).forEach((a: any) =>
+      entries.push({
+        id: `audit-${a.id}`,
+        type: "audit",
+        date: a.created_at,
+        summary: buildAuditSummary(a),
+        details: a,
+      }),
+    );
 
     // Sort descending by date
     return entries
@@ -473,7 +655,7 @@ export function PartyDetailsPanel() {
   const getRecordedBy = (userId?: string | null) => {
     if (!userId) return "—";
     const profile = details.profiles.find((profile: any) => profile.id === userId);
-    return profile ? (profile.full_name || profile.email || profile.id) : userId;
+    return profile ? profile.full_name || profile.email || profile.id : userId;
   };
 
   const buildAuditSummary = (audit: any) => {
@@ -482,7 +664,10 @@ export function PartyDetailsPanel() {
       const ignoredKeys = ["updated_at", "created_at", "actor_id", "actor_email", "actor_roles"];
       const changes = Object.keys(audit.new_values)
         .filter((key) => !ignoredKeys.includes(key))
-        .filter((key) => JSON.stringify(audit.old_values?.[key]) !== JSON.stringify(audit.new_values?.[key]));
+        .filter(
+          (key) =>
+            JSON.stringify(audit.old_values?.[key]) !== JSON.stringify(audit.new_values?.[key]),
+        );
 
       if (changes.length > 0) {
         const changeSummary = changes
@@ -519,7 +704,9 @@ export function PartyDetailsPanel() {
         />
         <div className="space-y-2 max-h-[calc(100vh-300px)] overflow-y-auto">
           {(pageParties ?? []).length === 0 ? (
-            <div className="text-center text-sm text-muted-foreground py-12">{t("No parties found")}</div>
+            <div className="text-center text-sm text-muted-foreground py-12">
+              {t("No parties found")}
+            </div>
           ) : (
             pageParties.map((party: any) => {
               const isSelected = party.id === selectedPartyId;
@@ -532,7 +719,7 @@ export function PartyDetailsPanel() {
                 <button
                   key={party.id}
                   onClick={() => setSelectedPartyId(party.id)}
-                  className={`${baseClasses.replace('p-3','p-2')} ${selectedClasses}`}
+                  className={`${baseClasses.replace("p-3", "p-2")} ${selectedClasses}`}
                 >
                   <div className="flex items-center gap-2">
                     <Icon className="w-4 h-4 flex-shrink-0" />
@@ -547,7 +734,10 @@ export function PartyDetailsPanel() {
         </div>
         {totalPages > 1 && (
           <div className="mt-4 pt-4 border-t text-xs text-muted-foreground">
-            {t("Showing {shown} of {total} parties", { shown: pageParties.length, total: parties.length })}
+            {t("Showing {shown} of {total} parties", {
+              shown: pageParties.length,
+              total: parties.length,
+            })}
           </div>
         )}
       </Card>
@@ -560,49 +750,96 @@ export function PartyDetailsPanel() {
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>{t("Party Name")}</Label>
-              <Input value={newParty.name} onChange={(e) => setNewParty({ ...newParty, name: e.target.value })} placeholder={t("Enter party name")} />
+              <Input
+                value={newParty.name}
+                onChange={(e) => setNewParty({ ...newParty, name: e.target.value })}
+                placeholder={t("Enter party name")}
+              />
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("Party Category")}</Label>
-                <Select value={newParty.party_category} onValueChange={(v: any) => setNewParty({ ...newParty, party_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={newParty.party_category}
+                  onValueChange={(v: any) => setNewParty({ ...newParty, party_category: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {PARTY_CATS.map((c) => <SelectItem key={c} value={c}>{t(PARTY_CAT_LABEL[c])}</SelectItem>)}
+                    {PARTY_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(PARTY_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>{t("Phone")}</Label>
-                <Input value={newParty.phone} onChange={(e) => setNewParty({ ...newParty, phone: e.target.value })} placeholder={t("Phone / mobile")} />
+                <Input
+                  value={newParty.phone}
+                  onChange={(e) => setNewParty({ ...newParty, phone: e.target.value })}
+                  placeholder={t("Phone / mobile")}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t("Truck Number")}</Label>
-                <Input value={newParty.truck_number} onChange={(e) => setNewParty({ ...newParty, truck_number: e.target.value })} placeholder={t("Truck number")} />
+                <Input
+                  value={newParty.truck_number}
+                  onChange={(e) => setNewParty({ ...newParty, truck_number: e.target.value })}
+                  placeholder={t("Truck number")}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t("Default Expense Category")}</Label>
-                <Select value={newParty.default_expense_category} onValueChange={(v: any) => setNewParty({ ...newParty, default_expense_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={newParty.default_expense_category}
+                  onValueChange={(v: any) =>
+                    setNewParty({ ...newParty, default_expense_category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {EXPENSE_CATS.map((c) => <SelectItem key={c} value={c}>{t(EXPENSE_CAT_LABEL[c])}</SelectItem>)}
+                    {EXPENSE_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(EXPENSE_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label>{t("Default Collection Category")}</Label>
-                <Select value={newParty.default_collection_category} onValueChange={(v: any) => setNewParty({ ...newParty, default_collection_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={newParty.default_collection_category}
+                  onValueChange={(v: any) =>
+                    setNewParty({ ...newParty, default_collection_category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {COLLECTION_CATS.map((c) => <SelectItem key={c} value={c}>{t(COLLECTION_CAT_LABEL[c])}</SelectItem>)}
+                    {COLLECTION_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(COLLECTION_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddPartyDialog(false)}>{t("Cancel")}</Button>
-            <Button onClick={() => createParty.mutate()} disabled={createParty.isPending}>{createParty.isPending ? t("Adding...") : t("Add Party")}</Button>
+            <Button variant="outline" onClick={() => setShowAddPartyDialog(false)}>
+              {t("Cancel")}
+            </Button>
+            <Button onClick={() => createParty.mutate()} disabled={createParty.isPending}>
+              {createParty.isPending ? t("Adding...") : t("Add Party")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -616,44 +853,94 @@ export function PartyDetailsPanel() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>{t("Party Category")}</Label>
-                <Select value={editPartyDefaults.party_category} onValueChange={(v: any) => setEditPartyDefaults({ ...editPartyDefaults, party_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={editPartyDefaults.party_category}
+                  onValueChange={(v: any) =>
+                    setEditPartyDefaults({ ...editPartyDefaults, party_category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {PARTY_CATS.map((c) => <SelectItem key={c} value={c}>{t(PARTY_CAT_LABEL[c])}</SelectItem>)}
+                    {PARTY_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(PARTY_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label>{t("Phone")}</Label>
-                <Input value={editPartyDefaults.phone} onChange={(e) => setEditPartyDefaults({ ...editPartyDefaults, phone: e.target.value })} placeholder={t("Phone / mobile")} />
+                <Input
+                  value={editPartyDefaults.phone}
+                  onChange={(e) =>
+                    setEditPartyDefaults({ ...editPartyDefaults, phone: e.target.value })
+                  }
+                  placeholder={t("Phone / mobile")}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t("Truck Number")}</Label>
-                <Input value={editPartyDefaults.truck_number} onChange={(e) => setEditPartyDefaults({ ...editPartyDefaults, truck_number: e.target.value })} placeholder={t("Truck number")} />
+                <Input
+                  value={editPartyDefaults.truck_number}
+                  onChange={(e) =>
+                    setEditPartyDefaults({ ...editPartyDefaults, truck_number: e.target.value })
+                  }
+                  placeholder={t("Truck number")}
+                />
               </div>
               <div className="space-y-2">
                 <Label>{t("Default Expense Category")}</Label>
-                <Select value={editPartyDefaults.default_expense_category} onValueChange={(v: any) => setEditPartyDefaults({ ...editPartyDefaults, default_expense_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={editPartyDefaults.default_expense_category}
+                  onValueChange={(v: any) =>
+                    setEditPartyDefaults({ ...editPartyDefaults, default_expense_category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {EXPENSE_CATS.map((c) => <SelectItem key={c} value={c}>{t(EXPENSE_CAT_LABEL[c])}</SelectItem>)}
+                    {EXPENSE_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(EXPENSE_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label>{t("Default Collection Category")}</Label>
-                <Select value={editPartyDefaults.default_collection_category} onValueChange={(v: any) => setEditPartyDefaults({ ...editPartyDefaults, default_collection_category: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={editPartyDefaults.default_collection_category}
+                  onValueChange={(v: any) =>
+                    setEditPartyDefaults({ ...editPartyDefaults, default_collection_category: v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {COLLECTION_CATS.map((c) => <SelectItem key={c} value={c}>{t(COLLECTION_CAT_LABEL[c])}</SelectItem>)}
+                    {COLLECTION_CATS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(COLLECTION_CAT_LABEL[c])}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditPartyDialog(false)}>{t("Cancel")}</Button>
-            <Button onClick={() => updatePartyDefaults.mutate()} disabled={updatePartyDefaults.isPending}>
+            <Button variant="outline" onClick={() => setShowEditPartyDialog(false)}>
+              {t("Cancel")}
+            </Button>
+            <Button
+              onClick={() => updatePartyDefaults.mutate()}
+              disabled={updatePartyDefaults.isPending}
+            >
               {updatePartyDefaults.isPending ? t("Saving...") : t("Save Changes")}
             </Button>
           </DialogFooter>
@@ -666,7 +953,9 @@ export function PartyDetailsPanel() {
             <div className="text-center">
               <Package className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
               <div className="text-lg font-semibold mb-2">{t("No Party Selected")}</div>
-              <div className="text-sm text-muted-foreground">{t("Select a party from the list to view its details and activity")}</div>
+              <div className="text-sm text-muted-foreground">
+                {t("Select a party from the list to view its details and activity")}
+              </div>
             </div>
           </Card>
         ) : (
@@ -684,8 +973,10 @@ export function PartyDetailsPanel() {
                     onClick={() => {
                       setEditPartyDefaults({
                         party_category: selectedParty.party_category || "customer",
-                        default_expense_category: selectedParty.default_expense_category || "labour",
-                        default_collection_category: selectedParty.default_collection_category || "rice_sale",
+                        default_expense_category:
+                          selectedParty.default_expense_category || "labour",
+                        default_collection_category:
+                          selectedParty.default_collection_category || "rice_sale",
                         phone: selectedParty.phone || "",
                         truck_number: selectedParty.truck_number || "",
                       });
@@ -696,7 +987,7 @@ export function PartyDetailsPanel() {
                     <Edit2 className="w-4 h-4" />
                     {t("Edit")}
                   </Button>
-                  
+
                   <Button
                     size="sm"
                     variant="outline"
@@ -719,7 +1010,11 @@ export function PartyDetailsPanel() {
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Category")}</div>
-                  <div className="font-medium">{PARTY_CAT_LABEL[selectedParty.party_category] ? t(PARTY_CAT_LABEL[selectedParty.party_category]) : selectedParty.party_category}</div>
+                  <div className="font-medium">
+                    {PARTY_CAT_LABEL[selectedParty.party_category]
+                      ? t(PARTY_CAT_LABEL[selectedParty.party_category])
+                      : selectedParty.party_category}
+                  </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Truck Number")}</div>
@@ -731,7 +1026,9 @@ export function PartyDetailsPanel() {
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Default Collection")}</div>
-                  <div className="font-medium">{selectedParty.default_collection_category || "—"}</div>
+                  <div className="font-medium">
+                    {selectedParty.default_collection_category || "—"}
+                  </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Default Expense")}</div>
@@ -739,7 +1036,12 @@ export function PartyDetailsPanel() {
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{t("Batch Expense Payments")}</div>
-                  <div className="font-medium">{t("{count} payment(s) · {amount}", { count: batchExpenseCount, amount: inr(batchExpenseTotal) })}</div>
+                  <div className="font-medium">
+                    {t("{count} payment(s) · {amount}", {
+                      count: batchExpenseCount,
+                      amount: inr(batchExpenseTotal),
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -751,21 +1053,38 @@ export function PartyDetailsPanel() {
                       <div className="text-xs text-muted-foreground">{t("No timeline events")}</div>
                     ) : (
                       timelineEntries.map((ev: any) => (
-                        <div key={ev.id} className="p-3 bg-muted/50 rounded border text-sm flex items-start justify-between">
+                        <div
+                          key={ev.id}
+                          className="p-3 bg-muted/50 rounded border text-sm flex items-start justify-between"
+                        >
                           <div>
                             <div className="font-medium">{ev.summary}</div>
-                            <div className="text-xs text-muted-foreground mt-1">{fmtDate(ev.date)}{ev.details?.created_by ? ` · ${getRecordedBy(ev.details.created_by)}` : ""}</div>
+                            <div className="text-xs text-muted-foreground mt-1">
+                              {fmtDate(ev.date)}
+                              {ev.details?.created_by
+                                ? ` · ${getRecordedBy(ev.details.created_by)}`
+                                : ""}
+                            </div>
                             {ev.type === "audit" && ev.details?.actor_email && (
-                              <div className="text-xs text-muted-foreground mt-1">{ev.details.actor_email}</div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {ev.details.actor_email}
+                              </div>
                             )}
                           </div>
                           <div className="flex items-center gap-2">
                             {ev.type === "batch" && (
-                              <Link to={("/batches/" + ev.details.id) as any} className="no-underline">
-                                <Button size="sm" variant="ghost">{t("More")}</Button>
+                              <Link
+                                to={("/batches/" + ev.details.id) as any}
+                                className="no-underline"
+                              >
+                                <Button size="sm" variant="ghost">
+                                  {t("More")}
+                                </Button>
                               </Link>
                             )}
-                            <div className="text-xs text-muted-foreground capitalize">{ev.type.replace(/_/g, " ")}</div>
+                            <div className="text-xs text-muted-foreground capitalize">
+                              {ev.type.replace(/_/g, " ")}
+                            </div>
                           </div>
                         </div>
                       ))
@@ -778,7 +1097,9 @@ export function PartyDetailsPanel() {
             <Card className="p-6">
               <div className="mb-4">
                 <div className="text-lg font-bold">{t("Activity Overview")}</div>
-                <div className="text-xs text-muted-foreground">{t("All records associated with this party")}</div>
+                <div className="text-xs text-muted-foreground">
+                  {t("All records associated with this party")}
+                </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <StatCard
@@ -835,10 +1156,25 @@ export function PartyDetailsPanel() {
                       {details.sales.map((row: any) => (
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{fmtDate(row.sale_date)}</TableCell>
-                          <TableCell className="text-xs"><span className="capitalize">{row.dispatch_type} · {String(row.product).replace(/_/g, " ")}</span>{row.source_place_name ? <span className="block text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{ton(row.quantity_qtl)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.total_amount)}</TableCell>
-                          <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>
+                          <TableCell className="text-xs">
+                            <span className="capitalize">
+                              {row.dispatch_type} · {String(row.product).replace(/_/g, " ")}
+                            </span>
+                            {row.source_place_name ? (
+                              <span className="block text-muted-foreground">
+                                {t("Loaded from")}: {row.source_place_name}
+                              </span>
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {ton(row.quantity_qtl)}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {inr(row.total_amount)}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.paddy_batches?.batch_number || "—"}
+                          </TableCell>
                           <TableCell className="text-xs">{getRecordedBy(row.created_by)}</TableCell>
                           <TableCell>
                             <Button
@@ -880,13 +1216,25 @@ export function PartyDetailsPanel() {
                     <TableBody>
                       {details.paddyIntakes.map((row: any) => (
                         <TableRow key={row.id}>
-                          <TableCell className="text-xs">{fmtDate(row.intake_date || row.created_at)}</TableCell>
-                          <TableCell className="text-xs">{row.paddy_batches?.batch_number || "—"}</TableCell>
+                          <TableCell className="text-xs">
+                            {fmtDate(row.intake_date || row.created_at)}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.paddy_batches?.batch_number || "—"}
+                          </TableCell>
                           <TableCell className="text-xs">{row.truck_number || "—"}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.gross_weight_qtl))}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.tare_weight_qtl))}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.deduction_qtl))}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.net_quantity_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {qtl(tonToQtl(row.gross_weight_qtl))}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {qtl(tonToQtl(row.tare_weight_qtl))}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {qtl(tonToQtl(row.deduction_qtl))}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {qtl(tonToQtl(row.net_quantity_qtl))}
+                          </TableCell>
                           <TableCell className="text-xs">{row.remarks || "—"}</TableCell>
                         </TableRow>
                       ))}
@@ -916,8 +1264,12 @@ export function PartyDetailsPanel() {
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{fmtDate(row.loan_date)}</TableCell>
                           <TableCell className="text-xs capitalize">{row.party_type}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.amount)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{pct(row.interest_rate)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {inr(row.amount)}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {pct(row.interest_rate)}
+                          </TableCell>
                           <TableCell className="text-xs uppercase">
                             <div>{row.payment_mode}</div>
                             {row.source === "batch_payment" && <ProofLink value={row.notes} />}
@@ -962,10 +1314,20 @@ export function PartyDetailsPanel() {
                     <TableBody>
                       {details.expenses.map((row: any) => (
                         <TableRow key={row.id}>
-                          <TableCell className="text-xs">{row.source === "batch_payment" ? fmtDateTime(row.recorded_at) : fmtDate(row.expense_date)}</TableCell>
-                          <TableCell className="text-xs">{row.paddy_batches?.batch_number || (row.batch_id ? t("Linked") : "—")}</TableCell>
-                          <TableCell className="text-xs">{row.category || t("Batch Payment")}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.amount)}</TableCell>
+                          <TableCell className="text-xs">
+                            {row.source === "batch_payment"
+                              ? fmtDateTime(row.recorded_at)
+                              : fmtDate(row.expense_date)}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.paddy_batches?.batch_number || (row.batch_id ? t("Linked") : "—")}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {row.category || t("Batch Payment")}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {inr(row.amount)}
+                          </TableCell>
                           <TableCell className="text-xs uppercase">{row.payment_mode}</TableCell>
                           <TableCell className="text-xs">{getRecordedBy(row.created_by)}</TableCell>
                           <TableCell>
@@ -1011,9 +1373,13 @@ export function PartyDetailsPanel() {
                       {details.collections.map((row: any) => (
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{fmtDate(row.receipt_date)}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{inr(row.amount)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {inr(row.amount)}
+                          </TableCell>
                           <TableCell className="text-xs uppercase">{row.payment_mode}</TableCell>
-                          <TableCell className="text-xs">{row.reference || row.notes || "—"}</TableCell>
+                          <TableCell className="text-xs">
+                            {row.reference || row.notes || "—"}
+                          </TableCell>
                           <TableCell className="text-xs">{getRecordedBy(row.created_by)}</TableCell>
                           <TableCell>
                             <Button
@@ -1054,7 +1420,9 @@ export function PartyDetailsPanel() {
                         <TableRow key={row.id}>
                           <TableCell className="text-xs">{row.batch_number}</TableCell>
                           <TableCell className="text-xs capitalize">{row.owner_type}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums text-xs">{qtl(tonToQtl(row.net_quantity_qtl))}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums text-xs">
+                            {qtl(tonToQtl(row.net_quantity_qtl))}
+                          </TableCell>
                           <TableCell className="text-xs">{row.variety || "—"}</TableCell>
                           <TableCell>
                             <Button
@@ -1115,16 +1483,27 @@ export function PartyDetailsPanel() {
               <div>
                 <div className="text-sm font-semibold">{t("Sales for this batch")}</div>
                 {batchDetails.sales.length === 0 ? (
-                  <div className="text-xs text-muted-foreground py-4">{t("No sales linked to this batch.")}</div>
+                  <div className="text-xs text-muted-foreground py-4">
+                    {t("No sales linked to this batch.")}
+                  </div>
                 ) : (
                   <div className="space-y-2 py-2">
                     {batchDetails.sales.map((s: any) => (
-                      <div key={s.id} className="p-2 border rounded text-sm flex items-center justify-between">
+                      <div
+                        key={s.id}
+                        className="p-2 border rounded text-sm flex items-center justify-between"
+                      >
                         <div>
-                          <div className="font-medium">{s.product} · {ton(s.quantity_qtl)}</div>
-                          <div className="text-xs text-muted-foreground">{fmtDate(s.sale_date)} · {inr(s.total_amount)}</div>
+                          <div className="font-medium">
+                            {s.product} · {ton(s.quantity_qtl)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {fmtDate(s.sale_date)} · {inr(s.total_amount)}
+                          </div>
                         </div>
-                        <div className="text-xs text-muted-foreground">{getRecordedBy(s.created_by)}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {getRecordedBy(s.created_by)}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1133,7 +1512,9 @@ export function PartyDetailsPanel() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBatchDialog(false)}>{t("Close")}</Button>
+            <Button variant="outline" onClick={() => setShowBatchDialog(false)}>
+              {t("Close")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1142,7 +1523,13 @@ export function PartyDetailsPanel() {
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="max-w-2xl max-h-96 overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{t("Edit {recordType}", { recordType: editingRecordType ? t(editingRecordType.charAt(0).toUpperCase() + editingRecordType.slice(1)) : "" })}</DialogTitle>
+            <DialogTitle>
+              {t("Edit {recordType}", {
+                recordType: editingRecordType
+                  ? t(editingRecordType.charAt(0).toUpperCase() + editingRecordType.slice(1))
+                  : "",
+              })}
+            </DialogTitle>
           </DialogHeader>
 
           {editingRecord && editingRecordType === "expense" && (
@@ -1153,7 +1540,9 @@ export function PartyDetailsPanel() {
                   <Input
                     type="date"
                     value={editingRecord.expense_date || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, expense_date: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, expense_date: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1162,9 +1551,15 @@ export function PartyDetailsPanel() {
                     value={editingRecord.category || ""}
                     onValueChange={(v) => setEditingRecord({ ...editingRecord, category: v })}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
-                      {EXPENSE_CATS.map((c) => <SelectItem key={c} value={c}>{t(EXPENSE_CAT_LABEL[c])}</SelectItem>)}
+                      {EXPENSE_CATS.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {t(EXPENSE_CAT_LABEL[c])}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -1176,7 +1571,9 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.01"
                     value={editingRecord.amount || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1185,7 +1582,9 @@ export function PartyDetailsPanel() {
                     value={editingRecord.payment_mode || ""}
                     onValueChange={(v) => setEditingRecord({ ...editingRecord, payment_mode: v })}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cash">{t("Cash")}</SelectItem>
                       <SelectItem value="bank">{t("Bank")}</SelectItem>
@@ -1213,7 +1612,9 @@ export function PartyDetailsPanel() {
                   <Input
                     type="date"
                     value={editingRecord.receipt_date || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, receipt_date: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, receipt_date: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1222,7 +1623,9 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.01"
                     value={editingRecord.amount || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })
+                    }
                   />
                 </div>
               </div>
@@ -1233,7 +1636,9 @@ export function PartyDetailsPanel() {
                     value={editingRecord.payment_mode || ""}
                     onValueChange={(v) => setEditingRecord({ ...editingRecord, payment_mode: v })}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cash">{t("Cash")}</SelectItem>
                       <SelectItem value="bank">{t("Bank")}</SelectItem>
@@ -1244,7 +1649,9 @@ export function PartyDetailsPanel() {
                   <Label>{t("Reference")}</Label>
                   <Input
                     value={editingRecord.reference || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, reference: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, reference: e.target.value })
+                    }
                     placeholder={t("Cheque, UTR, etc.")}
                   />
                 </div>
@@ -1268,7 +1675,9 @@ export function PartyDetailsPanel() {
                   <Input
                     type="date"
                     value={editingRecord.sale_date || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, sale_date: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, sale_date: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1277,7 +1686,12 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.001"
                     value={editingRecord.quantity_qtl || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, quantity_qtl: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        quantity_qtl: parseFloat(e.target.value),
+                      })
+                    }
                   />
                 </div>
               </div>
@@ -1288,14 +1702,21 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.01"
                     value={editingRecord.total_amount || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, total_amount: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        total_amount: parseFloat(e.target.value),
+                      })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>{t("Truck Number")}</Label>
                   <Input
                     value={editingRecord.truck_number || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, truck_number: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, truck_number: e.target.value })
+                    }
                     placeholder={t("Truck number")}
                   />
                 </div>
@@ -1319,7 +1740,9 @@ export function PartyDetailsPanel() {
                   <Input
                     type="date"
                     value={editingRecord.loan_date || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, loan_date: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, loan_date: e.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1328,7 +1751,9 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.01"
                     value={editingRecord.amount || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, amount: parseFloat(e.target.value) })
+                    }
                   />
                 </div>
               </div>
@@ -1339,7 +1764,12 @@ export function PartyDetailsPanel() {
                     type="number"
                     step="0.01"
                     value={editingRecord.interest_rate || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, interest_rate: parseFloat(e.target.value) })}
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        interest_rate: parseFloat(e.target.value),
+                      })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -1348,7 +1778,9 @@ export function PartyDetailsPanel() {
                     value={editingRecord.payment_mode || ""}
                     onValueChange={(v) => setEditingRecord({ ...editingRecord, payment_mode: v })}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cash">{t("Cash")}</SelectItem>
                       <SelectItem value="bank">{t("Bank")}</SelectItem>
@@ -1374,7 +1806,9 @@ export function PartyDetailsPanel() {
                   <Label>{t("Batch Number")}</Label>
                   <Input
                     value={editingRecord.batch_number || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, batch_number: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, batch_number: e.target.value })
+                    }
                     placeholder={t("Batch number")}
                   />
                 </div>
@@ -1384,7 +1818,9 @@ export function PartyDetailsPanel() {
                     value={editingRecord.owner_type || ""}
                     onValueChange={(v) => setEditingRecord({ ...editingRecord, owner_type: v })}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="supplier">{t("Supplier")}</SelectItem>
                       <SelectItem value="customer">{t("Customer")}</SelectItem>
@@ -1401,15 +1837,24 @@ export function PartyDetailsPanel() {
                   <Input
                     type="number"
                     step="0.01"
-                    value={editingRecord.net_quantity_qtl ? tonToQtl(editingRecord.net_quantity_qtl) : ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, net_quantity_qtl: parseFloat(e.target.value) / 10 })}
+                    value={
+                      editingRecord.net_quantity_qtl ? tonToQtl(editingRecord.net_quantity_qtl) : ""
+                    }
+                    onChange={(e) =>
+                      setEditingRecord({
+                        ...editingRecord,
+                        net_quantity_qtl: parseFloat(e.target.value) / 10,
+                      })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
                   <Label>{t("Variety")}</Label>
                   <Input
                     value={editingRecord.variety || ""}
-                    onChange={(e) => setEditingRecord({ ...editingRecord, variety: e.target.value })}
+                    onChange={(e) =>
+                      setEditingRecord({ ...editingRecord, variety: e.target.value })
+                    }
                     placeholder={t("Variety")}
                   />
                 </div>
@@ -1418,7 +1863,9 @@ export function PartyDetailsPanel() {
                 <Label>{t("Owner Name")}</Label>
                 <Input
                   value={editingRecord.owner_name || ""}
-                  onChange={(e) => setEditingRecord({ ...editingRecord, owner_name: e.target.value })}
+                  onChange={(e) =>
+                    setEditingRecord({ ...editingRecord, owner_name: e.target.value })
+                  }
                   placeholder={t("Owner name")}
                 />
               </div>
@@ -1426,7 +1873,9 @@ export function PartyDetailsPanel() {
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditDialog(false)}>{t("Cancel")}</Button>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+              {t("Cancel")}
+            </Button>
             <Button onClick={() => updateRecord.mutate()} disabled={updateRecord.isPending}>
               {updateRecord.isPending ? t("Saving...") : t("Save Changes")}
             </Button>
@@ -1437,7 +1886,17 @@ export function PartyDetailsPanel() {
   );
 }
 
-function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
+function StatCard({
+  icon,
+  label,
+  value,
+  color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  color: string;
+}) {
   return (
     <div className={`${color} p-3 rounded-lg border`}>
       <div className="flex items-center gap-2">
@@ -1451,7 +1910,15 @@ function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label:
   );
 }
 
-function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+function Section({
+  title,
+  count,
+  children,
+}: {
+  title: string;
+  count: number;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">

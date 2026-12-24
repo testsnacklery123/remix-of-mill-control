@@ -9,7 +9,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { sentenceCaseProcess } from "@/lib/format";
@@ -20,13 +26,29 @@ import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch
 import { QuickFillChips } from "@/components/quick-fill-chips";
 import { useLanguage } from "@/lib/language";
 import { getIntlLocale } from "@/lib/language-settings";
-import { MILL_SOURCE, limitToRoom, storePlan, storeRoomProblem, type StoreDestination, type StoreRow } from "@/lib/mill-batches";
-import { PLACE_KIND_LABELS, placeEntries, storageEntries, storageMoveLots } from "@/lib/storage-moves";
+import {
+  MILL_SOURCE,
+  limitToRoom,
+  storePlan,
+  storeRoomProblem,
+  type StoreDestination,
+  type StoreRow,
+} from "@/lib/mill-batches";
+import {
+  PLACE_KIND_LABELS,
+  placeEntries,
+  storageEntries,
+  storageMoveLots,
+} from "@/lib/storage-moves";
 import { DESTINATION_TYPES, allowedDestinations } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { busyReason, roomLeft } from "@/lib/storage-activity";
-import { useGodownArrivals, type GodownArrivalEntry, type GodownPlanRow } from "@/components/godown-arrival";
+import {
+  useGodownArrivals,
+  type GodownArrivalEntry,
+  type GodownPlanRow,
+} from "@/components/godown-arrival";
 import { isGodown } from "@/lib/godown-arrivals";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
@@ -113,14 +135,22 @@ function MillPage() {
     refetchInterval: 5000,
   });
   // Places held by another move, so they are not offered for the rice.
-  const { data: locks = [] } = useQuery<Array<{ storage_place_id: string; workflow_type: string | null }>>({
+  const { data: locks = [] } = useQuery<
+    Array<{ storage_place_id: string; workflow_type: string | null }>
+  >({
     queryKey: ["mill-place-locks"],
     queryFn: async () =>
-      (await supabase.from("storage_location_locks").select("storage_place_id, workflow_type")).data ?? [],
+      (await supabase.from("storage_location_locks").select("storage_place_id, workflow_type"))
+        .data ?? [],
     refetchInterval: 5000,
   });
   const busyBy = useMemo(() => {
-    const held = new Map(locks.map((lock) => [String(lock.storage_place_id), String(lock.workflow_type || "another move")]));
+    const held = new Map(
+      locks.map((lock) => [
+        String(lock.storage_place_id),
+        String(lock.workflow_type || "another move"),
+      ]),
+    );
     const reasons: Record<string, string> = {};
     for (const place of places) {
       const reason = busyReason({
@@ -159,7 +189,10 @@ function MillPage() {
       ).data ?? [],
   });
   const riceRecords = useRiceLotRecords(true);
-  const records = useMemo(() => ({ ...riceRecords, issued, dryingEvents }), [riceRecords, issued, dryingEvents]);
+  const records = useMemo(
+    () => ({ ...riceRecords, issued, dryingEvents }),
+    [riceRecords, issued, dryingEvents],
+  );
   const { data: transfers = [] } = useQuery<MillTransfer[]>({
     queryKey: ["mill-transfers"],
     queryFn: async () =>
@@ -174,7 +207,8 @@ function MillPage() {
   });
 
   const millSilos = places.filter((place) => place.type === "mill_paddy_silo");
-  const selectedSource = millSilos.find((silo) => String(silo.id) === String(selectedSourceId)) ?? null;
+  const selectedSource =
+    millSilos.find((silo) => String(silo.id) === String(selectedSourceId)) ?? null;
   const sourceEntries = useMemo(
     () => (selectedSource ? storageEntries(selectedSource, records) : []),
     [selectedSource, records],
@@ -183,7 +217,12 @@ function MillPage() {
   const issueQty = Number(issueQuantity || 0);
   // Where the rice of a Mill Batch may be stored: what Settings allows "From Mill".
   const destinations = useMemo(
-    () => allowedDestinations(rules, MILL_SOURCE, places.filter((place) => DESTINATION_TYPES.includes(place.type))),
+    () =>
+      allowedDestinations(
+        rules,
+        MILL_SOURCE,
+        places.filter((place) => DESTINATION_TYPES.includes(place.type)),
+      ),
     [rules, places],
   );
   const goingToMill = transfers.filter((transfer) => transfer.status === "issued");
@@ -210,7 +249,11 @@ function MillPage() {
         p_lots: storageMoveLots(sourceEntries, issueQty),
       });
       if (error) throw error;
-      const { data: created } = await supabase.from("mill_transfers").select("batch_number").eq("id", transferId).maybeSingle();
+      const { data: created } = await supabase
+        .from("mill_transfers")
+        .select("batch_number")
+        .eq("id", transferId)
+        .maybeSingle();
       return String(created?.batch_number ?? "");
     },
     onSuccess: (name) => {
@@ -225,7 +268,15 @@ function MillPage() {
 
   const completeTransfer = useMutation({
     // The godown details go in the same step, so a refused store leaves none behind.
-    mutationFn: async ({ transferId, rows, godownPlans }: { transferId: string; rows: StoreDestination[]; godownPlans: GodownPlanRow[] }) => {
+    mutationFn: async ({
+      transferId,
+      rows,
+      godownPlans,
+    }: {
+      transferId: string;
+      rows: StoreDestination[];
+      godownPlans: GodownPlanRow[];
+    }) => {
       const { error } = await supabase.rpc("complete_mill_batch_with_godown_plans", {
         p_mill_transfer_id: transferId,
         p_destinations: rows,
@@ -233,13 +284,18 @@ function MillPage() {
       });
       if (error) throw error;
     },
-    onSuccess: () => { toast.success(t("Rice stored")); refresh(); },
+    onSuccess: () => {
+      toast.success(t("Rice stored"));
+      refresh();
+    },
     onError: (error: any) => toast.error(error.message || "Failed to store the rice"),
   });
 
   /** Stores the rice of one Mill Batch, warning first when a place already holds different grain. */
   const storeRice = (transfer: MillTransfer, rows: StoreDestination[]) => {
-    const main = [...(transfer.mill_batch_sources ?? [])].sort((a, b) => Number(b.quantity) - Number(a.quantity))[0];
+    const main = [...(transfer.mill_batch_sources ?? [])].sort(
+      (a, b) => Number(b.quantity) - Number(a.quantity),
+    )[0];
     const stored = rows.reduce((sum, row) => sum + row.quantity, 0);
     // Rice going into a godown names its product, lot and variety first.
     const godownEntries = millGodownEntries(transfer, rows, places);
@@ -249,25 +305,32 @@ function MillPage() {
       return;
     }
     return mismatch.run(
-      godownArrivals.guard({
-        movement: "Mill to Storage",
-        incoming: [
-          {
-            variety: transfer.variety === "—" ? "" : transfer.variety,
-            process: transfer.process,
-            batchId: main?.cooked_plant_batch_id ?? main?.dried_plant_batch_id ?? main?.plant_batch_id ?? null,
-            quantity: stored,
-          },
-        ],
-        destinations: rows.map((row) => {
-          const place = places.find((entry) => String(entry.id) === row.place_id);
-          return {
-            id: row.place_id,
-            name: place?.name ?? "—",
-            inside: place ? lotsFromInventory(placeEntries(place, records)) : [],
-          };
-        }),
-      }, godownEntries),
+      godownArrivals.guard(
+        {
+          movement: "Mill to Storage",
+          incoming: [
+            {
+              variety: transfer.variety === "—" ? "" : transfer.variety,
+              process: transfer.process,
+              batchId:
+                main?.cooked_plant_batch_id ??
+                main?.dried_plant_batch_id ??
+                main?.plant_batch_id ??
+                null,
+              quantity: stored,
+            },
+          ],
+          destinations: rows.map((row) => {
+            const place = places.find((entry) => String(entry.id) === row.place_id);
+            return {
+              id: row.place_id,
+              name: place?.name ?? "—",
+              inside: place ? lotsFromInventory(placeEntries(place, records)) : [],
+            };
+          }),
+        },
+        godownEntries,
+      ),
       async () => {
         await completeTransfer.mutateAsync({
           transferId: transfer.id,
@@ -297,7 +360,9 @@ function MillPage() {
       refresh();
     } catch (error: any) {
       toast.error(error.message || "Failed to save Mill analysis");
-    } finally { setSavingAnalysis(false); }
+    } finally {
+      setSavingAnalysis(false);
+    }
   };
 
   const transferCard = (transfer: MillTransfer, canComplete: boolean) => {
@@ -309,31 +374,68 @@ function MillPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-lg font-semibold">{transfer.batch_number}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{transfer.quantity} {' '}{t("ton •")}{' '}{transfer.variety || "—"} • {millProcessText(transfer.process)}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{t("Issued:")}{' '}{new Date(transfer.issued_at).toLocaleString(getIntlLocale())}</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              {transfer.quantity} {t("ton •")} {transfer.variety || "—"} •{" "}
+              {millProcessText(transfer.process)}
+            </div>
+            <div className="mt-1 text-xs text-muted-foreground">
+              {t("Issued:")} {new Date(transfer.issued_at).toLocaleString(getIntlLocale())}
+            </div>
           </div>
-          <Button variant="outline" onClick={() => setAnalysisTransfer(transfer)}>{t("Analysis")}{analysis.length ? ` (${analysis.length})` : ""}</Button>
+          <Button variant="outline" onClick={() => setAnalysisTransfer(transfer)}>
+            {t("Analysis")}
+            {analysis.length ? ` (${analysis.length})` : ""}
+          </Button>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-4 rounded-md border border-border bg-muted/50 p-3 text-sm">
-          <div><div className="text-xs text-muted-foreground">{t("Batch")}</div><div className="font-medium">{transfer.batch_number}</div></div>
-          <div><div className="text-xs text-muted-foreground">{t("Into the mill")}</div><div className="font-medium">{transfer.quantity} {' '}{t("ton")}</div></div>
-          <div><div className="text-xs text-muted-foreground">{t("Variety")}</div><div className="font-medium">{transfer.variety || "—"}</div></div>
-          <div><div className="text-xs text-muted-foreground">{t("Process")}</div><div className="font-medium">{millProcessText(transfer.process)}</div></div>
+          <div>
+            <div className="text-xs text-muted-foreground">{t("Batch")}</div>
+            <div className="font-medium">{transfer.batch_number}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">{t("Into the mill")}</div>
+            <div className="font-medium">
+              {transfer.quantity} {t("ton")}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">{t("Variety")}</div>
+            <div className="font-medium">{transfer.variety || "—"}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">{t("Process")}</div>
+            <div className="font-medium">{millProcessText(transfer.process)}</div>
+          </div>
         </div>
         <div className="mt-3 text-sm">
           <span className="text-muted-foreground">{t("Paddy batches inside")}: </span>
           {sources.length
-            ? sources.map((source) => `${source.paddy_batches?.batch_number || source.batch_name || t("Paddy batch")} (${Number(source.quantity)} ${t("ton")})`).join(", ")
+            ? sources
+                .map(
+                  (source) =>
+                    `${source.paddy_batches?.batch_number || source.batch_name || t("Paddy batch")} (${Number(source.quantity)} ${t("ton")})`,
+                )
+                .join(", ")
             : "—"}
         </div>
         <MillBatchReportLink name={transfer.batch_number} className="mt-1 text-sm" />
         {stored.length ? (
           <div className="mt-3 text-sm">
             <span className="text-muted-foreground">{t("Rice stored in")}: </span>
-            {stored.map((row) => `${row.storage_places?.name ?? "—"} (${Number(row.quantity)} ${t("ton")})`).join(", ")}
+            {stored
+              .map(
+                (row) => `${row.storage_places?.name ?? "—"} (${Number(row.quantity)} ${t("ton")})`,
+              )
+              .join(", ")}
           </div>
         ) : null}
-        {analysis.length ? <div className="mt-3 text-xs text-muted-foreground">{t("Analysis recorded:")}{' '}{analysis.map((item: any) => item.stage).join(", ")}</div> : <div className="mt-3 text-xs text-muted-foreground">{t("No analysis recorded")}</div>}
+        {analysis.length ? (
+          <div className="mt-3 text-xs text-muted-foreground">
+            {t("Analysis recorded:")} {analysis.map((item: any) => item.stage).join(", ")}
+          </div>
+        ) : (
+          <div className="mt-3 text-xs text-muted-foreground">{t("No analysis recorded")}</div>
+        )}
         {canComplete ? null : (
           <div className="mt-3">
             <ActiveTransferAdjustments
@@ -341,7 +443,11 @@ function MillPage() {
               workflowId={transfer.id}
               sourceTypes={[MILL_SOURCE]}
               done
-              destinations={stored.map((row) => ({ id: String(row.storage_place_id ?? ""), name: row.storage_places?.name ?? "—", quantity: Number(row.quantity) }))}
+              destinations={stored.map((row) => ({
+                id: String(row.storage_place_id ?? ""),
+                name: row.storage_places?.name ?? "—",
+                quantity: Number(row.quantity),
+              }))}
             />
           </div>
         )}
@@ -350,9 +456,11 @@ function MillPage() {
             transfer={transfer}
             places={destinations}
             busyBy={busyBy}
-            godownFields={(rows) => millGodownEntries(transfer, rows, places).map((entry) => (
-              <div key={entry.key}>{godownArrivals.fields(entry)}</div>
-            ))}
+            godownFields={(rows) =>
+              millGodownEntries(transfer, rows, places).map((entry) => (
+                <div key={entry.key}>{godownArrivals.fields(entry)}</div>
+              ))
+            }
             busy={completeTransfer.isPending}
             onStore={(rows) => storeRice(transfer, rows)}
           />
@@ -371,41 +479,135 @@ function MillPage() {
           <TabsTrigger value="transferred">{t("TRANSFERRED BATCHES")}</TabsTrigger>
         </TabsList>
         <TabsContent value="issue" className="space-y-4">
-          <Card className="p-4"><div className="mb-3 text-sm text-muted-foreground">{t("Select the Mill paddy silo to issue from. One issue makes one Mill Batch.")}</div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {millSilos.map((silo) => <StorageActivityCard key={silo.id} id={String(silo.id)} name={silo.name} type="Mill Paddy Silo" quantity={Number(silo.quantity || 0)} capacity={silo.capacity} isSelected={String(selectedSourceId) === String(silo.id)} onClick={() => { setSelectedSourceId(String(silo.id)); setIssueQuantity(String(Number(silo.quantity || 0) || "")); }} activity={silo.activity_status ?? undefined} loadedAtProp={silo.loaded_at ?? null} loading_qty_qtl={silo.loading_qty_qtl ?? null} loading_process={silo.loading_process ?? null} loading_variety={silo.loading_variety ?? null} loading_started_at={silo.loading_started_at ?? null} drying_status={silo.drying_status ?? null} drying_qty={silo.drying_qty ?? null} unloading_qty={silo.unloading_qty ?? null} unloading_started_at={silo.unloading_started_at ?? null} inventory={storageEntries(silo, records)} viewMode="graphics" siloGraphicType="mill_paddy_silo" />)}
-          </div></Card>
+          <Card className="p-4">
+            <div className="mb-3 text-sm text-muted-foreground">
+              {t("Select the Mill paddy silo to issue from. One issue makes one Mill Batch.")}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {millSilos.map((silo) => (
+                <StorageActivityCard
+                  key={silo.id}
+                  id={String(silo.id)}
+                  name={silo.name}
+                  type="Mill Paddy Silo"
+                  quantity={Number(silo.quantity || 0)}
+                  capacity={silo.capacity}
+                  isSelected={String(selectedSourceId) === String(silo.id)}
+                  onClick={() => {
+                    setSelectedSourceId(String(silo.id));
+                    setIssueQuantity(String(Number(silo.quantity || 0) || ""));
+                  }}
+                  activity={silo.activity_status ?? undefined}
+                  loadedAtProp={silo.loaded_at ?? null}
+                  loading_qty_qtl={silo.loading_qty_qtl ?? null}
+                  loading_process={silo.loading_process ?? null}
+                  loading_variety={silo.loading_variety ?? null}
+                  loading_started_at={silo.loading_started_at ?? null}
+                  drying_status={silo.drying_status ?? null}
+                  drying_qty={silo.drying_qty ?? null}
+                  unloading_qty={silo.unloading_qty ?? null}
+                  unloading_started_at={silo.unloading_started_at ?? null}
+                  inventory={storageEntries(silo, records)}
+                  viewMode="graphics"
+                  siloGraphicType="mill_paddy_silo"
+                />
+              ))}
+            </div>
+          </Card>
           {selectedSource ? (
             <Card className="space-y-4 p-4">
-              <div className="font-semibold">{t("Batches in")}{' '}{selectedSource.name}</div>
+              <div className="font-semibold">
+                {t("Batches in")} {selectedSource.name}
+              </div>
               {sourceEntries.length ? (
                 <ul className="space-y-2">
                   {sourceEntries.map((entry) => (
-                    <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border p-3">
+                    <li
+                      key={entry.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border p-3"
+                    >
                       <div className="min-w-0">
-                        <div className="truncate font-medium">{entry.sourceLabel || t("Batch")}</div>
-                        <div className="text-sm text-muted-foreground">{entry.variety || "—"} • {sentenceCaseProcess(entry.processStage)}{entry.processDone ? ` • ${entry.processDone}` : ""}</div>
+                        <div className="truncate font-medium">
+                          {entry.sourceLabel || t("Batch")}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {entry.variety || "—"} • {sentenceCaseProcess(entry.processStage)}
+                          {entry.processDone ? ` • ${entry.processDone}` : ""}
+                        </div>
                       </div>
-                      <div className="shrink-0 font-medium">{Number(Number(entry.quantity).toFixed(3))} {t("ton")}</div>
+                      <div className="shrink-0 font-medium">
+                        {Number(Number(entry.quantity).toFixed(3))} {t("ton")}
+                      </div>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div className="text-sm text-muted-foreground">{t("No batches are recorded in this silo.")}</div>
+                <div className="text-sm text-muted-foreground">
+                  {t("No batches are recorded in this silo.")}
+                </div>
               )}
               <div className="max-w-sm space-y-2">
                 <Label htmlFor="mill-issue-quantity">{t("Quantity to issue (ton)")}</Label>
-                <QuickFillChips value={issueQuantity} onChange={(next) => setIssueQuantity(String(next))} max={sourceQuantity} fills={[{ label: t("Whole silo"), value: sourceQuantity }]} />
-                <Input id="mill-issue-quantity" type="number" inputMode="decimal" min={0} step="any" value={issueQuantity} onChange={(event) => setIssueQuantity(event.target.value)} />
-                <p className="text-xs text-muted-foreground">{t("Taken from the oldest batch first. Everything issued together becomes one Mill Batch.")}</p>
+                <QuickFillChips
+                  value={issueQuantity}
+                  onChange={(next) => setIssueQuantity(String(next))}
+                  max={sourceQuantity}
+                  fills={[{ label: t("Whole silo"), value: sourceQuantity }]}
+                />
+                <Input
+                  id="mill-issue-quantity"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step="any"
+                  value={issueQuantity}
+                  onChange={(event) => setIssueQuantity(event.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Taken from the oldest batch first. Everything issued together becomes one Mill Batch.",
+                  )}
+                </p>
               </div>
-              <Button onClick={() => issueToMill.mutate()} disabled={issueToMill.isPending || !(issueQty > 0) || issueQty > sourceQuantity + 0.0001}>{t("ISSUE TO MILL")}</Button>
+              <Button
+                onClick={() => issueToMill.mutate()}
+                disabled={
+                  issueToMill.isPending || !(issueQty > 0) || issueQty > sourceQuantity + 0.0001
+                }
+              >
+                {t("ISSUE TO MILL")}
+              </Button>
             </Card>
           ) : null}
         </TabsContent>
-        <TabsContent value="going" className="space-y-4"><div className="text-lg font-semibold">{t("GOING TO MILL")}</div>{goingToMill.length ? goingToMill.map((transfer) => transferCard(transfer, true)) : <div className="text-sm text-muted-foreground">{t("No batches going to the Mill.")}</div>}</TabsContent>
-        <TabsContent value="transferred" className="space-y-4"><div className="text-lg font-semibold">{t("TRANSFERRED BATCHES")}</div>{transferredBatches.length ? transferredBatches.map((transfer) => transferCard(transfer, false)) : <div className="text-sm text-muted-foreground">{t("No transferred batches.")}</div>}</TabsContent>
+        <TabsContent value="going" className="space-y-4">
+          <div className="text-lg font-semibold">{t("GOING TO MILL")}</div>
+          {goingToMill.length ? (
+            goingToMill.map((transfer) => transferCard(transfer, true))
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              {t("No batches going to the Mill.")}
+            </div>
+          )}
+        </TabsContent>
+        <TabsContent value="transferred" className="space-y-4">
+          <div className="text-lg font-semibold">{t("TRANSFERRED BATCHES")}</div>
+          {transferredBatches.length ? (
+            transferredBatches.map((transfer) => transferCard(transfer, false))
+          ) : (
+            <div className="text-sm text-muted-foreground">{t("No transferred batches.")}</div>
+          )}
+        </TabsContent>
       </Tabs>
-      <MillAnalysisDialog open={Boolean(analysisTransfer)} onOpenChange={(open) => { if (!open) setAnalysisTransfer(null); }} transfer={analysisTransfer} isSaving={savingAnalysis} onSave={saveAnalysis} />
+      <MillAnalysisDialog
+        open={Boolean(analysisTransfer)}
+        onOpenChange={(open) => {
+          if (!open) setAnalysisTransfer(null);
+        }}
+        transfer={analysisTransfer}
+        isSaving={savingAnalysis}
+        onSave={saveAnalysis}
+      />
       {mismatch.dialog}
     </div>
   );
@@ -434,17 +636,23 @@ function StoreRice({
   const [rows, setRows] = useState<StoreRow[]>([{ placeId: "", quantity: String(issued) }]);
   const plan = storePlan(rows, issued);
   const picked = rows.map((row) => row.placeId).filter(Boolean);
-  const roomOf = (placeId: string) => roomLeft(places.find((place) => String(place.id) === placeId));
+  const roomOf = (placeId: string) =>
+    roomLeft(places.find((place) => String(place.id) === placeId));
   // A quantity never goes above the room left in the place it is for.
   const setRow = (index: number, next: Partial<StoreRow>) =>
     setRows((current) =>
       current.map((row, at) => {
         if (at !== index) return row;
         const merged = { ...row, ...next };
-        return { ...merged, quantity: limitToRoom(merged.quantity, merged.placeId ? roomOf(merged.placeId) : null) };
+        return {
+          ...merged,
+          quantity: limitToRoom(merged.quantity, merged.placeId ? roomOf(merged.placeId) : null),
+        };
       }),
     );
-  const rooms = Object.fromEntries(plan.destinations.map((row) => [row.place_id, roomOf(row.place_id)]));
+  const rooms = Object.fromEntries(
+    plan.destinations.map((row) => [row.place_id, roomOf(row.place_id)]),
+  );
   const overfull = plan.error ? null : storeRoomProblem(plan.destinations, rooms);
   const busyPicked = plan.destinations.find((row) => busyBy[row.place_id]);
   const blocked = plan.error
@@ -460,23 +668,36 @@ function StoreRice({
       <div className="font-semibold">{t("Store the rice in")}</div>
       {places.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {t("No place is allowed from the Mill. Choose them in Settings — Allowed destinations — From Mill.")}
+          {t(
+            "No place is allowed from the Mill. Choose them in Settings — Allowed destinations — From Mill.",
+          )}
         </p>
       ) : null}
       {rows.map((row, index) => {
-        const options = places.filter((place) => place.id === row.placeId || !picked.includes(String(place.id)));
+        const options = places.filter(
+          (place) => place.id === row.placeId || !picked.includes(String(place.id)),
+        );
         const room = row.placeId ? roomOf(row.placeId) : null;
         return (
           <div key={index} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-start gap-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor={`mill-place-${transfer.id}-${index}`}>{t("Place")} {rows.length > 1 ? index + 1 : ""}</Label>
-              <Select value={row.placeId} onValueChange={(value) => setRow(index, { placeId: value })}>
+              <Label htmlFor={`mill-place-${transfer.id}-${index}`}>
+                {t("Place")} {rows.length > 1 ? index + 1 : ""}
+              </Label>
+              <Select
+                value={row.placeId}
+                onValueChange={(value) => setRow(index, { placeId: value })}
+              >
                 <SelectTrigger id={`mill-place-${transfer.id}-${index}`}>
                   <SelectValue placeholder={t("Choose a place")} />
                 </SelectTrigger>
                 <SelectContent>
                   {options.map((place) => (
-                    <SelectItem key={place.id} value={String(place.id)} disabled={Boolean(busyBy[String(place.id)])}>
+                    <SelectItem
+                      key={place.id}
+                      value={String(place.id)}
+                      disabled={Boolean(busyBy[String(place.id)])}
+                    >
                       {place.name} ({t(PLACE_KIND_LABELS[place.type] ?? place.type)})
                       {busyBy[String(place.id)]
                         ? ` — ${t("Busy")}: ${t(busyBy[String(place.id)] ?? "")}`
@@ -501,7 +722,10 @@ function StoreRice({
                 onChange={(event) => setRow(index, { quantity: event.target.value })}
               />
               {room == null ? null : (
-                <p className="text-xs text-muted-foreground" data-testid={`mill-room-${transfer.id}-${index}`}>
+                <p
+                  className="text-xs text-muted-foreground"
+                  data-testid={`mill-room-${transfer.id}-${index}`}
+                >
                   {t("Room left")}: {Number(room.toFixed(3))} {t("ton")}
                 </p>
               )}
@@ -535,7 +759,8 @@ function StoreRice({
           {t("Add another place")}
         </Button>
         <div className="text-sm text-muted-foreground">
-          {t("Rice to store")}: {plan.stored} {t("ton")} · {t("went into the mill")}: {issued} {t("ton")}
+          {t("Rice to store")}: {plan.stored} {t("ton")} · {t("went into the mill")}: {issued}{" "}
+          {t("ton")}
         </div>
       </div>
       {blocked && picked.length > 0 ? <p className="text-sm text-destructive">{blocked}</p> : null}

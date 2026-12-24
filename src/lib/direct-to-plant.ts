@@ -17,7 +17,10 @@ const round = (value: number) => Number(value.toFixed(3));
 /** What a place can still take; a place without a capacity takes anything. */
 export function freeCapacity(place: UnloadPlace): number {
   if (place.capacity == null) return Number.POSITIVE_INFINITY;
-  const loading = String(place.activity_status ?? "").trim().toLowerCase() === "loading";
+  const loading =
+    String(place.activity_status ?? "")
+      .trim()
+      .toLowerCase() === "loading";
   const reserved = loading ? Number(place.loading_qty_qtl || 0) : 0;
   return Math.max(0, Number(place.capacity || 0) - Number(place.quantity || 0) - reserved);
 }

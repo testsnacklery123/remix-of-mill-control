@@ -1,6 +1,11 @@
 import { useQueries } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { doneSequence, timeRulesFromSettings, type DoneRun, type TimeRules } from "./grain-mismatch";
+import {
+  doneSequence,
+  timeRulesFromSettings,
+  type DoneRun,
+  type TimeRules,
+} from "./grain-mismatch";
 
 type Stages = Parameters<typeof doneSequence>[0];
 

@@ -31,14 +31,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { KeyRound, Trash2, UserPlus } from "lucide-react";
+import { Trash2, UserPlus } from "lucide-react";
 import { ALL_ROLES, ROLE_LABELS, type AppRole } from "@/lib/format";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ownerCreateUser,
-  ownerDeleteUser,
-  ownerSetUserPassword,
-} from "@/lib/users-admin.functions";
+import { ownerCreateUser, ownerDeleteUser } from "@/lib/users-admin.functions";
 import { UserTabsPicker } from "@/components/user-tabs-picker";
 import { UserTabAccessDialog } from "@/components/user-tab-access-dialog";
 import {
@@ -56,7 +52,6 @@ function Page() {
   const qc = useQueryClient() as any;
   const createUser = useServerFn(ownerCreateUser);
   const deleteUser = useServerFn(ownerDeleteUser);
-  const setUserPassword = useServerFn(ownerSetUserPassword);
   const { data: profiles } = useQuery({
     queryKey: ["profiles"],
     queryFn: async () =>
@@ -95,8 +90,7 @@ function Page() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
     full_name: "",
-    username: "",
-    password: "",
+    email: "",
     role: "procurement_manager" as AppRole,
     role_name: ROLE_LABELS.procurement_manager,
     allowed_tabs: getDefaultTabsForRole("procurement_manager"),
@@ -104,13 +98,11 @@ function Page() {
 
   const create = useMutation({
     mutationFn: async () => {
-      const u = form.username.trim().toLowerCase();
-      const email = u.includes("@") ? u : `${u}@mill.local`;
+      const email = form.email.trim().toLowerCase();
       await createUser({
         data: {
           full_name: form.full_name,
           email,
-          password: form.password,
           role: form.role,
           role_name: form.role_name,
           allowed_tabs: form.allowed_tabs,
@@ -118,26 +110,17 @@ function Page() {
       });
     },
     onSuccess: () => {
-      toast.success(t("Account created · {username}", { username: form.username }));
+      toast.success(t("Account created · {username}", { username: form.email }));
       qc.invalidateQueries();
       setOpen(false);
       setForm({
         full_name: "",
-        username: "",
-        password: "",
+        email: "",
         role: "procurement_manager",
         role_name: ROLE_LABELS.procurement_manager,
         allowed_tabs: getDefaultTabsForRole("procurement_manager"),
       });
     },
-    onError: (e: any) => toast.error(t(e.message)),
-  });
-
-  const resetPassword = useMutation({
-    mutationFn: async (input: { user_id: string; password: string }) => {
-      await setUserPassword({ data: input });
-    },
-    onSuccess: () => toast.success(t("Password updated. Share the new password with the user.")),
     onError: (e: any) => toast.error(t(e.message)),
   });
 
@@ -149,7 +132,7 @@ function Page() {
       <PageHeader
         title={t("Users & Roles")}
         description={t(
-          "Owner-only. Create accounts here — team members cannot sign up themselves. Share the username + password with them.",
+          "Owner-only. Add each team member's email here — nobody can sign up themselves. They sign in with that email.",
         )}
         actions={
           <Dialog open={open} onOpenChange={setOpen}>
@@ -179,32 +162,21 @@ function Page() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>{t("Username")}</Label>
+                  <Label htmlFor="new-user-email">{t("Email")}</Label>
                   <Input
-                    type="text"
+                    id="new-user-email"
+                    type="email"
                     autoCapitalize="none"
                     autoCorrect="off"
-                    placeholder={t("e.g. sathwik123")}
-                    value={form.username}
-                    onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    pattern="[a-zA-Z0-9_.\-]+"
+                    placeholder="name@example.com"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
                     required
                   />
                   <p className="text-xs text-muted-foreground">
-                    {t("Letters, numbers, dot, underscore, hyphen. No email needed.")}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label>{t("Temporary password")}</Label>
-                  <Input
-                    type="text"
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    minLength={6}
-                    required
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("Min 6 chars. Share this with the user; they can change it later.")}
+                    {t(
+                      "They sign in with this email: a code is sent to it, or they use Google with the same address. No password to share.",
+                    )}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -314,45 +286,23 @@ function Page() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t("Set a new password")}
-                      title={t("Set a new password")}
-                      disabled={resetPassword.isPending}
-                      onClick={() => {
-                        const password = prompt(
-                          t("New password for {user} (at least 6 characters)", {
-                            user: displayName(p.email),
-                          }),
-                        );
-                        if (password === null) return;
-                        if (password.length < 6) {
-                          toast.error(t("Password must be at least 6 characters"));
-                          return;
-                        }
-                        resetPassword.mutate({ user_id: p.id, password });
-                      }}
-                    >
-                      <KeyRound className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t("Delete user")}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            t("Delete {user}? This cannot be undone.", {
-                              user: displayName(p.email),
-                            }),
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={t("Delete user")}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              t("Delete {user}? This cannot be undone.", {
+                                user: displayName(p.email),
+                              }),
+                            )
                           )
-                        )
-                          remove.mutate(p.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                            remove.mutate(p.id);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { PLACE_PICKS, defaultPlacePicks, resolvePlacePicks, type PlacePickKey, type PlacePicks } from "./place-picks";
+import {
+  PLACE_PICKS,
+  defaultPlacePicks,
+  resolvePlacePicks,
+  type PlacePickKey,
+  type PlacePicks,
+} from "./place-picks";
 import type { TransferRule } from "./transfer-rules";
 
 export const PLACE_PICKS_QUERY_KEY = ["place-picks"] as const;
@@ -16,7 +22,10 @@ export function usePlacePicks(): PlacePicks {
       const { data: rows, error } = await supabase
         .from("transfer_destination_rules")
         .select("source_type, destination_types, excluded_ids")
-        .in("source_type", PLACE_PICKS.map((pick) => pick.key));
+        .in(
+          "source_type",
+          PLACE_PICKS.map((pick) => pick.key),
+        );
       if (error) throw error;
       return resolvePlacePicks(rows);
     },

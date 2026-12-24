@@ -14,8 +14,15 @@ const places = [
 describe("the places Sales and Issue to Production may use", () => {
   it("keeps today's places until Settings saves a list", () => {
     const picks = resolvePlacePicks([]);
-    expect(pickedPlaces(picks.sales, places).map((place) => place.id)).toEqual(["g1", "r1", "f1", "f2"]);
-    expect(pickedPlaces(picks.issue_to_production, places).map((place) => place.id)).toEqual(["p1"]);
+    expect(pickedPlaces(picks.sales, places).map((place) => place.id)).toEqual([
+      "g1",
+      "r1",
+      "f1",
+      "f2",
+    ]);
+    expect(pickedPlaces(picks.issue_to_production, places).map((place) => place.id)).toEqual([
+      "p1",
+    ]);
   });
 
   it("offers every kind of container for Issue to Production", () => {
@@ -31,15 +38,26 @@ describe("the places Sales and Issue to Production may use", () => {
       "final_rice_silo",
     ]);
     const picks = resolvePlacePicks([
-      { source_type: "issue_to_production", destination_types: ["dryer", "godown_silos"], excluded_ids: [] },
+      {
+        source_type: "issue_to_production",
+        destination_types: ["dryer", "godown_silos"],
+        excluded_ids: [],
+      },
     ]);
-    expect(pickedPlaces(picks.issue_to_production, places).map((place) => place.id)).toEqual(["g1", "d1"]);
+    expect(pickedPlaces(picks.issue_to_production, places).map((place) => place.id)).toEqual([
+      "g1",
+      "d1",
+    ]);
   });
 
   it("lets Sales load from every kind of place, godowns and machines included, never a batti or polisher", () => {
     expect(placePickKinds("sales")).toEqual(placePickKinds("issue_to_production"));
     const picks = resolvePlacePicks([
-      { source_type: "sales", destination_types: ["dryer", "godown", "batti", "polisher"], excluded_ids: [] },
+      {
+        source_type: "sales",
+        destination_types: ["dryer", "godown", "batti", "polisher"],
+        excluded_ids: [],
+      },
     ]);
     expect(picks.sales.types).toEqual(["godown", "dryer"]);
   });

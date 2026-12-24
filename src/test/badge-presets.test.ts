@@ -32,7 +32,10 @@ describe("quick badges", () => {
     expect(addBadge("bag_size", ["40 kg"], "40KG").ok).toBe(false);
     expect(addBadge("deduction_pct", [], "150").ok).toBe(false);
     expect(addBadge("quantity_step", [], "0").ok).toBe(false);
-    expect(addBadge("bag_size", ["40 kg"], "70 kg")).toEqual({ ok: true, items: ["40 kg", "70 kg"] });
+    expect(addBadge("bag_size", ["40 kg"], "70 kg")).toEqual({
+      ok: true,
+      items: ["40 kg", "70 kg"],
+    });
   });
 });
 

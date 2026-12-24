@@ -7,11 +7,13 @@ export const Route = createFileRoute("/_authenticated/bankbook")({
   component: () => {
     const { t } = useLanguage();
     return (
-    <LedgerPage
-      title={t('Bankbook')}
-      description={t('Bank, UPI and cheque movements across collections, supplier payments and expenses.')}
-      modes={["bank", "upi", "cheque"]}
-    />
-  );
+      <LedgerPage
+        title={t("Bankbook")}
+        description={t(
+          "Bank, UPI and cheque movements across collections, supplier payments and expenses.",
+        )}
+        modes={["bank", "upi", "cheque"]}
+      />
+    );
   },
 });

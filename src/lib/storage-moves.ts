@@ -57,7 +57,8 @@ export function isMachineKind(type: unknown): boolean {
   return (MACHINE_KINDS as readonly string[]).includes(String(type));
 }
 
-export type MovePath = "storage" | "dryer_issue" | "cooker_issue" | "dryer_unload" | "cooker_unload";
+export type MovePath =
+  "storage" | "dryer_issue" | "cooker_issue" | "dryer_unload" | "cooker_unload";
 
 /** Which kind of record moves grain from one kind of container into another. */
 export function movePath(sourceType: unknown, destinationType: unknown): MovePath | null {
@@ -132,7 +133,9 @@ export function placeEntries(
   const events = [...(records.dryingEvents ?? [])];
   const total = Math.max(0, Number(place.quantity || 0));
   const built =
-    place.type === "dryer" ? buildCurrentDryerEntries(id, total, events) : buildCookerEntries(id, events);
+    place.type === "dryer"
+      ? buildCurrentDryerEntries(id, total, events)
+      : buildCookerEntries(id, events);
   let left = total;
   const entries: InventoryEntry[] = [];
   for (const entry of built) {
@@ -180,7 +183,10 @@ export type StorageMoveLot = {
  * Takes `quantity` from a silo's lots in the order given, oldest first, each keeping the
  * batch, variety, process and process done it carries into the destination.
  */
-export function storageMoveLots(entries: readonly InventoryEntry[], quantity: number): StorageMoveLot[] {
+export function storageMoveLots(
+  entries: readonly InventoryEntry[],
+  quantity: number,
+): StorageMoveLot[] {
   let remaining = Number(quantity || 0);
   const lots: StorageMoveLot[] = [];
   for (const entry of entries) {
@@ -197,7 +203,9 @@ export function storageMoveLots(entries: readonly InventoryEntry[], quantity: nu
       process_done: textOrNull(entry.processDone),
       lot_number: textOrNull(entry.lotNumber),
       rice_stage: entry.riceStage ?? null,
-      plant_batch_id: uuidOrNull(item.plant_batch_id ?? (entry.sourceType === "plant_batch" ? sourceId : null)),
+      plant_batch_id: uuidOrNull(
+        item.plant_batch_id ?? (entry.sourceType === "plant_batch" ? sourceId : null),
+      ),
       dried_plant_batch_id: uuidOrNull(
         item.dried_plant_batch_id ?? (entry.sourceType === "dried_plant_batch" ? sourceId : null),
       ),

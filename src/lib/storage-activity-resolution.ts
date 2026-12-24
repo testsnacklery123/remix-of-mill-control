@@ -22,7 +22,9 @@ export function resolveStorageRecentActivity(
   activeUnloadBatches: ActiveUnloadBatch[] = [],
   locationId: string,
   side: "source" | "destination",
-  locationKind: "dryer" | "paddy_silo" | "destination" = side === "source" ? "paddy_silo" : "destination",
+  locationKind: "dryer" | "paddy_silo" | "destination" = side === "source"
+    ? "paddy_silo"
+    : "destination",
 ): ActivityResolution {
   const activeBatches = activeUnloadBatches
     .filter((batch) => batch.status === "transfer_pending")
@@ -36,11 +38,14 @@ export function resolveStorageRecentActivity(
 
   const activeBatch = activeBatches[0];
   if (activeBatch?.started_at) {
-    const quantity = side === "source"
-      ? Number(activeBatch.unload_quantity ?? 0)
-      : (activeBatch.active_unload_destinations ?? [])
-        .filter((destination) => String(destination.target_silo_id ?? "") === String(locationId))
-        .reduce((total, destination) => total + Number(destination.quantity ?? 0), 0);
+    const quantity =
+      side === "source"
+        ? Number(activeBatch.unload_quantity ?? 0)
+        : (activeBatch.active_unload_destinations ?? [])
+            .filter(
+              (destination) => String(destination.target_silo_id ?? "") === String(locationId),
+            )
+            .reduce((total, destination) => total + Number(destination.quantity ?? 0), 0);
 
     return {
       label: side === "source" ? "Unloading started" : "Loading started",
@@ -53,7 +58,11 @@ export function resolveStorageRecentActivity(
     const event = events
       .filter((item) => String(item.unload_silo_id ?? "") === String(locationId))
       .filter((item) => item.status === "unloaded")
-      .sort((a, b) => new Date(b.unloaded_at || b.created_at || 0).getTime() - new Date(a.unloaded_at || a.created_at || 0).getTime())[0];
+      .sort(
+        (a, b) =>
+          new Date(b.unloaded_at || b.created_at || 0).getTime() -
+          new Date(a.unloaded_at || a.created_at || 0).getTime(),
+      )[0];
     return {
       label: event ? "Loaded" : null,
       timestamp: event?.unloaded_at || event?.created_at || null,
@@ -61,10 +70,6 @@ export function resolveStorageRecentActivity(
     };
   }
 
-  const historical = getLatestIssueToDryerActivity(
-    events,
-    locationId,
-    "source",
-  );
+  const historical = getLatestIssueToDryerActivity(events, locationId, "source");
   return { ...historical, quantity: null };
 }

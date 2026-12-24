@@ -15,20 +15,37 @@ export async function getSignedGodownUrl(path: string, expiresIn = 3600): Promis
   return data?.signedUrl ?? null;
 }
 
-export function GodownPhotoThumb({ path, className }: { path: string | null | undefined; className?: string }) {
+export function GodownPhotoThumb({
+  path,
+  className,
+}: {
+  path: string | null | undefined;
+  className?: string;
+}) {
   const { t } = useLanguage();
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    if (!path) { setUrl(null); return; }
-    getSignedGodownUrl(path).then((u) => { if (active) setUrl(u); });
-    return () => { active = false; };
+    if (!path) {
+      setUrl(null);
+      return;
+    }
+    getSignedGodownUrl(path).then((u) => {
+      if (active) setUrl(u);
+    });
+    return () => {
+      active = false;
+    };
   }, [path]);
   if (!path) return null;
   if (!url) return <div className={className ?? "h-24 w-24 rounded bg-muted animate-pulse"} />;
   return (
     <a href={url} target="_blank" rel="noreferrer">
-      <img src={url} alt={t("Godown storage")} className={className ?? "h-24 w-24 rounded object-cover border"} />
+      <img
+        src={url}
+        alt={t("Godown storage")}
+        className={className ?? "h-24 w-24 rounded object-cover border"}
+      />
     </a>
   );
 }
@@ -41,7 +58,12 @@ type Props = {
   folder?: string;
 };
 
-export function GodownPhotoInput({ value, onChange, label = "Godown Photo (optional)", folder = "intake" }: Props) {
+export function GodownPhotoInput({
+  value,
+  onChange,
+  label = "Godown Photo (optional)",
+  folder = "intake",
+}: Props) {
   const { t } = useLanguage();
   const uploadRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -50,9 +72,16 @@ export function GodownPhotoInput({ value, onChange, label = "Godown Photo (optio
 
   useEffect(() => {
     let active = true;
-    if (!value) { setPreviewUrl(null); return; }
-    getSignedGodownUrl(value).then((u) => { if (active) setPreviewUrl(u); });
-    return () => { active = false; };
+    if (!value) {
+      setPreviewUrl(null);
+      return;
+    }
+    getSignedGodownUrl(value).then((u) => {
+      if (active) setPreviewUrl(u);
+    });
+    return () => {
+      active = false;
+    };
   }, [value]);
 
   async function handleFile(f: File | undefined | null) {
@@ -81,15 +110,42 @@ export function GodownPhotoInput({ value, onChange, label = "Godown Photo (optio
     <div className="space-y-2">
       <Label>{label === "Godown Photo (optional)" ? t(label) : label}</Label>
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={uploadRef} type="file" accept="image/*" className="hidden"
-          onChange={(e) => handleFile(e.target.files?.[0])} />
-        <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden"
-          onChange={(e) => handleFile(e.target.files?.[0])} />
-        <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => cameraRef.current?.click()}>
-          {uploading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Camera className="h-4 w-4 mr-1" />}
+        <input
+          ref={uploadRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => handleFile(e.target.files?.[0])}
+        />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => handleFile(e.target.files?.[0])}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          onClick={() => cameraRef.current?.click()}
+        >
+          {uploading ? (
+            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+          ) : (
+            <Camera className="h-4 w-4 mr-1" />
+          )}
           {t("Take Photo")}
         </Button>
-        <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => uploadRef.current?.click()}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          onClick={() => uploadRef.current?.click()}
+        >
           <Upload className="h-4 w-4 mr-1" /> {t("Upload")}
         </Button>
         {value && (
@@ -99,7 +155,11 @@ export function GodownPhotoInput({ value, onChange, label = "Godown Photo (optio
         )}
         {previewUrl && (
           <a href={previewUrl} target="_blank" rel="noreferrer" className="ml-auto">
-            <img src={previewUrl} alt={t("Preview")} className="h-16 w-16 rounded object-cover border" />
+            <img
+              src={previewUrl}
+              alt={t("Preview")}
+              className="h-16 w-16 rounded object-cover border"
+            />
           </a>
         )}
       </div>

@@ -658,7 +658,9 @@ function BatchDetail() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Gross")}</span>
-                    <span className="font-mono tabular-nums">{qtl(tonToQtl(i.gross_weight_qtl))}</span>
+                    <span className="font-mono tabular-nums">
+                      {qtl(tonToQtl(i.gross_weight_qtl))}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">{t("Net")}</span>

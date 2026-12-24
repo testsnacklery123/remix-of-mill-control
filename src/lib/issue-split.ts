@@ -14,7 +14,10 @@ export function splitIssue<T extends IssueSource>(
   quantity: number,
 ): { shares: IssueShare<T>[]; left: number } {
   let left = Math.max(0, Number(quantity) || 0);
-  const places = plan.map((place) => ({ id: String(place.id), room: Math.max(0, Number(place.qtyQtl) || 0) }));
+  const places = plan.map((place) => ({
+    id: String(place.id),
+    room: Math.max(0, Number(place.qtyQtl) || 0),
+  }));
   const shares: IssueShare<T>[] = [];
   let index = 0;
   for (const issued of sources) {
@@ -39,7 +42,10 @@ export function splitIssue<T extends IssueSource>(
 export type IssuedGroup = {
   variety?: unknown;
   process?: unknown;
-  items?: ReadonlyArray<{ batch_id?: unknown; paddy_batches?: { id?: unknown; variety?: unknown } | null }> | null;
+  items?: ReadonlyArray<{
+    batch_id?: unknown;
+    paddy_batches?: { id?: unknown; variety?: unknown } | null;
+  }> | null;
 };
 export type IssuedLot = { variety: unknown; process: unknown; batchId: string | null };
 
@@ -53,7 +59,11 @@ export function issueIncomingLots(group: IssuedGroup | null | undefined): Issued
   for (const item of group.items ?? []) {
     const id = String(item?.batch_id || item?.paddy_batches?.id || "");
     if (!id || lots.has(id)) continue;
-    lots.set(id, { variety: item?.paddy_batches?.variety || group.variety, process: group.process, batchId: id });
+    lots.set(id, {
+      variety: item?.paddy_batches?.variety || group.variety,
+      process: group.process,
+      batchId: id,
+    });
   }
   if (lots.size > 0) return Array.from(lots.values());
   return [{ variety: group.variety, process: group.process, batchId: null }];

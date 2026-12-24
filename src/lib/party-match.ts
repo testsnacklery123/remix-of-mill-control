@@ -66,7 +66,12 @@ export function truckOwnerUpdates(
 // (for example saved a moment ago, before the party list refreshed).
 export async function insertOrReuseParty(
   db: any,
-  payload: { name: string; party_category: string; phone?: string | null; truck_number?: string | null },
+  payload: {
+    name: string;
+    party_category: string;
+    phone?: string | null;
+    truck_number?: string | null;
+  },
 ): Promise<any> {
   const { data, error } = await db.from("parties").insert(payload).select("*").single();
   if (!error && data) return data;

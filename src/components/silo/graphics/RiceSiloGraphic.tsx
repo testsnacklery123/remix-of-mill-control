@@ -8,7 +8,14 @@ export function RiceSiloGraphic({ id, fill, className }: Omit<GraphicProps, "typ
       type="rice"
       fill={fill}
       className={className}
-      options={{ spout: true, vents: true, ladder: true, accessDoor: true, gauge: true, stencil: "RICE" }}
+      options={{
+        spout: true,
+        vents: true,
+        ladder: true,
+        accessDoor: true,
+        gauge: true,
+        stencil: "RICE",
+      }}
     />
   );
 }

@@ -81,7 +81,10 @@ async function withHistory(queryClient: QueryClient, lots: MovingLot[]): Promise
       const id = lot.batchId ? String(lot.batchId) : "";
       if (UUID.test(id)) {
         try {
-          const stages = await queryClient.fetchQuery({ ...batchHistoryQuery(id), staleTime: 5000 });
+          const stages = await queryClient.fetchQuery({
+            ...batchHistoryQuery(id),
+            staleTime: 5000,
+          });
           done = doneSequence(stages as Parameters<typeof doneSequence>[0]);
         } catch {
           done = null;
@@ -107,7 +110,9 @@ async function inspect(queryClient: QueryClient, check: MovementCheck): Promise<
   const found: Found[] = [];
   for (const destination of check.destinations) {
     const inside = await withHistory(queryClient, destination.inside);
-    const arriving = destination.incoming ? await withHistory(queryClient, destination.incoming) : incoming;
+    const arriving = destination.incoming
+      ? await withHistory(queryClient, destination.incoming)
+      : incoming;
     const kinds = findMismatches(inside, arriving, rules);
     if (kinds.length > 0)
       found.push({
@@ -124,7 +129,9 @@ async function inspect(queryClient: QueryClient, check: MovementCheck): Promise<
 
 function wireLots(lots: GrainLot[]) {
   return lots.map((lot) => ({
-    variety: String(lot.variety ?? "").trim().slice(0, 80),
+    variety: String(lot.variety ?? "")
+      .trim()
+      .slice(0, 80),
     process: (processLabel(lot.process) === "—" ? "" : processLabel(lot.process)).slice(0, 80),
     done: lot.done,
   }));
@@ -194,7 +201,10 @@ export function useMismatchGuard() {
         </AlertDialogHeader>
         <div className="grid gap-3 text-sm">
           {(ask?.found ?? []).map((item) => (
-            <div key={`${item.id}-${item.name}`} className="rounded-md border border-warning bg-warning/15 p-3">
+            <div
+              key={`${item.id}-${item.name}`}
+              className="rounded-md border border-warning bg-warning/15 p-3"
+            >
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-semibold">{item.name}</span>
                 {item.kinds.map((kind) => (
@@ -203,13 +213,17 @@ export function useMismatchGuard() {
                   </Badge>
                 ))}
               </div>
-              <div className="mt-2 text-xs font-semibold text-muted-foreground">{t("Already inside")}</div>
+              <div className="mt-2 text-xs font-semibold text-muted-foreground">
+                {t("Already inside")}
+              </div>
               <ul className="grid gap-0.5">
                 {describeLots(item.inside).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
-              <div className="mt-2 text-xs font-semibold text-muted-foreground">{t("Coming in")}</div>
+              <div className="mt-2 text-xs font-semibold text-muted-foreground">
+                {t("Coming in")}
+              </div>
               <ul className="grid gap-0.5">
                 {describeLots(item.incoming).map((line) => (
                   <li key={line}>{line}</li>

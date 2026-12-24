@@ -5,7 +5,14 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { inr } from "@/lib/format";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
 import { TableSortHeader } from "@/components/table-sort-header";
@@ -21,12 +28,15 @@ function Page() {
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data } = useQuery({ queryKey: ["suppliers"], queryFn: async () => (await supabase.from("suppliers").select("*").order("name")).data ?? [] });
+  const { data } = useQuery({
+    queryKey: ["suppliers"],
+    queryFn: async () => (await supabase.from("suppliers").select("*").order("name")).data ?? [],
+  });
 
   // Filter by search
   const filteredData = filterBySearch(data ?? [], {
     query: search,
-    fields: ["name", "phone", "gstin"]
+    fields: ["name", "phone", "gstin"],
   });
 
   // Sort the data
@@ -106,12 +116,20 @@ function Page() {
             {(pageItems ?? []).map((s: any) => (
               <TableRow key={s.id}>
                 <TableCell className="font-medium">{s.name}</TableCell>
-                <TableCell>{s.phone||"—"}</TableCell>
-                <TableCell>{s.gstin||"—"}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums font-semibold">{inr(s.outstanding)}</TableCell>
+                <TableCell>{s.phone || "—"}</TableCell>
+                <TableCell>{s.gstin || "—"}</TableCell>
+                <TableCell className="text-right font-mono tabular-nums font-semibold">
+                  {inr(s.outstanding)}
+                </TableCell>
               </TableRow>
             ))}
-            {(!pageItems || pageItems.length === 0) && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-8">{t("No suppliers found.")}</TableCell></TableRow>}
+            {(!pageItems || pageItems.length === 0) && (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                  {t("No suppliers found.")}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
         {totalPages > 1 && (

@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtDateTime, formatDurationHHMMSS, ton, sentenceCaseProcess } from "@/lib/format";
-import { STEP_EQUIPMENT, doneRuns, minutesText, planText, processPlan, routeReview, stepTimeText } from "@/lib/processes";
+import {
+  STEP_EQUIPMENT,
+  doneRuns,
+  minutesText,
+  planText,
+  processPlan,
+  routeReview,
+  stepTimeText,
+} from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 
 type HistoryRun = {
@@ -126,7 +134,9 @@ export function BatchHistory({
     queryKey: ["batch-history", batchId],
     enabled: Boolean(batchId),
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("batch_history", { p_batch_id: batchId as string });
+      const { data, error } = await supabase.rpc("batch_history", {
+        p_batch_id: batchId as string,
+      });
       if (error) throw error;
       return (Array.isArray(data) ? data : []) as unknown as HistoryStage[];
     },
@@ -147,7 +157,9 @@ export function BatchHistory({
 
   const shown = stages.filter((stage) => includeCurrent || stage.depth > 0);
   const totalSeconds =
-    Number(totals?.dry_seconds || 0) + Number(totals?.boil_seconds || 0) + Number(totals?.steam_seconds || 0);
+    Number(totals?.dry_seconds || 0) +
+    Number(totals?.boil_seconds || 0) +
+    Number(totals?.steam_seconds || 0);
   // Planned versus done, only for a process the mill gave a planned route.
   const plan = processPlan(stages.find((stage) => stage.process)?.process);
   const route = plan.route;
@@ -161,8 +173,8 @@ export function BatchHistory({
       </div>
       {showTotals && totals && totalSeconds > 0 && (
         <div className="mt-1">
-          <span className="text-muted-foreground">Process done so far:</span>{" "}
-          Dry {formatDurationHHMMSS(Number(totals.dry_seconds || 0))} • Boil{" "}
+          <span className="text-muted-foreground">Process done so far:</span> Dry{" "}
+          {formatDurationHHMMSS(Number(totals.dry_seconds || 0))} • Boil{" "}
           {formatDurationHHMMSS(Number(totals.boil_seconds || 0))} • Steam{" "}
           {formatDurationHHMMSS(Number(totals.steam_seconds || 0))}
         </div>
@@ -170,8 +182,7 @@ export function BatchHistory({
       {route.length > 0 && (
         <div className="mt-1">
           <div>
-            <span className="text-muted-foreground">Planned route:</span>{" "}
-            {planText(plan)}
+            <span className="text-muted-foreground">Planned route:</span> {planText(plan)}
             {plan.firstDryOptional && route[0] !== "dry" && (
               <span className="text-muted-foreground"> · a drying first is optional</span>
             )}
@@ -184,8 +195,12 @@ export function BatchHistory({
                   <span key={index}>
                     {index > 0 ? " → " : ""}
                     {STEP_EQUIPMENT[item.step]}
-                    {item.firstDry && <span className="text-muted-foreground"> (optional first drying)</span>}
-                    {item.extra && <span className="font-semibold text-amber-700"> (not in plan)</span>}
+                    {item.firstDry && (
+                      <span className="text-muted-foreground"> (optional first drying)</span>
+                    )}
+                    {item.extra && (
+                      <span className="font-semibold text-amber-700"> (not in plan)</span>
+                    )}
                     {item.offTime && item.planned && (
                       <span className="font-semibold text-amber-700">
                         {" "}
@@ -220,13 +235,20 @@ export function BatchHistory({
                 </div>
               ))}
               {(stage.adjustments ?? []).length > 0 && (
-                <div className="mt-1 border-t border-slate-200 pt-1" data-testid="history-adjustments">
+                <div
+                  className="mt-1 border-t border-slate-200 pt-1"
+                  data-testid="history-adjustments"
+                >
                   {(stage.adjustments ?? []).map((item) => (
                     <div key={item.id}>
-                      <span className="font-medium">{item.direction === "add" ? "Addition" : "Deduction"}:</span>{" "}
+                      <span className="font-medium">
+                        {item.direction === "add" ? "Addition" : "Deduction"}:
+                      </span>{" "}
                       {item.direction === "add" ? "+" : "−"}
                       {ton(item.quantity)} · {item.reason}
-                      {item.source || item.destination ? ` · ${item.source ?? "—"} → ${item.destination ?? "—"}` : ""}
+                      {item.source || item.destination
+                        ? ` · ${item.source ?? "—"} → ${item.destination ?? "—"}`
+                        : ""}
                     </div>
                   ))}
                 </div>
@@ -235,7 +257,9 @@ export function BatchHistory({
                 <div className="mt-1 border-t border-slate-200 pt-1">
                   {stage.analyses.map((record) => (
                     <div key={record.id}>
-                      <span className="font-medium">{analysisStageLabel(record.stage, stage.kind, stage.label)}:</span>{" "}
+                      <span className="font-medium">
+                        {analysisStageLabel(record.stage, stage.kind, stage.label)}:
+                      </span>{" "}
                       Broken {record.broken ?? "—"}% · Rice {record.rice ?? "—"}% · Discolour{" "}
                       {record.discolour_grain ?? "—"}% · Moisture {record.moisture ?? "—"}%
                     </div>

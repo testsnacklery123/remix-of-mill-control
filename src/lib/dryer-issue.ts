@@ -20,7 +20,9 @@ export function dryerSourceAllocations(
   const rows: DryerSourceAllocation[] = [];
   entries.forEach((entry: any) => {
     if (remaining <= 0.0001) return;
-    const take = Number(Math.min(remaining, Number(entry.remainingQty ?? entry.quantity ?? 0)).toFixed(3));
+    const take = Number(
+      Math.min(remaining, Number(entry.remainingQty ?? entry.quantity ?? 0)).toFixed(3),
+    );
     if (take <= 0) return;
     const sourceType = entry.sourceType || "paddy_batch";
     rows.push({

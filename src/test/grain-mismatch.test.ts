@@ -12,7 +12,11 @@ import {
   type GrainLot,
 } from "@/lib/grain-mismatch";
 
-const run = (step: string, seconds: number, at: string) => ({ process_done: step, seconds, started_at: at });
+const run = (step: string, seconds: number, at: string) => ({
+  process_done: step,
+  seconds,
+  started_at: at,
+});
 const dried: GrainLot["done"] = [{ step: "dry", seconds: 3600 }];
 const driedCookedDried: GrainLot["done"] = [
   { step: "dry", seconds: 3600 },
@@ -23,9 +27,21 @@ const driedCookedDried: GrainLot["done"] = [
 describe("process done wording", () => {
   it("lists the steps in the order they happened, with their time", () => {
     const stages = [
-      { depth: 0, started_at: "2026-01-03T00:00:00Z", runs: [run("dry", 3600, "2026-01-03T00:00:00Z")] },
-      { depth: 1, started_at: "2026-01-02T00:00:00Z", runs: [run("steam", 7200, "2026-01-02T00:00:00Z")] },
-      { depth: 2, started_at: "2026-01-01T00:00:00Z", runs: [run("dry", 3600, "2026-01-01T00:00:00Z")] },
+      {
+        depth: 0,
+        started_at: "2026-01-03T00:00:00Z",
+        runs: [run("dry", 3600, "2026-01-03T00:00:00Z")],
+      },
+      {
+        depth: 1,
+        started_at: "2026-01-02T00:00:00Z",
+        runs: [run("steam", 7200, "2026-01-02T00:00:00Z")],
+      },
+      {
+        depth: 2,
+        started_at: "2026-01-01T00:00:00Z",
+        runs: [run("dry", 3600, "2026-01-01T00:00:00Z")],
+      },
     ];
     expect(doneText(doneSequence(stages))).toBe("Dried (1h) → Cooked (2h) → Dried (1h)");
   });
@@ -50,7 +66,9 @@ describe("process done wording", () => {
 
 describe("findMismatches", () => {
   it("finds nothing when the container is empty", () => {
-    expect(findMismatches([], [{ variety: "BPT 5204", process: "steam rice", done: [] }])).toEqual([]);
+    expect(findMismatches([], [{ variety: "BPT 5204", process: "steam rice", done: [] }])).toEqual(
+      [],
+    );
   });
   it("finds nothing when variety, process and process done all match", () => {
     expect(
@@ -96,7 +114,9 @@ describe("findMismatches", () => {
 
 describe("mismatchAlertBody", () => {
   const inside: GrainLot[] = [{ variety: "BPT 5204", process: "steam rice", done: dried }];
-  const incoming: GrainLot[] = [{ variety: "Sona Masoori", process: "steam rice", done: driedCookedDried }];
+  const incoming: GrainLot[] = [
+    { variety: "Sona Masoori", process: "steam rice", done: driedCookedDried },
+  ];
   const all = { variety: true, process: true, process_done: true };
 
   it("sends only the kinds that are switched on", () => {
@@ -160,8 +180,12 @@ describe("time spent on a step", () => {
     { step: "boil", seconds: boil * 60 },
     { step: "dry", seconds: dry2 * 60 },
   ];
-  const incoming: GrainLot[] = [{ variety: "BPT 5204", process: "boiled rice", done: steps(45, 60, 30) }];
-  const inside: GrainLot[] = [{ variety: "BPT 5204", process: "boiled rice", done: steps(60, 90, 70) }];
+  const incoming: GrainLot[] = [
+    { variety: "BPT 5204", process: "boiled rice", done: steps(45, 60, 30) },
+  ];
+  const inside: GrainLot[] = [
+    { variety: "BPT 5204", process: "boiled rice", done: steps(60, 90, 70) },
+  ];
   const rules = (dry: boolean, boil: boolean, minutes: number) => ({
     ...NO_TIME_RULES,
     dry: { on: dry, minutes },
@@ -190,7 +214,9 @@ describe("time spent on a step", () => {
   });
   it("reads the rules from the mill's settings, off and 15 minutes when nothing is saved", () => {
     expect(timeRulesFromSettings(null)).toEqual(NO_TIME_RULES);
-    expect(timeRulesFromSettings({ time_check_boil: true, time_tolerance_boil_min: 25 }).boil).toEqual({
+    expect(
+      timeRulesFromSettings({ time_check_boil: true, time_tolerance_boil_min: 25 }).boil,
+    ).toEqual({
       on: true,
       minutes: 25,
     });
@@ -207,25 +233,42 @@ describe("a first drying done by only one batch", () => {
 
   it("warns while the first drying matters, which is how the mill starts", () => {
     expect(timeRulesFromSettings(null).firstDryMatters).toBe(true);
-    expect(findMismatches(lot("steam", "dry", "boil"), lot("dry", "steam", "dry", "boil"))).toEqual(["process_done"]);
+    expect(findMismatches(lot("steam", "dry", "boil"), lot("dry", "steam", "dry", "boil"))).toEqual(
+      ["process_done"],
+    );
   });
   it("stays quiet once the mill switches it off", () => {
     expect(timeRulesFromSettings({ first_dry_matters: false }).firstDryMatters).toBe(false);
-    expect(findMismatches(lot("steam", "dry", "boil"), lot("dry", "steam", "dry", "boil"), off)).toEqual([]);
-    expect(findMismatches(lot("dry", "steam", "dry", "boil"), lot("steam", "dry", "boil"), off)).toEqual([]);
+    expect(
+      findMismatches(lot("steam", "dry", "boil"), lot("dry", "steam", "dry", "boil"), off),
+    ).toEqual([]);
+    expect(
+      findMismatches(lot("dry", "steam", "dry", "boil"), lot("steam", "dry", "boil"), off),
+    ).toEqual([]);
   });
   it("still warns about a different step after the start", () => {
-    expect(findMismatches(lot("steam", "boil"), lot("dry", "steam", "dry"), off)).toEqual(["process_done"]);
+    expect(findMismatches(lot("steam", "boil"), lot("dry", "steam", "dry"), off)).toEqual([
+      "process_done",
+    ]);
   });
   it("still warns when fresh grain meets dried grain", () => {
     expect(findMismatches(lot(), lot("dry"), off)).toEqual(["process_done"]);
   });
   it("still compares the time of the steps that remain", () => {
     const inside: GrainLot[] = [{ done: [{ step: "boil", seconds: 90 * 60 }] }];
-    const incoming: GrainLot[] = [{ done: [{ step: "dry", seconds: 3600 }, { step: "boil", seconds: 60 * 60 }] }];
+    const incoming: GrainLot[] = [
+      {
+        done: [
+          { step: "dry", seconds: 3600 },
+          { step: "boil", seconds: 60 * 60 },
+        ],
+      },
+    ];
     const timed = { ...off, boil: { on: true, minutes: 15 } };
     expect(findMismatches(inside, incoming, off)).toEqual([]);
     expect(findMismatches(inside, incoming, timed)).toEqual(["process_done"]);
-    expect(timeGapNotes(inside, incoming, timed)).toEqual(["Boiling time differs by 30m (15m allowed)"]);
+    expect(timeGapNotes(inside, incoming, timed)).toEqual([
+      "Boiling time differs by 30m (15m allowed)",
+    ]);
   });
 });

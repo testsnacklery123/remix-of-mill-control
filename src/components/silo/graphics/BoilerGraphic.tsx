@@ -31,7 +31,15 @@ export function BoilerGraphic({ id, fill, className }: Omit<GraphicProps, "type"
       <ellipse cx="58" cy="188" rx="46" ry="8" fill={`url(#${id}-floor)`} />
 
       {/* chimney */}
-      <rect x="72" y="10" width="11" height="26" fill={`url(#${id}-metal)`} stroke="var(--metal-edge)" strokeWidth="1" />
+      <rect
+        x="72"
+        y="10"
+        width="11"
+        height="26"
+        fill={`url(#${id}-metal)`}
+        stroke="var(--metal-edge)"
+        strokeWidth="1"
+      />
       <rect x="69" y="7" width="17" height="5" rx="1.5" fill="var(--metal-dark)" />
       <g stroke="var(--metal-mid)" strokeWidth="2" fill="none" opacity="0.4" strokeLinecap="round">
         <path d="M77 4 c-4 -3 4 -5 0 -8" />
@@ -39,21 +47,63 @@ export function BoilerGraphic({ id, fill, className }: Omit<GraphicProps, "type"
 
       {/* pressure gauge */}
       <rect x="38" y="20" width="4" height="13" fill="var(--metal-mid)" />
-      <circle cx="40" cy="15" r="8" fill="var(--metal-highlight)" stroke="var(--metal-edge)" strokeWidth="1.5" />
-      <line x1="40" y1="15" x2="45" y2="11" stroke="var(--grain-hot)" strokeWidth="1.6" strokeLinecap="round" />
+      <circle
+        cx="40"
+        cy="15"
+        r="8"
+        fill="var(--metal-highlight)"
+        stroke="var(--metal-edge)"
+        strokeWidth="1.5"
+      />
+      <line
+        x1="40"
+        y1="15"
+        x2="45"
+        y2="11"
+        stroke="var(--grain-hot)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
       <circle cx="40" cy="15" r="1.4" fill="var(--metal-edge)" />
 
       {/* firebox */}
-      <rect x="26" y="148" width="64" height="34" rx="3" fill="var(--metal-dark)" stroke="var(--metal-edge)" strokeWidth="1.5" />
-      <rect x="40" y="156" width="36" height="20" rx="3" fill="oklch(0.2 0.02 40)" stroke="var(--metal-edge)" strokeWidth="1" />
+      <rect
+        x="26"
+        y="148"
+        width="64"
+        height="34"
+        rx="3"
+        fill="var(--metal-dark)"
+        stroke="var(--metal-edge)"
+        strokeWidth="1.5"
+      />
+      <rect
+        x="40"
+        y="156"
+        width="36"
+        height="20"
+        rx="3"
+        fill="oklch(0.2 0.02 40)"
+        stroke="var(--metal-edge)"
+        strokeWidth="1"
+      />
       <g>
-        <path d="M46 176 q-2 -9 4 -14 q1 6 5 7 q-1 -7 5 -11 q0 8 5 10 q3 3 5 8 Z" fill="var(--grain-hot)" />
+        <path
+          d="M46 176 q-2 -9 4 -14 q1 6 5 7 q-1 -7 5 -11 q0 8 5 10 q3 3 5 8 Z"
+          fill="var(--grain-hot)"
+        />
         <path d="M51 176 q0 -5 4 -8 q1 4 4 5 q1 -3 4 -5 q1 4 2 8 Z" fill="var(--grain-hot-light)" />
       </g>
       <rect x="22" y="181" width="72" height="5" rx="1.5" fill="var(--metal-edge)" />
 
       {/* feed pipe */}
-      <path d="M4 112 h18" stroke="var(--metal-mid)" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path
+        d="M4 112 h18"
+        stroke="var(--metal-mid)"
+        strokeWidth="6"
+        fill="none"
+        strokeLinecap="round"
+      />
       <circle cx="12" cy="112" r="5" fill="none" stroke="var(--metal-light)" strokeWidth="2" />
       <line x1="12" y1="104" x2="12" y2="120" stroke="var(--metal-light)" strokeWidth="1.6" />
 
@@ -61,13 +111,25 @@ export function BoilerGraphic({ id, fill, className }: Omit<GraphicProps, "type"
       <path d={TANK} fill={`url(#${id}-metal)`} stroke="var(--metal-edge)" strokeWidth="1.5" />
       <g clipPath={`url(#${id}-bclip)`}>
         <rect x="20" y={level} width="78" height={bottom - level + 6} fill={`url(#${id}-grain)`} />
-        <rect x="20" y={level} width="78" height={bottom - level + 6} fill="var(--cool-accent)" opacity="0.38" />
+        <rect
+          x="20"
+          y={level}
+          width="78"
+          height={bottom - level + 6}
+          fill="var(--cool-accent)"
+          opacity="0.38"
+        />
         <ellipse cx="58" cy={level} rx="36" ry="4" fill="var(--metal-highlight)" opacity="0.35" />
         <rect x="20" y={level} width="14" height={bottom - level + 6} fill="oklch(0 0 0 / 0.2)" />
         <rect x="82" y={level} width="16" height={bottom - level + 6} fill="oklch(0 0 0 / 0.28)" />
         <g fill="none" stroke="var(--metal-highlight)" strokeWidth="1" opacity="0.6">
           {Array.from({ length: 8 }).map((_, i) => (
-            <circle key={i} cx={30 + i * 8} cy={level + 10 + (i % 4) * 11} r={1.4 + (i % 3) * 0.8} />
+            <circle
+              key={i}
+              cx={30 + i * 8}
+              cy={level + 10 + (i % 4) * 11}
+              r={1.4 + (i % 3) * 0.8}
+            />
           ))}
         </g>
         <rect x="27" y="30" width="6" height="120" fill="var(--metal-highlight)" opacity="0.2" />
@@ -89,9 +151,31 @@ export function BoilerGraphic({ id, fill, className }: Omit<GraphicProps, "type"
       </g>
 
       {/* water sight glass */}
-      <path d="M94 62 h10 M94 128 h10" stroke="var(--metal-mid)" strokeWidth="4" strokeLinecap="round" />
-      <rect x="101" y={glassTop} width="6" height={glassBottom - glassTop} rx="3" fill="var(--metal-highlight)" opacity="0.5" stroke="var(--metal-edge)" strokeWidth="1" />
-      <rect x="102" y={glassLevel} width="4" height={glassBottom - glassLevel} rx="2" fill="var(--cool-accent)" />
+      <path
+        d="M94 62 h10 M94 128 h10"
+        stroke="var(--metal-mid)"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <rect
+        x="101"
+        y={glassTop}
+        width="6"
+        height={glassBottom - glassTop}
+        rx="3"
+        fill="var(--metal-highlight)"
+        opacity="0.5"
+        stroke="var(--metal-edge)"
+        strokeWidth="1"
+      />
+      <rect
+        x="102"
+        y={glassLevel}
+        width="4"
+        height={glassBottom - glassLevel}
+        rx="2"
+        fill="var(--cool-accent)"
+      />
     </svg>
   );
 }

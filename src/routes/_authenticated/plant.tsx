@@ -11,11 +11,26 @@ import { useEffect, useMemo, useState, useLayoutEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { BatchHistory } from "@/components/batch-history";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +54,11 @@ import { UnloadSiloAnalysisDialog } from "@/components/unload-silo-analysis-dial
 import { CookerWorkflow } from "@/components/cooker-workflow";
 import { IssueToDryerPanel } from "@/components/issue-to-dryer-panel";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
-import { useGodownArrivals, type GodownArrivalEntry, type GodownPlanRow } from "@/components/godown-arrival";
+import {
+  useGodownArrivals,
+  type GodownArrivalEntry,
+  type GodownPlanRow,
+} from "@/components/godown-arrival";
 import { isGodown } from "@/lib/godown-arrivals";
 import {
   getDryerActivityDisplayStatus,
@@ -171,7 +190,9 @@ function getCurrentDryerBatchRuntimeSeconds(runs: any[], batchId: string | null,
 // Dry cycle labels are based on actual issue-to-dryer batches for the same source paddy batch.
 // Prefer the dryer batch group key first, then fallback to the production issue id.
 function getDryingEventSourceId(event: any) {
-  return String(event?.issued_group_key ?? event?.paddy_issued_for_production_id ?? event?.id ?? "");
+  return String(
+    event?.issued_group_key ?? event?.paddy_issued_for_production_id ?? event?.id ?? "",
+  );
 }
 
 function getDryCycleLabel(event: any, allEvents: any[]) {
@@ -193,7 +214,7 @@ function formatSeconds(totalSeconds: number | null | undefined): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
-  
+
   if (hours > 0) return `${hours}h ${minutes}m ${secs}s`;
   if (minutes > 0) return `${minutes}m ${secs}s`;
   return `${secs}s`;
@@ -222,7 +243,9 @@ function PlantPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("paddy_issued_for_production")
-        .select("*, paddy_batches(id, batch_number, owner_name, owner_type, variety, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(paddy_used_qtl, created_at, paddy_silo_id)")
+        .select(
+          "*, paddy_batches(id, batch_number, owner_name, owner_type, variety, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(paddy_used_qtl, created_at, paddy_silo_id)",
+        )
         .not("issue_name", "ilike", "MILL BATCH %")
         .order("issued_at", { ascending: false });
       return data ?? [];
@@ -231,7 +254,16 @@ function PlantPage() {
 
   const { data: storagePaddySilos = [] } = useQuery({
     queryKey: ["storage-paddy-silos"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, type, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_started_by, loading_completed_by, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at").in("type", ["paddy_silo", "mill_paddy_silo"]).order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, type, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_started_by, loading_completed_by, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at",
+          )
+          .in("type", ["paddy_silo", "mill_paddy_silo"])
+          .order("name")
+      ).data ?? [],
   });
 
   const paddySilos = storagePaddySilos;
@@ -291,17 +323,19 @@ function PlantPage() {
   // Issue to Dryer Analysis Dialog state - for Active Batches section
   const [issueAnalysisModalOpen, setIssueAnalysisModalOpen] = useState(false);
   const [selectedBatchForAnalysis, setSelectedBatchForAnalysis] = useState<any>(null);
-  
+
   // Dry Analysis Dialog state - for Dry tab only
   const [dryAnalysisModalOpen, setDryAnalysisModalOpen] = useState(false);
-  const [selectedDriedPlantBatchForAnalysis, setSelectedDriedPlantBatchForAnalysis] = useState<any>(null);
+  const [selectedDriedPlantBatchForAnalysis, setSelectedDriedPlantBatchForAnalysis] =
+    useState<any>(null);
   const [selectedDryBatchInfo, setSelectedDryBatchInfo] = useState<any>(null);
   const [selectedDryerId, setSelectedDryerId] = useState<string | null>(null);
-  
+
   // Unload to Silo Analysis Dialog state - for Unload to Silo tab only
   const [unloadSiloAnalysisModalOpen, setUnloadSiloAnalysisModalOpen] = useState(false);
-  const [selectedUnloadSiloDriedBatchForAnalysis, setSelectedUnloadSiloDriedBatchForAnalysis] = useState<any>(null);
-  
+  const [selectedUnloadSiloDriedBatchForAnalysis, setSelectedUnloadSiloDriedBatchForAnalysis] =
+    useState<any>(null);
+
   const [analysisFormData, setAnalysisFormData] = useState({
     stage: "before" as AnalysisStage,
     broken: "",
@@ -330,14 +364,26 @@ function PlantPage() {
   const closeDryAnalysisDialog = () => {
     setDryAnalysisModalOpen(false);
     setSelectedDriedPlantBatchForAnalysis(null);
-    setDryAnalysisFormData({ stage: "before", broken: "", rice: "", discolour_grain: "", moisture: "" });
+    setDryAnalysisFormData({
+      stage: "before",
+      broken: "",
+      rice: "",
+      discolour_grain: "",
+      moisture: "",
+    });
     setDryAnalysisValidationError("");
   };
 
   const closeUnloadSiloAnalysisDialog = () => {
     setUnloadSiloAnalysisModalOpen(false);
     setSelectedUnloadSiloDriedBatchForAnalysis(null);
-    setUnloadSiloAnalysisFormData({ stage: "after", broken: "", rice: "", discolour_grain: "", moisture: "" });
+    setUnloadSiloAnalysisFormData({
+      stage: "after",
+      broken: "",
+      rice: "",
+      discolour_grain: "",
+      moisture: "",
+    });
     setUnloadSiloAnalysisValidationError("");
   };
 
@@ -370,29 +416,43 @@ function PlantPage() {
   };
 
   useEffect(() => {
-    console.log("Issue analysis modal state changed:", { open: issueAnalysisModalOpen, batch: selectedBatchForAnalysis });
+    console.log("Issue analysis modal state changed:", {
+      open: issueAnalysisModalOpen,
+      batch: selectedBatchForAnalysis,
+    });
   }, [issueAnalysisModalOpen, selectedBatchForAnalysis]);
-  const [savedAnalysisBySession, setSavedAnalysisBySession] = useState<Record<string, AnalysisRecord[]>>({});
-  const [savedAnalysisByDriedBatchId, setSavedAnalysisByDriedBatchId] = useState<Record<string, AnalysisRecord[]>>({});
-  const [savedAnalysisByPlantBatchId, setSavedAnalysisByPlantBatchId] = useState<Record<string, AnalysisRecord[]>>({});
+  const [savedAnalysisBySession, setSavedAnalysisBySession] = useState<
+    Record<string, AnalysisRecord[]>
+  >({});
+  const [savedAnalysisByDriedBatchId, setSavedAnalysisByDriedBatchId] = useState<
+    Record<string, AnalysisRecord[]>
+  >({});
+  const [savedAnalysisByPlantBatchId, setSavedAnalysisByPlantBatchId] = useState<
+    Record<string, AnalysisRecord[]>
+  >({});
 
   // Analysis values are independent measurements. No total-100 requirement applies.
   const getAnalysisValidationError = (): string => {
     const broken = analysisFormData.broken === "" ? null : Number(analysisFormData.broken);
     const rice = analysisFormData.rice === "" ? null : Number(analysisFormData.rice);
-    const discolourGrain = analysisFormData.discolour_grain === "" ? null : Number(analysisFormData.discolour_grain);
+    const discolourGrain =
+      analysisFormData.discolour_grain === "" ? null : Number(analysisFormData.discolour_grain);
     const moisture = analysisFormData.moisture === "" ? null : Number(analysisFormData.moisture);
 
-    const hasAnyValue = [broken, rice, discolourGrain, moisture].some((value) => value !== null && value !== undefined && !Number.isNaN(value));
+    const hasAnyValue = [broken, rice, discolourGrain, moisture].some(
+      (value) => value !== null && value !== undefined && !Number.isNaN(value),
+    );
 
     if (!hasAnyValue) {
       return "";
     }
 
-    if ((broken !== null && (broken < 0 || broken > 100)) ||
-        (rice !== null && (rice < 0 || rice > 100)) ||
-        (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
-        (moisture !== null && (moisture < 0 || moisture > 100))) {
+    if (
+      (broken !== null && (broken < 0 || broken > 100)) ||
+      (rice !== null && (rice < 0 || rice > 100)) ||
+      (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
+      (moisture !== null && (moisture < 0 || moisture > 100))
+    ) {
       return "All entered percentage values must be between 0 and 100%";
     }
 
@@ -402,19 +462,27 @@ function PlantPage() {
   const getDryAnalysisValidationError = (): string => {
     const broken = dryAnalysisFormData.broken === "" ? null : Number(dryAnalysisFormData.broken);
     const rice = dryAnalysisFormData.rice === "" ? null : Number(dryAnalysisFormData.rice);
-    const discolourGrain = dryAnalysisFormData.discolour_grain === "" ? null : Number(dryAnalysisFormData.discolour_grain);
-    const moisture = dryAnalysisFormData.moisture === "" ? null : Number(dryAnalysisFormData.moisture);
+    const discolourGrain =
+      dryAnalysisFormData.discolour_grain === ""
+        ? null
+        : Number(dryAnalysisFormData.discolour_grain);
+    const moisture =
+      dryAnalysisFormData.moisture === "" ? null : Number(dryAnalysisFormData.moisture);
 
-    const hasAnyValue = [broken, rice, discolourGrain, moisture].some((value) => value !== null && value !== undefined && !Number.isNaN(value));
+    const hasAnyValue = [broken, rice, discolourGrain, moisture].some(
+      (value) => value !== null && value !== undefined && !Number.isNaN(value),
+    );
 
     if (!hasAnyValue) {
       return "";
     }
 
-    if ((broken !== null && (broken < 0 || broken > 100)) ||
-        (rice !== null && (rice < 0 || rice > 100)) ||
-        (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
-        (moisture !== null && (moisture < 0 || moisture > 100))) {
+    if (
+      (broken !== null && (broken < 0 || broken > 100)) ||
+      (rice !== null && (rice < 0 || rice > 100)) ||
+      (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
+      (moisture !== null && (moisture < 0 || moisture > 100))
+    ) {
       return "All entered percentage values must be between 0 and 100%";
     }
 
@@ -464,12 +532,18 @@ function PlantPage() {
 
   const getAnalysisRecordsForDriedBatch = (driedBatchId?: string | null) => {
     if (!driedBatchId) return [];
-    return [...(savedAnalysisByDriedBatchId[driedBatchId] ?? [])].sort((a: any, b: any) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime());
+    return [...(savedAnalysisByDriedBatchId[driedBatchId] ?? [])].sort(
+      (a: any, b: any) =>
+        new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
+    );
   };
 
   const getAnalysisRecordsForPlantBatch = (plantBatchId?: string | null) => {
     if (!plantBatchId) return [];
-    return [...(savedAnalysisByPlantBatchId[plantBatchId] ?? [])].sort((a: any, b: any) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime());
+    return [...(savedAnalysisByPlantBatchId[plantBatchId] ?? [])].sort(
+      (a: any, b: any) =>
+        new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
+    );
   };
 
   const getAnalysisRecordsForDryingBatch = (
@@ -477,8 +551,8 @@ function PlantPage() {
     plantBatchId?: string | null,
   ) => {
     const records = [
-      ...(sessionId ? savedAnalysisBySession[sessionId] ?? [] : []),
-      ...(plantBatchId ? savedAnalysisByPlantBatchId[plantBatchId] ?? [] : []),
+      ...(sessionId ? (savedAnalysisBySession[sessionId] ?? []) : []),
+      ...(plantBatchId ? (savedAnalysisByPlantBatchId[plantBatchId] ?? []) : []),
     ];
     return Array.from(new Map(records.map((record) => [record.id, record])).values()).sort(
       (a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
@@ -491,7 +565,10 @@ function PlantPage() {
       return null;
     }
 
-    const totalQty = sourceDetails.reduce((sum, source) => sum + Number(source.sourceQuantity || 0), 0);
+    const totalQty = sourceDetails.reduce(
+      (sum, source) => sum + Number(source.sourceQuantity || 0),
+      0,
+    );
     if (totalQty === 0) return null;
 
     // Use analysisRecords already in sourceDetails
@@ -499,7 +576,9 @@ function PlantPage() {
       .filter((source) => source.analysisRecords && source.analysisRecords.length > 0)
       .map((source) => ({
         qty: source.sourceQuantity,
-        record: source.analysisRecords.find((r: any) => r.stage === "before") || source.analysisRecords[0],
+        record:
+          source.analysisRecords.find((r: any) => r.stage === "before") ||
+          source.analysisRecords[0],
       }))
       .filter((item) => item.record);
 
@@ -512,7 +591,9 @@ function PlantPage() {
     const combined: Record<string, number | null> = {};
 
     fields.forEach((field) => {
-      const hasAnyValue = beforeAnalysisList.some((item) => item.record[field] !== null && item.record[field] !== undefined);
+      const hasAnyValue = beforeAnalysisList.some(
+        (item) => item.record[field] !== null && item.record[field] !== undefined,
+      );
       if (!hasAnyValue) {
         combined[field] = null;
       } else {
@@ -526,7 +607,8 @@ function PlantPage() {
           }
         });
 
-        combined[field] = weightCount > 0 ? Math.round((weightedSum / weightCount) * 10) / 10 : null;
+        combined[field] =
+          weightCount > 0 ? Math.round((weightedSum / weightCount) * 10) / 10 : null;
       }
     });
 
@@ -541,20 +623,28 @@ function PlantPage() {
 
   const { data: paddyIntakes } = useQuery({
     queryKey: ["paddy-intakes-loaded-times"],
-    queryFn: async () => (await supabase
-      .from("paddy_intakes")
-      .select("id, paddy_silo_id, unload_completed_at, created_at")
-      .not("paddy_silo_id", "is", null)
-      .order("unload_completed_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("paddy_intakes")
+          .select("id, paddy_silo_id, unload_completed_at, created_at")
+          .not("paddy_silo_id", "is", null)
+          .order("unload_completed_at", { ascending: false })
+      ).data ?? [],
   });
 
   const { data: productionRuns = [] } = useQuery({
     queryKey: ["production-runs-for-dryer-fallback"],
-    queryFn: async () => (await supabase
-      .from("production_runs")
-      .select("id, paddy_silo_id, paddy_issued_for_production_id, paddy_issued_for_production!production_runs_paddy_issued_for_production_id_fkey(process, batch_id, paddy_batches(variety, batch_number))")
-      .not("paddy_silo_id", "is", null)
-      .order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("production_runs")
+          .select(
+            "id, paddy_silo_id, paddy_issued_for_production_id, paddy_issued_for_production!production_runs_paddy_issued_for_production_id_fkey(process, batch_id, paddy_batches(variety, batch_number))",
+          )
+          .not("paddy_silo_id", "is", null)
+          .order("created_at", { ascending: false })
+      ).data ?? [],
   });
 
   const paddySiloLoadedAtById = useMemo(() => {
@@ -575,23 +665,44 @@ function PlantPage() {
   // Dryers (storage_places.type = 'dryer')
   const { data: dryers } = useQuery({
     queryKey: ["storage-dryers"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, loading_started_by, loading_completed_by, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at, drying_session_id, dryer_operating_status").eq("type", "dryer").order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, quantity, capacity, activity_status, loading_started_at, loaded_at, loading_issue_id, loading_qty_qtl, loading_batti_id, loading_process, loading_variety, loading_started_by, loading_completed_by, drying_status, drying_qty, unloading_qty, drying_started_at, drying_completed_at, drying_session_id, dryer_operating_status",
+          )
+          .eq("type", "dryer")
+          .order("name")
+      ).data ?? [],
   });
 
   const { data: dryerRuns = [] } = useQuery({
     queryKey: ["dryer-runs"],
-    queryFn: async () => (await supabase.from("dryer_runs").select("id, dryer_id, plant_batch_id, started_at, ended_at, run_number, batch_number, dried_plant_batch_id, target_duration_seconds, actual_duration_seconds").order("started_at", { ascending: true })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("dryer_runs")
+          .select(
+            "id, dryer_id, plant_batch_id, started_at, ended_at, run_number, batch_number, dried_plant_batch_id, target_duration_seconds, actual_duration_seconds",
+          )
+          .order("started_at", { ascending: true })
+      ).data ?? [],
   });
 
   const { data: dryerProcessHistory = [] } = useQuery({
     queryKey: ["storage-process-history-plant-dryers"],
     queryFn: async () =>
-      (await supabase
-        .from("process_cycle_history")
-        .select("physical_place_id, cycle_number, process_type, process_name, started_at, ended_at, lineage_key")
-        .eq("process_type", "dryer")
-        .order("cycle_number", { ascending: true })
-        .order("started_at", { ascending: true })).data ?? [],
+      (
+        await supabase
+          .from("process_cycle_history")
+          .select(
+            "physical_place_id, cycle_number, process_type, process_name, started_at, ended_at, lineage_key",
+          )
+          .eq("process_type", "dryer")
+          .order("cycle_number", { ascending: true })
+          .order("started_at", { ascending: true })
+      ).data ?? [],
     refetchInterval: 3000,
   });
 
@@ -604,7 +715,8 @@ function PlantPage() {
       if (!dryerId || !row.started_at) return;
       const at = new Date(row.started_at).getTime();
       const current = latestLineageByDryer.get(dryerId);
-      if (!current || at >= current.at) latestLineageByDryer.set(dryerId, { key: String(row.lineage_key ?? ""), at });
+      if (!current || at >= current.at)
+        latestLineageByDryer.set(dryerId, { key: String(row.lineage_key ?? ""), at });
     });
     (dryerProcessHistory ?? []).forEach((row: any) => {
       const dryerId = String(row.physical_place_id ?? "");
@@ -624,7 +736,10 @@ function PlantPage() {
         dryerId,
         Array.from(groups.entries())
           .sort(([a], [b]) => Number(a.split(":")[0]) - Number(b.split(":")[0]))
-          .map(([key, seconds]) => `${key.split(":")[2]} ${key.split(":")[0]} — ${formatDurationHHMMSS(seconds)}`)
+          .map(
+            ([key, seconds]) =>
+              `${key.split(":")[2]} ${key.split(":")[0]} — ${formatDurationHHMMSS(seconds)}`,
+          )
           .join(" • "),
       ]),
     );
@@ -633,14 +748,26 @@ function PlantPage() {
   const { data: dryerHoldingEntries = [] } = useQuery({
     queryKey: ["dryer-holding-entries-start"],
     queryFn: async () =>
-      (await supabase.from("dryer_holding_entries").select("id, dryer_id, plant_batch_id, quantity, status, transferred_at")).data ?? [],
+      (
+        await supabase
+          .from("dryer_holding_entries")
+          .select("id, dryer_id, plant_batch_id, quantity, status, transferred_at")
+      ).data ?? [],
     // Holdings are created and completed on the Issue to Dryer screen, so keep this fresh for START DRYER.
     refetchInterval: 5000,
   });
 
   const { data: driedPlantBatches = [] } = useQuery({
     queryKey: ["dried-plant-batches"],
-    queryFn: async () => (await supabase.from("dried_plant_batches").select("id, dryer_id, dryer_run_id, batch_number, total_quantity, unloaded_quantity, remaining_quantity, process, variety, status, started_at, completed_at, transfer_pending_at").order("batch_number")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("dried_plant_batches")
+          .select(
+            "id, dryer_id, dryer_run_id, batch_number, total_quantity, unloaded_quantity, remaining_quantity, process, variety, status, started_at, completed_at, transfer_pending_at",
+          )
+          .order("batch_number")
+      ).data ?? [],
   });
 
   const driedBatchIdsForSummary = useMemo(
@@ -651,11 +778,15 @@ function PlantPage() {
     queryKey: ["batch-process-summary", driedBatchIdsForSummary],
     enabled: driedBatchIdsForSummary.length > 0,
     queryFn: async () =>
-      (await supabase.rpc("batch_process_summary", { p_batch_ids: driedBatchIdsForSummary })).data ?? [],
+      (await supabase.rpc("batch_process_summary", { p_batch_ids: driedBatchIdsForSummary }))
+        .data ?? [],
     refetchInterval: 15000,
   });
   const processSummaryByBatchId = useMemo(
-    () => new Map<string, any>((batchProcessSummary as any[]).map((row: any) => [String(row.batch_id), row])),
+    () =>
+      new Map<string, any>(
+        (batchProcessSummary as any[]).map((row: any) => [String(row.batch_id), row]),
+      ),
     [batchProcessSummary],
   );
   // "Dry 01:00:00 • Boil 00:40:00 • Steam 00:15:00" for everything the batch has been through so far.
@@ -671,22 +802,52 @@ function PlantPage() {
 
   const { data: driedBatchSources = [] } = useQuery({
     queryKey: ["dried-batch-sources"],
-    queryFn: async () => (await supabase.from("dried_plant_batch_sources").select("dried_plant_batch_id, plant_batch_id, source_quantity").not("dried_plant_batch_id", "is", null).order("dried_plant_batch_id")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("dried_plant_batch_sources")
+          .select("dried_plant_batch_id, plant_batch_id, source_quantity")
+          .not("dried_plant_batch_id", "is", null)
+          .order("dried_plant_batch_id")
+      ).data ?? [],
   });
 
   const { data: cookers } = useQuery({
     queryKey: ["storage-cookers"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty").eq("type", "cooker").order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty",
+          )
+          .eq("type", "cooker")
+          .order("name")
+      ).data ?? [],
   });
 
   const { data: dryingEvents } = useQuery({
     queryKey: ["drying-events"],
-    queryFn: async () => (await supabase.from("drying_events").select("*, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(batch_number, owner_name, owner_type, variety, paddy_intakes(lot_number)))").order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("drying_events")
+          .select(
+            "*, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(batch_number, owner_name, owner_type, variety, paddy_intakes(lot_number)))",
+          )
+          .order("created_at", { ascending: false })
+      ).data ?? [],
   });
 
   const { data: plantBatches = [] } = useQuery({
     queryKey: ["plant-batches"],
-    queryFn: async () => (await supabase.from("plant_batches").select("id, drying_session_id, plant_batch_number, process, variety, issued_quantity").order("plant_batch_number", { ascending: true })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("plant_batches")
+          .select("id, drying_session_id, plant_batch_number, process, variety, issued_quantity")
+          .order("plant_batch_number", { ascending: true })
+      ).data ?? [],
   });
 
   // Query for active unload batches with their destinations
@@ -695,7 +856,8 @@ function PlantPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("active_unload_batches")
-        .select(`
+        .select(
+          `
           id,
           dried_plant_batch_id,
           dryer_id,
@@ -709,7 +871,8 @@ function PlantPage() {
             quantity,
             lot_number
           )
-        `)
+        `,
+        )
         .eq("status", "transfer_pending")
         .order("created_at", { ascending: false });
       if (error) console.error("Error fetching active unload batches:", error);
@@ -723,7 +886,8 @@ function PlantPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("active_unload_batches")
-        .select(`
+        .select(
+          `
           id,
           dried_plant_batch_id,
           dryer_id,
@@ -738,7 +902,8 @@ function PlantPage() {
             quantity,
             lot_number
           )
-        `)
+        `,
+        )
         .eq("status", "completed")
         .order("completed_at", { ascending: false })
         .order("id", { ascending: false })
@@ -750,16 +915,34 @@ function PlantPage() {
 
   const { data: godowns } = useQuery({
     queryKey: ["storage-godowns"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty").in("type", ["godown", "godown_silos"]).order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty",
+          )
+          .in("type", ["godown", "godown_silos"])
+          .order("name")
+      ).data ?? [],
   });
 
   const plantBatchNumberBySessionId = useMemo(
-    () => new Map<string, number>((plantBatches as any[]).map((row: any) => [String(row.drying_session_id), Number(row.plant_batch_number)])),
+    () =>
+      new Map<string, number>(
+        (plantBatches as any[]).map((row: any) => [
+          String(row.drying_session_id),
+          Number(row.plant_batch_number),
+        ]),
+      ),
     [plantBatches],
   );
 
   const plantBatchIdBySessionId = useMemo(
-    () => new Map<string, string>((plantBatches as any[]).map((row: any) => [String(row.drying_session_id), String(row.id)])),
+    () =>
+      new Map<string, string>(
+        (plantBatches as any[]).map((row: any) => [String(row.drying_session_id), String(row.id)]),
+      ),
     [plantBatches],
   );
 
@@ -768,7 +951,10 @@ function PlantPage() {
     [plantBatches],
   );
 
-  const dryerById = useMemo(() => new Map((dryers ?? []).map((d: any) => [d.id, d.name])), [dryers]);
+  const dryerById = useMemo(
+    () => new Map((dryers ?? []).map((d: any) => [d.id, d.name])),
+    [dryers],
+  );
 
   const dryerRunQtyBySessionDryer = useMemo(() => {
     const totals = new Map<string, number>();
@@ -795,7 +981,8 @@ function PlantPage() {
       const plantBatch = plantBatchById.get(plantBatchId) as any;
       const sessionId = plantBatch?.drying_session_id ? String(plantBatch.drying_session_id) : "";
       const dryerId = run.dryer_id ? String(run.dryer_id) : "";
-      const quantity = sessionId && dryerId ? (dryerRunQtyBySessionDryer.get(`${sessionId}::${dryerId}`) ?? 0) : 0;
+      const quantity =
+        sessionId && dryerId ? (dryerRunQtyBySessionDryer.get(`${sessionId}::${dryerId}`) ?? 0) : 0;
       const entry = {
         ...run,
         dryerName: dryerById.get(dryerId) || "Dryer",
@@ -807,7 +994,13 @@ function PlantPage() {
 
       const existing = groups.get(plantBatchId) ?? [];
       existing.push(entry);
-      groups.set(plantBatchId, existing.sort((a: any, b: any) => new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime()));
+      groups.set(
+        plantBatchId,
+        existing.sort(
+          (a: any, b: any) =>
+            new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
+        ),
+      );
     });
 
     return groups;
@@ -847,7 +1040,9 @@ function PlantPage() {
     const sourceDetails = sources.map((source: any) => {
       const plantBatch = plantBatchById.get(String(source.plant_batch_id));
       const sessionId = plantBatch?.drying_session_id;
-      const sessionMetadata = sessionId ? resolveSessionProcessAndVariety(sessionId) : { process: null, variety: null };
+      const sessionMetadata = sessionId
+        ? resolveSessionProcessAndVariety(sessionId)
+        : { process: null, variety: null };
 
       return {
         plantBatchId: source.plant_batch_id,
@@ -861,19 +1056,32 @@ function PlantPage() {
 
     const dryerRunHistory = (dryerRuns ?? [])
       .filter((run: any) => String(run.dried_plant_batch_id ?? "") === String(driedBatchId))
-      .sort((a: any, b: any) => new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime())
+      .sort(
+        (a: any, b: any) =>
+          new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
+      )
       .map((run: any) => ({
         ...run,
-        durationSeconds: run.started_at && run.ended_at
-          ? Math.max(0, Math.floor((new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000))
-          : run.started_at
-            ? Math.max(0, Math.floor((Date.now() - new Date(run.started_at).getTime()) / 1000))
-            : 0,
+        durationSeconds:
+          run.started_at && run.ended_at
+            ? Math.max(
+                0,
+                Math.floor(
+                  (new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000,
+                ),
+              )
+            : run.started_at
+              ? Math.max(0, Math.floor((Date.now() - new Date(run.started_at).getTime()) / 1000))
+              : 0,
       }));
 
     // Collect unique processes and varieties
-    const uniqueProcesses = Array.from(new Set(sourceDetails.map((s: any) => s.process).filter(Boolean)));
-    const uniqueVarieties = Array.from(new Set(sourceDetails.map((s: any) => s.variety).filter(Boolean)));
+    const uniqueProcesses = Array.from(
+      new Set(sourceDetails.map((s: any) => s.process).filter(Boolean)),
+    );
+    const uniqueVarieties = Array.from(
+      new Set(sourceDetails.map((s: any) => s.variety).filter(Boolean)),
+    );
 
     // Calculate combined pre-drying analysis
     const combinedAnalysis = calculateCombinedAnalysis(sourceDetails);
@@ -896,20 +1104,23 @@ function PlantPage() {
   // 3. Has one or more completed runs, no active run → AFTER
   const resolveAnalysisStage = (driedPlantBatchId: string | null): AnalysisStage => {
     if (!driedPlantBatchId) return "before";
-    
+
     const batchRuns = (dryerRuns ?? [])
       .filter((run: any) => String(run.dried_plant_batch_id ?? "") === String(driedPlantBatchId))
-      .sort((a: any, b: any) => new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime());
-    
+      .sort(
+        (a: any, b: any) =>
+          new Date(a.started_at || 0).getTime() - new Date(b.started_at || 0).getTime(),
+      );
+
     if (batchRuns.length === 0) {
       return "before"; // No runs yet for this batch
     }
-    
+
     const activeRun = batchRuns.find((run: any) => !run.ended_at);
     if (activeRun) {
       return "during"; // Currently running
     }
-    
+
     // All runs are completed
     return "after";
   };
@@ -922,11 +1133,18 @@ function PlantPage() {
       (row: any) => String(row.drying_session_id ?? "").trim() === String(sessionId).trim(),
     );
     if (sessionPlantBatch?.process || sessionPlantBatch?.variety) {
-      return { process: sessionPlantBatch.process ?? null, variety: sessionPlantBatch.variety ?? null };
+      return {
+        process: sessionPlantBatch.process ?? null,
+        variety: sessionPlantBatch.variety ?? null,
+      };
     }
 
-    const sessionEvents = (dryingEvents ?? []).filter((event: any) => String(event?.drying_session_id ?? "").trim() === String(sessionId).trim());
-    const directIssue = sessionEvents.find((event: any) => event?.paddy_issued_for_production)?.paddy_issued_for_production;
+    const sessionEvents = (dryingEvents ?? []).filter(
+      (event: any) => String(event?.drying_session_id ?? "").trim() === String(sessionId).trim(),
+    );
+    const directIssue = sessionEvents.find(
+      (event: any) => event?.paddy_issued_for_production,
+    )?.paddy_issued_for_production;
     const directProcess = directIssue?.process ?? null;
     const directVariety = directIssue?.paddy_batches?.variety ?? null;
 
@@ -934,21 +1152,29 @@ function PlantPage() {
       return { process: directProcess, variety: directVariety };
     }
 
-    const relevantSiloIds = Array.from(new Set(sessionEvents.map((event: any) => String(event?.paddy_silo_id ?? "")).filter(Boolean)));
+    const relevantSiloIds = Array.from(
+      new Set(
+        sessionEvents.map((event: any) => String(event?.paddy_silo_id ?? "")).filter(Boolean),
+      ),
+    );
     if (relevantSiloIds.length === 0) {
       return { process: null, variety: null };
     }
 
-    const relatedIssueIds = Array.from(new Set(
-      (productionRuns ?? [])
-        .filter((run: any) => relevantSiloIds.includes(String(run?.paddy_silo_id ?? "")))
-        .map((run: any) => String(run?.paddy_issued_for_production_id ?? ""))
-        .filter(Boolean),
-    ));
+    const relatedIssueIds = Array.from(
+      new Set(
+        (productionRuns ?? [])
+          .filter((run: any) => relevantSiloIds.includes(String(run?.paddy_silo_id ?? "")))
+          .map((run: any) => String(run?.paddy_issued_for_production_id ?? ""))
+          .filter(Boolean),
+      ),
+    );
 
     const issueRecord =
       (issued ?? []).find((item: any) => relatedIssueIds.includes(String(item?.id ?? ""))) ??
-      (productionRuns ?? []).find((run: any) => relevantSiloIds.includes(String(run?.paddy_silo_id ?? "")))?.paddy_issued_for_production ??
+      (productionRuns ?? []).find((run: any) =>
+        relevantSiloIds.includes(String(run?.paddy_silo_id ?? "")),
+      )?.paddy_issued_for_production ??
       null;
 
     const process = issueRecord?.process ?? null;
@@ -960,7 +1186,10 @@ function PlantPage() {
   // that comes from the plant batch waiting in the dryer, afterwards from its drying batch.
   const withDryerBatchHistory = (dryer: any, entries: any[], driedBatchId: string | null) => {
     const holding = (dryerHoldingEntries as any[]).find(
-      (entry: any) => String(entry.dryer_id) === String(dryer.id) && entry.status === "open" && entry.plant_batch_id,
+      (entry: any) =>
+        String(entry.dryer_id) === String(dryer.id) &&
+        entry.status === "open" &&
+        entry.plant_batch_id,
     );
     const historyBatchId = driedBatchId ?? (holding ? String(holding.plant_batch_id) : null);
     if (!historyBatchId) return entries;
@@ -972,17 +1201,21 @@ function PlantPage() {
     }
     if (!holding) return entries;
     const plantBatch = plantBatchById.get(String(holding.plant_batch_id));
-    return [{
-      id: `${dryer.id}-holding-${holding.id}`,
-      quantity: Number(holding.quantity || 0),
-      variety: plantBatch?.variety || dryer.loading_variety || "—",
-      processStage: sentenceCaseProcess(normalizeProcess(plantBatch?.process || dryer.loading_process)) || "—",
-      sourceLabel: `Plant Batch ${plantBatch?.plant_batch_number ?? "—"}`,
-      lotNumber: "—",
-      loadedAt: holding.transferred_at ?? null,
-      historyBatchId,
-      historyIncludeCurrent: false,
-    }];
+    return [
+      {
+        id: `${dryer.id}-holding-${holding.id}`,
+        quantity: Number(holding.quantity || 0),
+        variety: plantBatch?.variety || dryer.loading_variety || "—",
+        processStage:
+          sentenceCaseProcess(normalizeProcess(plantBatch?.process || dryer.loading_process)) ||
+          "—",
+        sourceLabel: `Plant Batch ${plantBatch?.plant_batch_number ?? "—"}`,
+        lotNumber: "—",
+        loadedAt: holding.transferred_at ?? null,
+        historyBatchId,
+        historyIncludeCurrent: false,
+      },
+    ];
   };
 
   const getCurrentSessionEventsForDryer = (dryerId: string) => {
@@ -990,13 +1223,20 @@ function PlantPage() {
 
     const currentPlantBatchIds = new Set<string>();
     (dryerHoldingEntries as any[]).forEach((entry: any) => {
-      if (String(entry.dryer_id) === String(dryerId) && entry.status === "open" && entry.plant_batch_id) {
+      if (
+        String(entry.dryer_id) === String(dryerId) &&
+        entry.status === "open" &&
+        entry.plant_batch_id
+      ) {
         currentPlantBatchIds.add(String(entry.plant_batch_id));
       }
     });
     (driedPlantBatches as any[]).forEach((batch: any) => {
       if (String(batch.dryer_id) !== String(dryerId)) return;
-      const remaining = Number(batch.remaining_quantity ?? (Number(batch.total_quantity || 0) - Number(batch.unloaded_quantity || 0)));
+      const remaining = Number(
+        batch.remaining_quantity ??
+          Number(batch.total_quantity || 0) - Number(batch.unloaded_quantity || 0),
+      );
       if (remaining <= 0) return;
       (driedBatchSourcesByBatchId.get(String(batch.id)) ?? []).forEach((source: any) => {
         if (source.plant_batch_id) currentPlantBatchIds.add(String(source.plant_batch_id));
@@ -1006,15 +1246,21 @@ function PlantPage() {
     const latestCurrentAssignmentBySession = new Map<string, any>();
 
     (dryingEvents ?? [])
-      .filter((event: any) => String(event?.dryer_id ?? "") === String(dryerId) && String(event?.drying_session_id ?? "").trim())
+      .filter(
+        (event: any) =>
+          String(event?.dryer_id ?? "") === String(dryerId) &&
+          String(event?.drying_session_id ?? "").trim(),
+      )
       .forEach((event: any) => {
         const sessionId = String(event?.drying_session_id ?? "").trim();
         const qty = Number(event?.qty ?? 0);
-        const hasOutboundUnload = !!event?.unload_silo_id && String(event.unload_silo_id).trim() !== "";
+        const hasOutboundUnload =
+          !!event?.unload_silo_id && String(event.unload_silo_id).trim() !== "";
 
         if (qty <= 0 || hasOutboundUnload) return;
         // Batches that were dried and unloaded earlier are no longer in this dryer.
-        if (event?.plant_batch_id && !currentPlantBatchIds.has(String(event.plant_batch_id))) return;
+        if (event?.plant_batch_id && !currentPlantBatchIds.has(String(event.plant_batch_id)))
+          return;
 
         const current = latestCurrentAssignmentBySession.get(sessionId);
         const eventTime = new Date(event?.created_at || 0).getTime();
@@ -1037,7 +1283,10 @@ function PlantPage() {
         const sessionId = String(event?.drying_session_id ?? "").trim();
         const quantity = Number(event?.qty ?? 0);
         const plantBatchId = plantBatchIdBySessionId.get(sessionId) ?? null;
-        const plantBatchNumber = plantBatchId ? (plantBatchById.get(String(plantBatchId))?.plant_batch_number ?? plantBatchNumberBySessionId.get(sessionId)) : plantBatchNumberBySessionId.get(sessionId);
+        const plantBatchNumber = plantBatchId
+          ? (plantBatchById.get(String(plantBatchId))?.plant_batch_number ??
+            plantBatchNumberBySessionId.get(sessionId))
+          : plantBatchNumberBySessionId.get(sessionId);
         const sessionMetadata = resolveSessionProcessAndVariety(sessionId);
 
         return {
@@ -1049,7 +1298,13 @@ function PlantPage() {
           variety: sessionMetadata.variety,
         };
       })
-      .filter((entry) => entry.sessionId && entry.plantBatchNumber !== undefined && entry.plantBatchNumber !== null && Number(entry.quantity ?? 0) > 0)
+      .filter(
+        (entry) =>
+          entry.sessionId &&
+          entry.plantBatchNumber !== undefined &&
+          entry.plantBatchNumber !== null &&
+          Number(entry.quantity ?? 0) > 0,
+      )
       .sort((a, b) => Number(a.plantBatchNumber ?? 0) - Number(b.plantBatchNumber ?? 0));
   };
 
@@ -1061,9 +1316,15 @@ function PlantPage() {
   const getDetailedBatchInfoForSession = (sessionId?: string | null) => {
     if (!sessionId) return null;
 
-    const sessionEvents = (dryingEvents ?? []).filter((event: any) => String(event?.drying_session_id ?? "").trim() === String(sessionId).trim());
-    const issueEvents = sessionEvents.filter((event: any) => String(event?.status ?? "").trim() === "issued");
-    const unloadedEvents = sessionEvents.filter((event: any) => String(event?.status ?? "").trim() === "unloaded");
+    const sessionEvents = (dryingEvents ?? []).filter(
+      (event: any) => String(event?.drying_session_id ?? "").trim() === String(sessionId).trim(),
+    );
+    const issueEvents = sessionEvents.filter(
+      (event: any) => String(event?.status ?? "").trim() === "issued",
+    );
+    const unloadedEvents = sessionEvents.filter(
+      (event: any) => String(event?.status ?? "").trim() === "unloaded",
+    );
     const sessionMetadata = resolveSessionProcessAndVariety(sessionId);
     const process = sessionMetadata.process;
     const variety = sessionMetadata.variety;
@@ -1082,7 +1343,9 @@ function PlantPage() {
           siloId: event.paddy_silo_id,
           qty: Number(event.qty || 0),
           order: event.silo_selection_order,
-          siloName: issuePaddySilos?.find((s: any) => String(s.id) === String(event.paddy_silo_id))?.name || "Unknown",
+          siloName:
+            issuePaddySilos?.find((s: any) => String(s.id) === String(event.paddy_silo_id))?.name ||
+            "Unknown",
         }))
         .sort((a: any, b: any) => Number(a.order ?? 0) - Number(b.order ?? 0)),
       destinationDryers: sessionEvents
@@ -1091,14 +1354,18 @@ function PlantPage() {
           dryerId: event.dryer_id,
           qty: Number(event.qty || 0),
           order: event.dryer_selection_order,
-          dryerName: dryers?.find((d: any) => String(d.id) === String(event.dryer_id))?.name || "Unknown",
+          dryerName:
+            dryers?.find((d: any) => String(d.id) === String(event.dryer_id))?.name || "Unknown",
         }))
         .sort((a: any, b: any) => Number(a.order ?? 0) - Number(b.order ?? 0)),
       dryerHistory: dryerHistory.map((run: any) => ({
         ...run,
         status: run.ended_at ? "COMPLETED" : "RUNNING",
       })),
-      analysisRecords: [...(savedAnalysisBySession[sessionId] ?? [])].sort((a: any, b: any) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime()),
+      analysisRecords: [...(savedAnalysisBySession[sessionId] ?? [])].sort(
+        (a: any, b: any) =>
+          new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
+      ),
     };
   };
 
@@ -1117,58 +1384,79 @@ function PlantPage() {
 
   // Active unload batches mirror the database, with the full details of the batch being unloaded.
   const toUnloadBatchDisplay = (dbBatch: any) => {
-      const details = getDriedBatchDetails(String(dbBatch.dried_plant_batch_id));
-      const dryer = dryers?.find((d: any) => String(d.id) === String(dbBatch.dryer_id));
+    const details = getDriedBatchDetails(String(dbBatch.dried_plant_batch_id));
+    const dryer = dryers?.find((d: any) => String(d.id) === String(dbBatch.dryer_id));
 
-      const unloadDestinations = (dbBatch.active_unload_destinations || []).map((dest: any) => {
-        const silo = [...(paddySilos || []), ...(dryers || []), ...(godowns || []), ...(cookers || [])].find((s: any) => String(s.id) === String(dest.target_silo_id));
-        const destType = silo?.type === "paddy_silo"
+    const unloadDestinations = (dbBatch.active_unload_destinations || []).map((dest: any) => {
+      const silo = [
+        ...(paddySilos || []),
+        ...(dryers || []),
+        ...(godowns || []),
+        ...(cookers || []),
+      ].find((s: any) => String(s.id) === String(dest.target_silo_id));
+      const destType =
+        silo?.type === "paddy_silo"
           ? "Paddy Silo"
           : silo?.type === "mill_paddy_silo"
             ? "Mill Paddy Silo"
             : isGodownKind(silo?.type)
               ? (PLACE_KIND_LABELS[String(silo?.type)] ?? "Godown Silo")
               : "Cooker";
-        return {
-          destId: dest.target_silo_id,
-          destName: silo?.name || "Unknown",
-          destType,
-          qty: Number(dest.quantity || 0),
-          lotNumber: dest.lot_number || undefined,
-        };
-      });
-
       return {
-        id: dbBatch.id,
-        driedBatchId: dbBatch.dried_plant_batch_id,
-        driedBatchNumber: details?.batch_number ?? "—",
-        drierName: dryer?.name || "Unknown",
-        sourceDetails: (details?.sourceDetails ?? []).map((source: any) => ({
-          plantBatchNumber: source.plantBatchNumber != null ? `PB${source.plantBatchNumber}` : "—",
-          sourceQuantity: Number(source.sourceQuantity || 0),
-          process: source.process,
-          variety: source.variety,
-        })),
-        uniqueProcesses: details?.uniqueProcesses ?? [],
-        uniqueVarieties: details?.uniqueVarieties ?? [],
-        dryerRunHistory: details?.dryerRunHistory ?? [],
-        totalQuantity: Number(dbBatch.unload_quantity || 0),
-        selectedDryers: dryer ? [{ dryerId: dryer.id, dryerName: dryer.name, qty: Number(dbBatch.unload_quantity || 0) }] : [],
-        unloadDestinations,
-        status: "transfer_pending" as const,
-        createdAt: dbBatch.created_at,
-        completedAt: (dbBatch.completed_at ?? null) as string | null,
+        destId: dest.target_silo_id,
+        destName: silo?.name || "Unknown",
+        destType,
+        qty: Number(dest.quantity || 0),
+        lotNumber: dest.lot_number || undefined,
       };
+    });
+
+    return {
+      id: dbBatch.id,
+      driedBatchId: dbBatch.dried_plant_batch_id,
+      driedBatchNumber: details?.batch_number ?? "—",
+      drierName: dryer?.name || "Unknown",
+      sourceDetails: (details?.sourceDetails ?? []).map((source: any) => ({
+        plantBatchNumber: source.plantBatchNumber != null ? `PB${source.plantBatchNumber}` : "—",
+        sourceQuantity: Number(source.sourceQuantity || 0),
+        process: source.process,
+        variety: source.variety,
+      })),
+      uniqueProcesses: details?.uniqueProcesses ?? [],
+      uniqueVarieties: details?.uniqueVarieties ?? [],
+      dryerRunHistory: details?.dryerRunHistory ?? [],
+      totalQuantity: Number(dbBatch.unload_quantity || 0),
+      selectedDryers: dryer
+        ? [{ dryerId: dryer.id, dryerName: dryer.name, qty: Number(dbBatch.unload_quantity || 0) }]
+        : [],
+      unloadDestinations,
+      status: "transfer_pending" as const,
+      createdAt: dbBatch.created_at,
+      completedAt: (dbBatch.completed_at ?? null) as string | null,
+    };
   };
 
   useEffect(() => {
-    const displayActiveBatches: typeof activeUnloadBatches = (activeUnloadBatchesDb ?? []).map(toUnloadBatchDisplay);
+    const displayActiveBatches: typeof activeUnloadBatches = (activeUnloadBatchesDb ?? []).map(
+      toUnloadBatchDisplay,
+    );
 
     // Only replace the list when it really changed, so loading queries cannot cause a render loop.
     setActiveUnloadBatches((prev) =>
       JSON.stringify(prev) === JSON.stringify(displayActiveBatches) ? prev : displayActiveBatches,
     );
-  }, [activeUnloadBatchesDb, driedPlantBatches, driedBatchSources, plantBatches, dryers, paddySilos, godowns, cookers, dryerRuns, dryingEvents]);
+  }, [
+    activeUnloadBatchesDb,
+    driedPlantBatches,
+    driedBatchSources,
+    plantBatches,
+    dryers,
+    paddySilos,
+    godowns,
+    cookers,
+    dryerRuns,
+    dryingEvents,
+  ]);
 
   // Drying runs whose missing batch number could not be created, with the reason.
   const [batchNumberProblems, setBatchNumberProblems] = useState<Record<string, string>>({});
@@ -1186,7 +1474,9 @@ function PlantPage() {
       ),
     ) as string[];
 
-    const missing = uniqueSessionIds.filter((sessionId) => !plantBatchNumberBySessionId.has(String(sessionId)));
+    const missing = uniqueSessionIds.filter(
+      (sessionId) => !plantBatchNumberBySessionId.has(String(sessionId)),
+    );
     if (missing.length === 0) return;
 
     // Safety net: give a batch number to any drying run that has none. A failure is kept
@@ -1206,23 +1496,27 @@ function PlantPage() {
           return prev[sessionId] === problem ? prev : { ...prev, [sessionId]: problem };
         });
       };
-      supabase
-        .rpc("ensure_plant_batch_for_session", { p_drying_session_id: sessionId })
-        .then(
-          ({ error }: any) => {
-            if (error) return settle(error.message || "Unknown error");
-            settle(null);
-            void qc.invalidateQueries({ queryKey: ["plant-batches"] });
-          },
-          (err: any) => settle(err?.message || "Unknown error"),
-        );
+      supabase.rpc("ensure_plant_batch_for_session", { p_drying_session_id: sessionId }).then(
+        ({ error }: any) => {
+          if (error) return settle(error.message || "Unknown error");
+          settle(null);
+          void qc.invalidateQueries({ queryKey: ["plant-batches"] });
+        },
+        (err: any) => settle(err?.message || "Unknown error"),
+      );
     });
   }, [dryingEvents, plantBatchNumberBySessionId, batchNumberRetry]);
 
   // Load analysis records from database
   const { data: dbAnalysisRecords } = useQuery({
     queryKey: ["analysis-records"],
-    queryFn: async () => (await supabase.from("analysis_records").select("*").order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("analysis_records")
+          .select("*")
+          .order("created_at", { ascending: false })
+      ).data ?? [],
   });
 
   // Sync database analysis records into local state
@@ -1332,24 +1626,33 @@ function PlantPage() {
     const [lastFlipTime, setLastFlipTime] = useState(0);
     const [now, setNow] = useState(Date.now());
 
-    const handleCardSurfaceClick = (event: React.MouseEvent<HTMLDivElement>, nextState: boolean) => {
+    const handleCardSurfaceClick = (
+      event: React.MouseEvent<HTMLDivElement>,
+      nextState: boolean,
+    ) => {
       const target = event.target as HTMLElement | null;
       if (event.defaultPrevented || !target) return;
       if (
-        target.closest("button, input, select, textarea, a, [role='button'], [data-no-card-flip='true']") ||
+        target.closest(
+          "button, input, select, textarea, a, [role='button'], [data-no-card-flip='true']",
+        ) ||
         target.closest("[data-analysis-dialog-trigger='true']")
       ) {
         return;
       }
-      
+
       // Prevent rapid flipping (within 450ms of last flip)
       const now = Date.now();
       if (now - lastFlipTime < 450) {
         console.log("BLOCKED_RAPID_FLIP", { now, lastFlipTime, diff: now - lastFlipTime });
         return;
       }
-      
-      console.log("FLIP_TRIGGERED", { nextState, currentFlipped: flipped, targetOpposite: nextState !== flipped });
+
+      console.log("FLIP_TRIGGERED", {
+        nextState,
+        currentFlipped: flipped,
+        targetOpposite: nextState !== flipped,
+      });
       event.stopPropagation();
       setFlipped(nextState);
       setLastFlipTime(now);
@@ -1360,23 +1663,34 @@ function PlantPage() {
       () =>
         (dryerRuns ?? [])
           .filter((run: any) => String(run.dryer_id) === String(dryer.id))
-          .sort((a: any, b: any) => new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime()),
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
+          ),
       [dryerRuns, dryer.id],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;
-    const firstRun = dryerRunHistory.length > 0 ? dryerRunHistory[dryerRunHistory.length - 1] : null;
+    const firstRun =
+      dryerRunHistory.length > 0 ? dryerRunHistory[dryerRunHistory.length - 1] : null;
     const totalRunTimeSeconds = dryerRunHistory.reduce((total: number, run: any) => {
       if (run.started_at && run.ended_at) {
-        const duration = Math.max(0, Math.floor((new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000));
+        const duration = Math.max(
+          0,
+          Math.floor(
+            (new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000,
+          ),
+        );
         return total + duration;
       }
       return total;
     }, 0);
-    const isRunning = String(dryer.dryer_operating_status ?? (activeRun ? "running" : "off")).toLowerCase() === "running";
+    const isRunning =
+      String(dryer.dryer_operating_status ?? (activeRun ? "running" : "off")).toLowerCase() ===
+      "running";
     const currentStatusLabel = isRunning ? "RUNNING" : "OFF";
     const startedAt = activeRun?.started_at ?? lastRun?.started_at ?? null;
-    const endedAt = activeRun ? null : lastRun?.ended_at ?? null;
+    const endedAt = activeRun ? null : (lastRun?.ended_at ?? null);
 
     // Find current dried batch: persist across START/OFF cycles as long as material remains
     const currentDriedBatchId = useMemo(() => {
@@ -1387,8 +1701,15 @@ function PlantPage() {
       // Second priority: most recent run's dried batch IF material remains (dryer is OFF but material present)
       for (const run of dryerRunHistory) {
         if (run.dried_plant_batch_id) {
-          const batch = driedPlantBatches?.find((b: any) => String(b.id) === String(run.dried_plant_batch_id));
-          if (batch && Number(batch.remaining_quantity ?? (batch.total_quantity - (batch.unloaded_quantity || 0))) > 0) {
+          const batch = driedPlantBatches?.find(
+            (b: any) => String(b.id) === String(run.dried_plant_batch_id),
+          );
+          if (
+            batch &&
+            Number(
+              batch.remaining_quantity ?? batch.total_quantity - (batch.unloaded_quantity || 0),
+            ) > 0
+          ) {
             return run.dried_plant_batch_id;
           }
         }
@@ -1405,7 +1726,13 @@ function PlantPage() {
     const driedBatchInfo = useMemo(() => {
       if (!currentDriedBatchId) return null;
       return getDriedBatchDetails(currentDriedBatchId);
-    }, [currentDriedBatchId, driedPlantBatches, driedBatchSourcesByBatchId, plantBatchById, dryingEvents]);
+    }, [
+      currentDriedBatchId,
+      driedPlantBatches,
+      driedBatchSourcesByBatchId,
+      plantBatchById,
+      dryingEvents,
+    ]);
 
     const batches = useMemo(() => {
       if (!driedBatchInfo) {
@@ -1422,7 +1749,13 @@ function PlantPage() {
         driedBatchNumber: batchInfo.batch_number,
         sessionId: null,
       });
-      setUnloadSiloAnalysisFormData({ stage: resolvedStage, broken: "", rice: "", discolour_grain: "", moisture: "" });
+      setUnloadSiloAnalysisFormData({
+        stage: resolvedStage,
+        broken: "",
+        rice: "",
+        discolour_grain: "",
+        moisture: "",
+      });
       setUnloadSiloAnalysisValidationError("");
       setUnloadSiloAnalysisModalOpen(true);
     };
@@ -1435,18 +1768,38 @@ function PlantPage() {
       return () => window.clearInterval(timerId);
     }, [isRunning]);
 
-    const runningSeconds = startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
-    const lastRunDurationSeconds = startedAt && endedAt ? Math.max(0, Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000)) : 0;
+    const runningSeconds = startedAt
+      ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000))
+      : 0;
+    const lastRunDurationSeconds =
+      startedAt && endedAt
+        ? Math.max(
+            0,
+            Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000),
+          )
+        : 0;
 
     const isSelected = selectedUnloadDryerIds.includes(String(dryer.id));
     const activeEvents = getCurrentSessionEventsForDryer(String(dryer.id));
     const dryerInventory = useMemo(
-      () => withDryerBatchHistory(
-        dryer,
-        buildCurrentDryerEntries(String(dryer.id), Number(dryer.quantity || 0), dryingEvents ?? []),
+      () =>
+        withDryerBatchHistory(
+          dryer,
+          buildCurrentDryerEntries(
+            String(dryer.id),
+            Number(dryer.quantity || 0),
+            dryingEvents ?? [],
+          ),
+          currentDriedBatchId,
+        ),
+      [
+        dryer.id,
+        dryer.quantity,
+        dryingEvents,
+        dryerHoldingEntries,
+        plantBatchById,
         currentDriedBatchId,
-      ),
-      [dryer.id, dryer.quantity, dryingEvents, dryerHoldingEntries, plantBatchById, currentDriedBatchId],
+      ],
     );
     const directSessionMeta = dryer?.drying_session_id
       ? resolveSessionProcessAndVariety(String(dryer.drying_session_id))
@@ -1454,24 +1807,38 @@ function PlantPage() {
     const cardProcesses = Array.from(
       new Set(
         [
-          ...(driedBatchInfo?.uniqueProcesses?.length ? driedBatchInfo.uniqueProcesses.map((p: string) => normalizeProcess(p)) : []),
-          ...(activeEvents.map((event: any) => normalizeProcess(event.paddy_issued_for_production?.process || "raw rice")).filter(Boolean)),
+          ...(driedBatchInfo?.uniqueProcesses?.length
+            ? driedBatchInfo.uniqueProcesses.map((p: string) => normalizeProcess(p))
+            : []),
+          ...activeEvents
+            .map((event: any) =>
+              normalizeProcess(event.paddy_issued_for_production?.process || "raw rice"),
+            )
+            .filter(Boolean),
           ...(directSessionMeta.process ? [normalizeProcess(directSessionMeta.process)] : []),
-        ].filter(Boolean)
-      )
+        ].filter(Boolean),
+      ),
     ).map((p: string) => sentenceCaseProcess(p));
-    const cardVarieties = Array.from(new Set([
-      ...(driedBatchInfo?.uniqueVarieties?.length ? driedBatchInfo.uniqueVarieties : []),
-      ...(activeEvents.map((event: any) => event.paddy_issued_for_production?.paddy_batches?.variety).filter(Boolean)),
-      ...(directSessionMeta.variety ? [directSessionMeta.variety] : []),
-    ].filter(Boolean)));
+    const cardVarieties = Array.from(
+      new Set(
+        [
+          ...(driedBatchInfo?.uniqueVarieties?.length ? driedBatchInfo.uniqueVarieties : []),
+          ...activeEvents
+            .map((event: any) => event.paddy_issued_for_production?.paddy_batches?.variety)
+            .filter(Boolean),
+          ...(directSessionMeta.variety ? [directSessionMeta.variety] : []),
+        ].filter(Boolean),
+      ),
+    );
 
     const derivedActivityStatus = getDryerActivityDisplayStatus({
       isRunning,
       activityStatus: dryer.activity_status,
-      hasActiveUnload: Boolean(currentDriedBatchId) && activeUnloadBatches.some(
-        (batch) => String(batch.driedBatchId) === String(currentDriedBatchId),
-      ),
+      hasActiveUnload:
+        Boolean(currentDriedBatchId) &&
+        activeUnloadBatches.some(
+          (batch) => String(batch.driedBatchId) === String(currentDriedBatchId),
+        ),
       hasCurrentBatch: Boolean(currentDriedBatchId),
       quantity: dryer.quantity,
     });
@@ -1502,7 +1869,11 @@ function PlantPage() {
                 graphicHeight="h-[170px]"
                 graphicWidth="w-[110px]"
                 activity={derivedActivityStatus.status}
-                processDoneLabel={Number(dryer.quantity || 0) > 0 ? dryerProcessDoneById.get(String(dryer.id)) || "" : ""}
+                processDoneLabel={
+                  Number(dryer.quantity || 0) > 0
+                    ? dryerProcessDoneById.get(String(dryer.id)) || ""
+                    : ""
+                }
                 total_run_time_seconds={cardRunTimeSeconds}
                 loadedAtProp={dryer.loaded_at}
                 loading_qty_qtl={dryer.loading_qty_qtl}
@@ -1518,25 +1889,50 @@ function PlantPage() {
               <div className="flex-1 rounded-md border border-slate-200 bg-slate-50 p-2 text-[11px] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
                   <span>{t("PHYSICAL DRYER")}</span>
-                  <span className={`font-semibold ${isRunning ? "text-emerald-700" : "text-slate-700"}`}>{currentStatusLabel}</span>
+                  <span
+                    className={`font-semibold ${isRunning ? "text-emerald-700" : "text-slate-700"}`}
+                  >
+                    {currentStatusLabel}
+                  </span>
                 </div>
-                
+
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
                   <span>{t("ACTIVITY")}</span>
-                  <span className={`font-semibold ${derivedActivityStatus.color}`}>{derivedActivityStatus.status}</span>
+                  <span className={`font-semibold ${derivedActivityStatus.color}`}>
+                    {derivedActivityStatus.status}
+                  </span>
                 </div>
-                
+
                 {isRunning ? (
                   <div className="mt-2 space-y-1">
-                    <div><span className="text-muted-foreground">{t("Started:")}</span> {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Running For:")}</span> {startedAt ? formatDurationHHMMSS(runningSeconds) : "00:00:00"}</div>
-                    <div><span className="text-muted-foreground">{t("Ended:")}</span> —</div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Started:")}</span>{" "}
+                      {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Running For:")}</span>{" "}
+                      {startedAt ? formatDurationHHMMSS(runningSeconds) : "00:00:00"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Ended:")}</span> —
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-2 space-y-1">
-                    <div><span className="text-muted-foreground">{t("First Run Started:")}</span> {firstRun?.started_at ? fmtDateTime(new Date(firstRun.started_at)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Last Run Ended:")}</span> {lastRun?.ended_at ? fmtDateTime(new Date(lastRun.ended_at)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Total Run Time:")}</span> {dryerRunHistory.length > 0 ? formatDurationHHMMSS(totalRunTimeSeconds) : "00:00:00"}</div>
+                    <div>
+                      <span className="text-muted-foreground">{t("First Run Started:")}</span>{" "}
+                      {firstRun?.started_at ? fmtDateTime(new Date(firstRun.started_at)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Last Run Ended:")}</span>{" "}
+                      {lastRun?.ended_at ? fmtDateTime(new Date(lastRun.ended_at)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Total Run Time:")}</span>{" "}
+                      {dryerRunHistory.length > 0
+                        ? formatDurationHHMMSS(totalRunTimeSeconds)
+                        : "00:00:00"}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1556,7 +1952,7 @@ function PlantPage() {
                       const next = isCurrentlySelected
                         ? current.filter((id) => id !== dryerId)
                         : [...current, dryerId];
-                      
+
                       // When selected: set default quantity; when deselected: clear all allocations for this dryer's batches
                       if (!isCurrentlySelected) {
                         // Set default quantity to full dryer amount
@@ -1574,12 +1970,12 @@ function PlantPage() {
                           delete nextQuantities[dryerId];
                           return nextQuantities;
                         });
-                        
+
                         // Find all batches for this dryer and clear their allocations
                         const batchesForDryer = driedPlantBatches.filter(
-                          (b: any) => String(b.dryer_id) === String(dryerId)
+                          (b: any) => String(b.dryer_id) === String(dryerId),
                         );
-                        
+
                         batchesForDryer.forEach((batch: any) => {
                           const batchId = batch.id;
                           // Clear destinations
@@ -1620,7 +2016,7 @@ function PlantPage() {
                           });
                         });
                       }
-                      
+
                       return next;
                     });
                   }}
@@ -1640,7 +2036,8 @@ function PlantPage() {
                     setFlipped(true);
                   }}
                 >
-                  {t("VIEW BATCH")}</Button>
+                  {t("VIEW BATCH")}
+                </Button>
               </div>
             </div>
           </div>
@@ -1652,29 +2049,47 @@ function PlantPage() {
             <div className="flex h-full flex-col">
               {driedBatchInfo ? (
                 <>
-                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dried Plant Batch")}</div>
+                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("Dried Plant Batch")}
+                  </div>
                   <div className="mt-2 flex-1 space-y-3 overflow-y-auto pr-1">
                     <div className="rounded border border-green-200 bg-green-50 p-2 text-green-900">
                       <div className="text-[11px] font-semibold leading-tight">
-                        {t("DRIED PLANT BATCH")}{' '}{driedBatchInfo.batch_number}
+                        {t("DRIED PLANT BATCH")} {driedBatchInfo.batch_number}
                       </div>
                       <div className="mt-1 space-y-1 text-[11px]">
-                        <div>{t("Total Quantity:")}{' '}{ton(driedBatchInfo.total_quantity || 0)}</div>
-                        <div>{t("Remaining:")}{' '}{ton(Number(driedBatchInfo.remaining_quantity ?? (Number(driedBatchInfo.total_quantity || 0) - Number(driedBatchInfo.unloaded_quantity || 0))))}</div>
+                        <div>
+                          {t("Total Quantity:")} {ton(driedBatchInfo.total_quantity || 0)}
+                        </div>
+                        <div>
+                          {t("Remaining:")}{" "}
+                          {ton(
+                            Number(
+                              driedBatchInfo.remaining_quantity ??
+                                Number(driedBatchInfo.total_quantity || 0) -
+                                  Number(driedBatchInfo.unloaded_quantity || 0),
+                            ),
+                          )}
+                        </div>
                         {formatBatchProcessTimes(driedBatchInfo.id) && (
                           <div>
-                            <span className="text-muted-foreground">{t("Process Done")}:</span> {formatBatchProcessTimes(driedBatchInfo.id)}
+                            <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
+                            {formatBatchProcessTimes(driedBatchInfo.id)}
                           </div>
                         )}
                         <BatchHistory batchId={driedBatchInfo.id} showTotals={false} />
                         {driedBatchInfo.uniqueProcesses.length > 0 && (
                           <div>
-                            <span className="text-muted-foreground">{t("Processes:")}</span> {driedBatchInfo.uniqueProcesses.map((p: string) => sentenceCaseProcess(normalizeProcess(p))).join(", ")}
+                            <span className="text-muted-foreground">{t("Processes:")}</span>{" "}
+                            {driedBatchInfo.uniqueProcesses
+                              .map((p: string) => sentenceCaseProcess(normalizeProcess(p)))
+                              .join(", ")}
                           </div>
                         )}
                         {driedBatchInfo.uniqueVarieties.length > 0 && (
                           <div>
-                            <span className="text-muted-foreground">{t("Varieties:")}</span> {driedBatchInfo.uniqueVarieties.join(", ")}
+                            <span className="text-muted-foreground">{t("Varieties:")}</span>{" "}
+                            {driedBatchInfo.uniqueVarieties.join(", ")}
                           </div>
                         )}
                       </div>
@@ -1682,91 +2097,169 @@ function PlantPage() {
 
                     {driedBatchInfo.sourceDetails && driedBatchInfo.sourceDetails.length > 0 && (
                       <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Source Plant Batches")}</div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {t("Source Plant Batches")}
+                        </div>
                         <div className="mt-2 space-y-1">
                           {driedBatchInfo.sourceDetails.map((source: any, idx: number) => (
-                            <div key={idx} className="rounded border border-slate-300 bg-white p-1 text-[10px]">
-                              <div className="font-semibold">{t("PB")}{source.plantBatchNumber}</div>
-                              <div>{t("Qty:")}{' '}{ton(source.sourceQuantity || 0)}</div>
-                              {source.process && <div>{t("Process:")}{' '}{sentenceCaseProcess(normalizeProcess(source.process))}</div>}
-                              {source.variety && <div>{t("Variety:")}{' '}{source.variety}</div>}
+                            <div
+                              key={idx}
+                              className="rounded border border-slate-300 bg-white p-1 text-[10px]"
+                            >
+                              <div className="font-semibold">
+                                {t("PB")}
+                                {source.plantBatchNumber}
+                              </div>
+                              <div>
+                                {t("Qty:")} {ton(source.sourceQuantity || 0)}
+                              </div>
+                              {source.process && (
+                                <div>
+                                  {t("Process:")}{" "}
+                                  {sentenceCaseProcess(normalizeProcess(source.process))}
+                                </div>
+                              )}
+                              {source.variety && (
+                                <div>
+                                  {t("Variety:")} {source.variety}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
 
-                    {driedBatchInfo.dryerRunHistory && driedBatchInfo.dryerRunHistory.length > 0 && (
-                      <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Source Batch Analysis")}</div>
-                        <div className="mt-2 space-y-2">
-                          {driedBatchInfo.sourceDetails && driedBatchInfo.sourceDetails.length > 0 ? (
-                            driedBatchInfo.sourceDetails.map((source: any, srcIdx: number) => {
-                              const analysisRecords = source.analysisRecords || [];
-                              const beforeRecord = analysisRecords.find((r: any) => r.stage === "before") || analysisRecords[0];
-                              
+                    {driedBatchInfo.dryerRunHistory &&
+                      driedBatchInfo.dryerRunHistory.length > 0 && (
+                        <div className="rounded border border-slate-200 bg-slate-50 p-2">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {t("Source Batch Analysis")}
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            {driedBatchInfo.sourceDetails &&
+                            driedBatchInfo.sourceDetails.length > 0 ? (
+                              driedBatchInfo.sourceDetails.map((source: any, srcIdx: number) => {
+                                const analysisRecords = source.analysisRecords || [];
+                                const beforeRecord =
+                                  analysisRecords.find((r: any) => r.stage === "before") ||
+                                  analysisRecords[0];
+
+                                return (
+                                  <div
+                                    key={srcIdx}
+                                    className="rounded border border-slate-300 bg-white p-2 text-[10px]"
+                                  >
+                                    <div className="font-semibold">
+                                      {t("PB")}
+                                      {source.plantBatchNumber} — {ton(source.sourceQuantity || 0)}
+                                    </div>
+                                    {beforeRecord ? (
+                                      <>
+                                        <div className="text-slate-600">
+                                          {beforeRecord.stage === "before"
+                                            ? "Before Drying"
+                                            : beforeRecord.stage === "during"
+                                              ? "During Drying"
+                                              : "After Drying"}
+                                        </div>
+                                        <div className="mt-1 text-slate-700">
+                                          {beforeRecord.broken != null
+                                            ? `${beforeRecord.broken}% Broken`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.rice != null
+                                            ? `${beforeRecord.rice}% Rice`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.discolour_grain != null
+                                            ? `${beforeRecord.discolour_grain}% Discolour`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.moisture != null
+                                            ? `${beforeRecord.moisture}% Moisture`
+                                            : "—"}
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <div className="mt-1 text-slate-500">
+                                        {t("No analysis recorded")}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className="text-[10px] text-muted-foreground">
+                                {t("No source batches")}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                    {driedBatchInfo.dryerRunHistory &&
+                      driedBatchInfo.dryerRunHistory.length > 0 && (
+                        <div className="rounded border border-slate-200 bg-slate-50 p-2">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {t("Dryer Run History")}
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            {driedBatchInfo.dryerRunHistory.map((run: any, idx: number) => {
+                              const runStartedAt = run.started_at ? new Date(run.started_at) : null;
+                              const runEndedAt = run.ended_at ? new Date(run.ended_at) : null;
+                              const isCurrentCycle = !run.ended_at;
+                              const durationSeconds =
+                                runStartedAt && runEndedAt
+                                  ? Math.max(
+                                      0,
+                                      Math.floor(
+                                        (runEndedAt.getTime() - runStartedAt.getTime()) / 1000,
+                                      ),
+                                    )
+                                  : runStartedAt && isCurrentCycle
+                                    ? Math.max(0, Math.floor((now - runStartedAt.getTime()) / 1000))
+                                    : 0;
+
                               return (
-                                <div key={srcIdx} className="rounded border border-slate-300 bg-white p-2 text-[10px]">
-                                  <div className="font-semibold">{t("PB")}{source.plantBatchNumber} — {ton(source.sourceQuantity || 0)}</div>
-                                  {beforeRecord ? (
-                                    <>
-                                      <div className="text-slate-600">
-                                        {beforeRecord.stage === "before" ? "Before Drying" : beforeRecord.stage === "during" ? "During Drying" : "After Drying"}
-                                      </div>
-                                      <div className="mt-1 text-slate-700">
-                                        {beforeRecord.broken != null ? `${beforeRecord.broken}% Broken` : "—"} | {beforeRecord.rice != null ? `${beforeRecord.rice}% Rice` : "—"} | {beforeRecord.discolour_grain != null ? `${beforeRecord.discolour_grain}% Discolour` : "—"} | {beforeRecord.moisture != null ? `${beforeRecord.moisture}% Moisture` : "—"}
-                                      </div>
-                                    </>
+                                <div
+                                  key={`${run.id ?? idx}`}
+                                  className="rounded border border-slate-300 bg-white p-2 text-[10px]"
+                                >
+                                  <div className="font-semibold">
+                                    {t("Cycle")} {run.run_number ?? idx + 1}
+                                  </div>
+                                  <div>
+                                    {t("Started:")}{" "}
+                                    {run.started_at ? fmtDateTime(runStartedAt) : "—"}
+                                  </div>
+                                  <div>
+                                    {t("Ended:")} {run.ended_at ? fmtDateTime(runEndedAt) : "—"}
+                                  </div>
+                                  {isCurrentCycle ? (
+                                    <div>
+                                      {t("Running For:")} {formatDurationHHMMSS(durationSeconds)}
+                                    </div>
                                   ) : (
-                                    <div className="mt-1 text-slate-500">{t("No analysis recorded")}</div>
+                                    <div>
+                                      {t("Duration:")} {formatDurationHHMMSS(durationSeconds)}
+                                    </div>
                                   )}
                                 </div>
                               );
-                            })
-                          ) : (
-                            <div className="text-[10px] text-muted-foreground">{t("No source batches")}</div>
-                          )}
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
-
-                    {driedBatchInfo.dryerRunHistory && driedBatchInfo.dryerRunHistory.length > 0 && (
-                      <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dryer Run History")}</div>
-                        <div className="mt-2 space-y-2">
-                          {driedBatchInfo.dryerRunHistory.map((run: any, idx: number) => {
-                            const runStartedAt = run.started_at ? new Date(run.started_at) : null;
-                            const runEndedAt = run.ended_at ? new Date(run.ended_at) : null;
-                            const isCurrentCycle = !run.ended_at;
-                            const durationSeconds = runStartedAt && runEndedAt
-                              ? Math.max(0, Math.floor((runEndedAt.getTime() - runStartedAt.getTime()) / 1000))
-                              : runStartedAt && isCurrentCycle
-                                ? Math.max(0, Math.floor((now - runStartedAt.getTime()) / 1000))
-                                : 0;
-
-                            return (
-                              <div key={`${run.id ?? idx}`} className="rounded border border-slate-300 bg-white p-2 text-[10px]">
-                                <div className="font-semibold">{t("Cycle")}{' '}{run.run_number ?? idx + 1}</div>
-                                <div>{t("Started:")}{' '}{run.started_at ? fmtDateTime(runStartedAt) : "—"}</div>
-                                <div>{t("Ended:")}{' '}{run.ended_at ? fmtDateTime(runEndedAt) : "—"}</div>
-                                {isCurrentCycle ? (
-                                  <div>{t("Running For:")}{' '}{formatDurationHHMMSS(durationSeconds)}</div>
-                                ) : (
-                                  <div>{t("Duration:")}{' '}{formatDurationHHMMSS(durationSeconds)}</div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                      )}
 
                     {(() => {
                       const batchAnalysis = getAnalysisRecordsForDriedBatch(driedBatchInfo.id);
                       return (
                         <div className="rounded border border-slate-200 bg-slate-50 p-2">
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dried Plant Batch Analysis")}</div>
+                            <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              {t("Dried Plant Batch Analysis")}
+                            </div>
                             <Button
                               type="button"
                               size="sm"
@@ -1786,7 +2279,8 @@ function PlantPage() {
                                 openUnloadAnalysisDialog(driedBatchInfo);
                               }}
                             >
-                              {t("+ ADD ANALYSIS")}</Button>
+                              {t("+ ADD ANALYSIS")}
+                            </Button>
                           </div>
 
                           {batchAnalysis.length > 0 || driedBatchInfo.combinedAnalysis ? (
@@ -1794,40 +2288,95 @@ function PlantPage() {
                               <table className="w-full border-collapse text-[10px]">
                                 <thead>
                                   <tr className="border-b border-slate-300">
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Stage")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Broken")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Rice")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Discolour Grain")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Moisture")}</th>
-                                    <th className="py-1 text-left font-semibold text-slate-700">{t("Recorded")}</th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Stage")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Broken")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Rice")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Discolour Grain")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Moisture")}
+                                    </th>
+                                    <th className="py-1 text-left font-semibold text-slate-700">
+                                      {t("Recorded")}
+                                    </th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {driedBatchInfo.combinedAnalysis && (
                                     <tr className="border-b border-blue-200 bg-blue-50">
-                                      <td className="py-1 pr-2 font-semibold text-blue-900">{t("Combined Pre-Drying")}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.broken != null ? `${driedBatchInfo.combinedAnalysis.broken}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.rice != null ? `${driedBatchInfo.combinedAnalysis.rice}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.discolour_grain != null ? `${driedBatchInfo.combinedAnalysis.discolour_grain}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.moisture != null ? `${driedBatchInfo.combinedAnalysis.moisture}%` : "—"}</td>
+                                      <td className="py-1 pr-2 font-semibold text-blue-900">
+                                        {t("Combined Pre-Drying")}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.broken != null
+                                          ? `${driedBatchInfo.combinedAnalysis.broken}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.rice != null
+                                          ? `${driedBatchInfo.combinedAnalysis.rice}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.discolour_grain != null
+                                          ? `${driedBatchInfo.combinedAnalysis.discolour_grain}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.moisture != null
+                                          ? `${driedBatchInfo.combinedAnalysis.moisture}%`
+                                          : "—"}
+                                      </td>
                                       <td className="py-1 text-blue-900">—</td>
                                     </tr>
                                   )}
                                   {batchAnalysis.map((record: any, idx: number) => (
-                                    <tr key={`${record.id ?? idx}`} className="border-b border-slate-200">
-                                      <td className="py-1 pr-2">{record.stage === "before" ? "Before Drying" : record.stage === "during" ? "During Drying" : "After Drying"}</td>
-                                      <td className="py-1 pr-2">{record.broken != null ? `${record.broken}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.rice != null ? `${record.rice}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.discolour_grain != null ? `${record.discolour_grain}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.moisture != null ? `${record.moisture}%` : "—"}</td>
-                                      <td className="py-1 text-slate-500">{record.created_at ? fmtDateTime(new Date(record.created_at)) : "—"}</td>
+                                    <tr
+                                      key={`${record.id ?? idx}`}
+                                      className="border-b border-slate-200"
+                                    >
+                                      <td className="py-1 pr-2">
+                                        {record.stage === "before"
+                                          ? "Before Drying"
+                                          : record.stage === "during"
+                                            ? "During Drying"
+                                            : "After Drying"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.broken != null ? `${record.broken}%` : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.rice != null ? `${record.rice}%` : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.discolour_grain != null
+                                          ? `${record.discolour_grain}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.moisture != null ? `${record.moisture}%` : "—"}
+                                      </td>
+                                      <td className="py-1 text-slate-500">
+                                        {record.created_at
+                                          ? fmtDateTime(new Date(record.created_at))
+                                          : "—"}
+                                      </td>
                                     </tr>
                                   ))}
                                 </tbody>
                               </table>
                             </div>
                           ) : (
-                            <div className="text-[10px] text-muted-foreground">{t("No analysis recorded for this batch")}</div>
+                            <div className="text-[10px] text-muted-foreground">
+                              {t("No analysis recorded for this batch")}
+                            </div>
                           )}
                         </div>
                       );
@@ -1836,11 +2385,15 @@ function PlantPage() {
                 </>
               ) : (
                 <>
-                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Plant Batches")}</div>
+                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("Plant Batches")}
+                  </div>
                   <div className="mt-2 flex-1 space-y-2 overflow-y-auto pr-1">
                     {batches.length > 0 ? (
                       batches.map((entry: any, index: number) => {
-                        const detail = entry.sessionId ? getDetailedBatchInfoForSession(entry.sessionId) : null;
+                        const detail = entry.sessionId
+                          ? getDetailedBatchInfoForSession(entry.sessionId)
+                          : null;
                         const batchProcess = detail?.process ?? entry.process;
                         const batchVariety = detail?.variety ?? entry.variety;
                         return (
@@ -1849,7 +2402,9 @@ function PlantPage() {
                             type="button"
                             className="w-full rounded border border-amber-200 bg-amber-50 p-2 text-left text-amber-900 transition hover:bg-amber-100"
                             onClick={() => {
-                              const detail = entry.sessionId ? getDetailedBatchInfoForSession(entry.sessionId) : null;
+                              const detail = entry.sessionId
+                                ? getDetailedBatchInfoForSession(entry.sessionId)
+                                : null;
                               setSelectedDryBatchInfo({
                                 dryerName: dryer.name,
                                 dryerId: dryer.id,
@@ -1868,32 +2423,62 @@ function PlantPage() {
                             }}
                           >
                             <div className="text-[11px] font-semibold leading-tight">
-                              {entry.plantBatchNumber !== undefined && entry.plantBatchNumber !== null ? `PLANT BATCH ${entry.plantBatchNumber}` : "PLANT BATCH"}
+                              {entry.plantBatchNumber !== undefined &&
+                              entry.plantBatchNumber !== null
+                                ? `PLANT BATCH ${entry.plantBatchNumber}`
+                                : "PLANT BATCH"}
                             </div>
-                            <div className="mt-1 text-[11px]">{t("Quantity:")}{' '}{ton(entry.quantity || 0)}</div>
-                            <div className="text-[11px]">{t("Process:")}{' '}{batchProcess ? sentenceCaseProcess(normalizeProcess(batchProcess)) : "—"}</div>
-                            <div className="text-[11px]">{t("Variety:")}{' '}{batchVariety || "—"}</div>
+                            <div className="mt-1 text-[11px]">
+                              {t("Quantity:")} {ton(entry.quantity || 0)}
+                            </div>
+                            <div className="text-[11px]">
+                              {t("Process:")}{" "}
+                              {batchProcess
+                                ? sentenceCaseProcess(normalizeProcess(batchProcess))
+                                : "—"}
+                            </div>
+                            <div className="text-[11px]">
+                              {t("Variety:")} {batchVariety || "—"}
+                            </div>
                           </button>
                         );
                       })
                     ) : (
                       <div className="rounded border border-dashed border-border p-2 text-center text-[11px] text-muted-foreground">
-                        {t("No plant batches")}</div>
+                        {t("No plant batches")}
+                      </div>
                     )}
                   </div>
                 </>
               )}
 
               <div className="mt-3 space-y-2 rounded-md border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-700">
-                <div className="font-semibold uppercase tracking-wide text-muted-foreground">{t("DRYER STATUS")}</div>
-                <div><span className="text-muted-foreground">{t("Status:")}</span> {currentStatusLabel}</div>
-                <div><span className="text-muted-foreground">{t("Started:")}</span> {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}</div>
-                <div><span className="text-muted-foreground">{t("Ended:")}</span> {endedAt ? fmtDateTime(new Date(endedAt)) : "—"}</div>
+                <div className="font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("DRYER STATUS")}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Status:")}</span> {currentStatusLabel}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Started:")}</span>{" "}
+                  {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Ended:")}</span>{" "}
+                  {endedAt ? fmtDateTime(new Date(endedAt)) : "—"}
+                </div>
               </div>
 
               <div className="mt-3 flex justify-center">
-                <Button className="thumb-bar" type="button" size="sm" variant="outline" onClick={() => setFlipped(false)}>
-                  {t("BACK TO DRYER")}</Button>
+                <Button
+                  className="thumb-bar"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setFlipped(false)}
+                >
+                  {t("BACK TO DRYER")}
+                </Button>
               </div>
             </div>
           </div>
@@ -1904,20 +2489,20 @@ function PlantPage() {
 
   function DryerFlipCard({ dryer }: { dryer: any }) {
     const dryerId = String(dryer.id);
-    
+
     // Read flipped state from global store, default to false
     const [flipped, setFlipped] = useState(() => {
       const stored = dryerFlipStateStore.get(dryerId);
       console.log(`[DRYER_${dryerId}] init from store:`, stored ?? false);
       return stored ?? false;
     });
-    
+
     // Whenever flipped changes, persist to global store
     useEffect(() => {
       dryerFlipStateStore.set(dryerId, flipped);
       console.log(`[DRYER_${dryerId}] saved to store:`, flipped);
     }, [flipped, dryerId]);
-    
+
     const [lastFlipTime, setLastFlipTime] = useState(0);
     const [now, setNow] = useState(Date.now());
     const batches = getAssignedPlantBatchesForDryer(dryer);
@@ -1925,44 +2510,64 @@ function PlantPage() {
       () =>
         (dryerRuns ?? [])
           .filter((run: any) => String(run.dryer_id) === String(dryer.id))
-          .sort((a: any, b: any) => new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime()),
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
+          ),
       [dryerRuns, dryer.id],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;
     // Get first run (earliest started_at time) - it's the last element in the sorted array
-    const firstRun = dryerRunHistory.length > 0 ? dryerRunHistory[dryerRunHistory.length - 1] : null;
+    const firstRun =
+      dryerRunHistory.length > 0 ? dryerRunHistory[dryerRunHistory.length - 1] : null;
     // Calculate total run time by summing all completed run durations
     const totalRunTimeSeconds = dryerRunHistory.reduce((total: number, run: any) => {
       if (run.started_at && run.ended_at) {
-        const duration = Math.max(0, Math.floor((new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000));
+        const duration = Math.max(
+          0,
+          Math.floor(
+            (new Date(run.ended_at).getTime() - new Date(run.started_at).getTime()) / 1000,
+          ),
+        );
         return total + duration;
       }
       return total;
     }, 0);
-    const isRunning = String(dryer.dryer_operating_status ?? (activeRun ? "running" : "off")).toLowerCase() === "running";
+    const isRunning =
+      String(dryer.dryer_operating_status ?? (activeRun ? "running" : "off")).toLowerCase() ===
+      "running";
     const currentStatusLabel = isRunning ? "RUNNING" : "OFF";
     const startedAt = activeRun?.started_at ?? lastRun?.started_at ?? null;
-    const endedAt = activeRun ? null : lastRun?.ended_at ?? null;
+    const endedAt = activeRun ? null : (lastRun?.ended_at ?? null);
 
-    const handleCardSurfaceClick = (event: React.MouseEvent<HTMLDivElement>, nextState: boolean) => {
+    const handleCardSurfaceClick = (
+      event: React.MouseEvent<HTMLDivElement>,
+      nextState: boolean,
+    ) => {
       const target = event.target as HTMLElement | null;
       if (event.defaultPrevented || !target) return;
       if (
-        target.closest("button, input, select, textarea, a, [role='button'], [data-no-card-flip='true']") ||
+        target.closest(
+          "button, input, select, textarea, a, [role='button'], [data-no-card-flip='true']",
+        ) ||
         target.closest("[data-analysis-dialog-trigger='true']")
       ) {
         return;
       }
-      
+
       // Prevent rapid flipping (within 450ms of last flip)
       const now = Date.now();
       if (now - lastFlipTime < 450) {
         console.log("BLOCKED_RAPID_FLIP", { now, lastFlipTime, diff: now - lastFlipTime });
         return;
       }
-      
-      console.log("FLIP_TRIGGERED", { nextState, currentFlipped: flipped, targetOpposite: nextState !== flipped });
+
+      console.log("FLIP_TRIGGERED", {
+        nextState,
+        currentFlipped: flipped,
+        targetOpposite: nextState !== flipped,
+      });
       console.log("FLIP_STACK_TRACE", new Error().stack);
       event.stopPropagation();
       setFlipped(nextState);
@@ -1977,7 +2582,13 @@ function PlantPage() {
         driedBatchNumber: batchInfo.batch_number,
         sessionId: null,
       });
-      setDryAnalysisFormData({ stage: resolvedStage, broken: "", rice: "", discolour_grain: "", moisture: "" });
+      setDryAnalysisFormData({
+        stage: resolvedStage,
+        broken: "",
+        rice: "",
+        discolour_grain: "",
+        moisture: "",
+      });
       setDryAnalysisValidationError("");
       setDryAnalysisModalOpen(true);
     };
@@ -1985,7 +2596,13 @@ function PlantPage() {
     const closeDryAnalysisDialog = () => {
       setDryAnalysisModalOpen(false);
       setSelectedDriedPlantBatchForAnalysis(null);
-      setDryAnalysisFormData({ stage: "before", broken: "", rice: "", discolour_grain: "", moisture: "" });
+      setDryAnalysisFormData({
+        stage: "before",
+        broken: "",
+        rice: "",
+        discolour_grain: "",
+        moisture: "",
+      });
       setDryAnalysisValidationError("");
     };
 
@@ -2002,9 +2619,16 @@ function PlantPage() {
         // Second priority: most recent run's dried batch IF material remains (dryer is OFF but material present)
         for (const run of dryerRunHistory) {
           if (run.dried_plant_batch_id) {
-            const batch = driedPlantBatches?.find((b: any) => String(b.id) === String(run.dried_plant_batch_id));
+            const batch = driedPlantBatches?.find(
+              (b: any) => String(b.id) === String(run.dried_plant_batch_id),
+            );
             // Check if batch still has material (remaining_quantity > 0)
-            if (batch && Number(batch.remaining_quantity ?? (batch.total_quantity - (batch.unloaded_quantity || 0))) > 0) {
+            if (
+              batch &&
+              Number(
+                batch.remaining_quantity ?? batch.total_quantity - (batch.unloaded_quantity || 0),
+              ) > 0
+            ) {
               driedBatchId = run.dried_plant_batch_id;
               break; // Use the most recent batch with material
             }
@@ -2015,7 +2639,14 @@ function PlantPage() {
       // Return batch details if found, else null
       if (!driedBatchId) return null;
       return getDriedBatchDetails(driedBatchId);
-    }, [activeRun, dryerRunHistory, driedPlantBatches, driedBatchSourcesByBatchId, plantBatchById, dryingEvents]);
+    }, [
+      activeRun,
+      dryerRunHistory,
+      driedPlantBatches,
+      driedBatchSourcesByBatchId,
+      plantBatchById,
+      dryingEvents,
+    ]);
     const cardRunTimeSeconds = getCurrentDryerBatchRuntimeSeconds(
       dryerRunHistory,
       driedBatchInfo?.id ?? null,
@@ -2032,16 +2663,36 @@ function PlantPage() {
       return () => window.clearInterval(timerId);
     }, [isRunning]);
 
-    const runningSeconds = startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0;
-    const lastRunDurationSeconds = startedAt && endedAt ? Math.max(0, Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000)) : 0;
+    const runningSeconds = startedAt
+      ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000))
+      : 0;
+    const lastRunDurationSeconds =
+      startedAt && endedAt
+        ? Math.max(
+            0,
+            Math.floor((new Date(endedAt).getTime() - new Date(startedAt).getTime()) / 1000),
+          )
+        : 0;
     const activeEvents = getCurrentSessionEventsForDryer(String(dryer.id));
     const dryerInventory = useMemo(
-      () => withDryerBatchHistory(
-        dryer,
-        buildCurrentDryerEntries(String(dryer.id), Number(dryer.quantity || 0), dryingEvents ?? []),
+      () =>
+        withDryerBatchHistory(
+          dryer,
+          buildCurrentDryerEntries(
+            String(dryer.id),
+            Number(dryer.quantity || 0),
+            dryingEvents ?? [],
+          ),
+          driedBatchInfo?.id ?? null,
+        ),
+      [
+        dryer.id,
+        dryer.quantity,
+        dryingEvents,
+        dryerHoldingEntries,
+        plantBatchById,
         driedBatchInfo?.id ?? null,
-      ),
-      [dryer.id, dryer.quantity, dryingEvents, dryerHoldingEntries, plantBatchById, driedBatchInfo?.id ?? null],
+      ],
     );
     const directSessionMeta = dryer?.drying_session_id
       ? resolveSessionProcessAndVariety(String(dryer.drying_session_id))
@@ -2049,26 +2700,38 @@ function PlantPage() {
     const cardProcesses = Array.from(
       new Set(
         [
-          ...(driedBatchInfo?.uniqueProcesses?.length ? driedBatchInfo.uniqueProcesses.map((p: string) => normalizeProcess(p)) : []),
-          ...(activeEvents.map((event: any) => normalizeProcess(event.paddy_issued_for_production?.process || "raw rice")).filter(Boolean)),
+          ...(driedBatchInfo?.uniqueProcesses?.length
+            ? driedBatchInfo.uniqueProcesses.map((p: string) => normalizeProcess(p))
+            : []),
+          ...activeEvents
+            .map((event: any) =>
+              normalizeProcess(event.paddy_issued_for_production?.process || "raw rice"),
+            )
+            .filter(Boolean),
           ...(directSessionMeta.process ? [normalizeProcess(directSessionMeta.process)] : []),
-        ].filter(Boolean)
-      )
+        ].filter(Boolean),
+      ),
     ).map((p: string) => sentenceCaseProcess(p));
-    const cardVarieties = Array.from(new Set([
-      ...(driedBatchInfo?.uniqueVarieties?.length ? driedBatchInfo.uniqueVarieties : []),
-      ...(activeEvents.map((event: any) => event.paddy_issued_for_production?.paddy_batches?.variety).filter(Boolean)),
-      ...(directSessionMeta.variety ? [directSessionMeta.variety] : []),
-    ].filter(Boolean)));
+    const cardVarieties = Array.from(
+      new Set(
+        [
+          ...(driedBatchInfo?.uniqueVarieties?.length ? driedBatchInfo.uniqueVarieties : []),
+          ...activeEvents
+            .map((event: any) => event.paddy_issued_for_production?.paddy_batches?.variety)
+            .filter(Boolean),
+          ...(directSessionMeta.variety ? [directSessionMeta.variety] : []),
+        ].filter(Boolean),
+      ),
+    );
 
     // Calculate data-driven activity status (derived from actual state, not UI clicks)
     const driedBatchId = driedBatchInfo?.id;
     const derivedActivityStatus = getDryerActivityDisplayStatus({
       isRunning,
       activityStatus: dryer.activity_status,
-      hasActiveUnload: Boolean(driedBatchId) && activeUnloadBatches.some(
-        (batch) => String(batch.driedBatchId) === String(driedBatchId),
-      ),
+      hasActiveUnload:
+        Boolean(driedBatchId) &&
+        activeUnloadBatches.some((batch) => String(batch.driedBatchId) === String(driedBatchId)),
       hasCurrentBatch: Boolean(driedBatchId),
       quantity: dryer.quantity,
     });
@@ -2099,7 +2762,11 @@ function PlantPage() {
                 graphicHeight="h-[170px]"
                 graphicWidth="w-[110px]"
                 activity={derivedActivityStatus.status}
-                processDoneLabel={Number(dryer.quantity || 0) > 0 ? dryerProcessDoneById.get(String(dryer.id)) || "" : ""}
+                processDoneLabel={
+                  Number(dryer.quantity || 0) > 0
+                    ? dryerProcessDoneById.get(String(dryer.id)) || ""
+                    : ""
+                }
                 total_run_time_seconds={cardRunTimeSeconds}
                 loadedAtProp={dryer.loaded_at}
                 loading_qty_qtl={dryer.loading_qty_qtl}
@@ -2115,25 +2782,50 @@ function PlantPage() {
               <div className="flex-1 rounded-md border border-slate-200 bg-slate-50 p-2 text-[11px] space-y-2">
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
                   <span>{t("PHYSICAL DRYER")}</span>
-                  <span className={`font-semibold ${isRunning ? "text-emerald-700" : "text-slate-700"}`}>{currentStatusLabel}</span>
+                  <span
+                    className={`font-semibold ${isRunning ? "text-emerald-700" : "text-slate-700"}`}
+                  >
+                    {currentStatusLabel}
+                  </span>
                 </div>
-                
+
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
                   <span>{t("ACTIVITY")}</span>
-                  <span className={`font-semibold ${derivedActivityStatus.color}`}>{derivedActivityStatus.status}</span>
+                  <span className={`font-semibold ${derivedActivityStatus.color}`}>
+                    {derivedActivityStatus.status}
+                  </span>
                 </div>
-                
+
                 {isRunning ? (
                   <div className="mt-2 space-y-1">
-                    <div><span className="text-muted-foreground">{t("Started:")}</span> {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Running For:")}</span> {startedAt ? formatDurationHHMMSS(runningSeconds) : "00:00:00"}</div>
-                    <div><span className="text-muted-foreground">{t("Ended:")}</span> —</div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Started:")}</span>{" "}
+                      {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Running For:")}</span>{" "}
+                      {startedAt ? formatDurationHHMMSS(runningSeconds) : "00:00:00"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Ended:")}</span> —
+                    </div>
                   </div>
                 ) : (
                   <div className="mt-2 space-y-1">
-                    <div><span className="text-muted-foreground">{t("First Run Started:")}</span> {firstRun?.started_at ? fmtDateTime(new Date(firstRun.started_at)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Last Run Ended:")}</span> {lastRun?.ended_at ? fmtDateTime(new Date(lastRun.ended_at)) : "—"}</div>
-                    <div><span className="text-muted-foreground">{t("Total Run Time:")}</span> {dryerRunHistory.length > 0 ? formatDurationHHMMSS(totalRunTimeSeconds) : "00:00:00"}</div>
+                    <div>
+                      <span className="text-muted-foreground">{t("First Run Started:")}</span>{" "}
+                      {firstRun?.started_at ? fmtDateTime(new Date(firstRun.started_at)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Last Run Ended:")}</span>{" "}
+                      {lastRun?.ended_at ? fmtDateTime(new Date(lastRun.ended_at)) : "—"}
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("Total Run Time:")}</span>{" "}
+                      {dryerRunHistory.length > 0
+                        ? formatDurationHHMMSS(totalRunTimeSeconds)
+                        : "00:00:00"}
+                    </div>
                   </div>
                 )}
               </div>
@@ -2166,15 +2858,28 @@ function PlantPage() {
                       qc.invalidateQueries({ queryKey: ["analysis-records"] });
                       const payload = Array.isArray(data) ? data[0] : data;
                       if (payload?.run_number) {
-                        toast.success(t("{action} — Dry Run {run_number}", { action: isRunning ? "Dryer stopped" : "Dryer started", run_number: payload.run_number }));
+                        toast.success(
+                          t("{action} — Dry Run {run_number}", {
+                            action: isRunning ? "Dryer stopped" : "Dryer started",
+                            run_number: payload.run_number,
+                          }),
+                        );
                       } else {
                         toast.success(isRunning ? "Dryer stopped" : "Dryer started");
                       }
                     } catch (err) {
                       const supabaseErr = (err as any)?.error || err;
-                      const message = (supabaseErr?.message || supabaseErr?.details || String(err)) || "Failed to update dryer status";
-                      const fullError = `${message}${supabaseErr?.hint ? ` (${supabaseErr.hint})` : ''}`;
-                      console.error("START/STOP DRYER ERROR:", { error: err, supabaseError: supabaseErr, fullError });
+                      const message =
+                        supabaseErr?.message ||
+                        supabaseErr?.details ||
+                        String(err) ||
+                        "Failed to update dryer status";
+                      const fullError = `${message}${supabaseErr?.hint ? ` (${supabaseErr.hint})` : ""}`;
+                      console.error("START/STOP DRYER ERROR:", {
+                        error: err,
+                        supabaseError: supabaseErr,
+                        fullError,
+                      });
                       toast.error(fullError);
                     }
                   }}
@@ -2193,7 +2898,8 @@ function PlantPage() {
                     setFlipped(true);
                   }}
                 >
-                  {t("VIEW BATCH")}</Button>
+                  {t("VIEW BATCH")}
+                </Button>
               </div>
             </div>
           </div>
@@ -2205,29 +2911,47 @@ function PlantPage() {
             <div className="flex h-full flex-col">
               {driedBatchInfo ? (
                 <>
-                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dried Plant Batch")}</div>
+                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("Dried Plant Batch")}
+                  </div>
                   <div className="mt-2 flex-1 space-y-3 overflow-y-auto pr-1">
                     <div className="rounded border border-green-200 bg-green-50 p-2 text-green-900">
                       <div className="text-[11px] font-semibold leading-tight">
-                        {t("DRIED PLANT BATCH")}{' '}{driedBatchInfo.batch_number}
+                        {t("DRIED PLANT BATCH")} {driedBatchInfo.batch_number}
                       </div>
                       <div className="mt-1 space-y-1 text-[11px]">
-                        <div>{t("Total Quantity:")}{' '}{ton(driedBatchInfo.total_quantity || 0)}</div>
-                        <div>{t("Remaining:")}{' '}{ton(Number(driedBatchInfo.remaining_quantity ?? (Number(driedBatchInfo.total_quantity || 0) - Number(driedBatchInfo.unloaded_quantity || 0))))}</div>
+                        <div>
+                          {t("Total Quantity:")} {ton(driedBatchInfo.total_quantity || 0)}
+                        </div>
+                        <div>
+                          {t("Remaining:")}{" "}
+                          {ton(
+                            Number(
+                              driedBatchInfo.remaining_quantity ??
+                                Number(driedBatchInfo.total_quantity || 0) -
+                                  Number(driedBatchInfo.unloaded_quantity || 0),
+                            ),
+                          )}
+                        </div>
                         {formatBatchProcessTimes(driedBatchInfo.id) && (
                           <div>
-                            <span className="text-muted-foreground">{t("Process Done")}:</span> {formatBatchProcessTimes(driedBatchInfo.id)}
+                            <span className="text-muted-foreground">{t("Process Done")}:</span>{" "}
+                            {formatBatchProcessTimes(driedBatchInfo.id)}
                           </div>
                         )}
                         <BatchHistory batchId={driedBatchInfo.id} showTotals={false} />
                         {driedBatchInfo.uniqueProcesses.length > 0 && (
                           <div>
-                            <span className="text-muted-foreground">{t("Processes:")}</span> {driedBatchInfo.uniqueProcesses.map((p: string) => sentenceCaseProcess(normalizeProcess(p))).join(", ")}
+                            <span className="text-muted-foreground">{t("Processes:")}</span>{" "}
+                            {driedBatchInfo.uniqueProcesses
+                              .map((p: string) => sentenceCaseProcess(normalizeProcess(p)))
+                              .join(", ")}
                           </div>
                         )}
                         {driedBatchInfo.uniqueVarieties.length > 0 && (
                           <div>
-                            <span className="text-muted-foreground">{t("Varieties:")}</span> {driedBatchInfo.uniqueVarieties.join(", ")}
+                            <span className="text-muted-foreground">{t("Varieties:")}</span>{" "}
+                            {driedBatchInfo.uniqueVarieties.join(", ")}
                           </div>
                         )}
                       </div>
@@ -2235,91 +2959,169 @@ function PlantPage() {
 
                     {driedBatchInfo.sourceDetails && driedBatchInfo.sourceDetails.length > 0 && (
                       <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Source Plant Batches")}</div>
+                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {t("Source Plant Batches")}
+                        </div>
                         <div className="mt-2 space-y-1">
                           {driedBatchInfo.sourceDetails.map((source: any, idx: number) => (
-                            <div key={idx} className="rounded border border-slate-300 bg-white p-1 text-[10px]">
-                              <div className="font-semibold">{t("PB")}{source.plantBatchNumber}</div>
-                              <div>{t("Qty:")}{' '}{ton(source.sourceQuantity || 0)}</div>
-                              {source.process && <div>{t("Process:")}{' '}{sentenceCaseProcess(normalizeProcess(source.process))}</div>}
-                              {source.variety && <div>{t("Variety:")}{' '}{source.variety}</div>}
+                            <div
+                              key={idx}
+                              className="rounded border border-slate-300 bg-white p-1 text-[10px]"
+                            >
+                              <div className="font-semibold">
+                                {t("PB")}
+                                {source.plantBatchNumber}
+                              </div>
+                              <div>
+                                {t("Qty:")} {ton(source.sourceQuantity || 0)}
+                              </div>
+                              {source.process && (
+                                <div>
+                                  {t("Process:")}{" "}
+                                  {sentenceCaseProcess(normalizeProcess(source.process))}
+                                </div>
+                              )}
+                              {source.variety && (
+                                <div>
+                                  {t("Variety:")} {source.variety}
+                                </div>
+                              )}
                             </div>
                           ))}
                         </div>
                       </div>
                     )}
 
-                    {driedBatchInfo.dryerRunHistory && driedBatchInfo.dryerRunHistory.length > 0 && (
-                      <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Source Batch Analysis")}</div>
-                        <div className="mt-2 space-y-2">
-                          {driedBatchInfo.sourceDetails && driedBatchInfo.sourceDetails.length > 0 ? (
-                            driedBatchInfo.sourceDetails.map((source: any, srcIdx: number) => {
-                              const analysisRecords = source.analysisRecords || [];
-                              const beforeRecord = analysisRecords.find((r: any) => r.stage === "before") || analysisRecords[0];
-                              
+                    {driedBatchInfo.dryerRunHistory &&
+                      driedBatchInfo.dryerRunHistory.length > 0 && (
+                        <div className="rounded border border-slate-200 bg-slate-50 p-2">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {t("Source Batch Analysis")}
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            {driedBatchInfo.sourceDetails &&
+                            driedBatchInfo.sourceDetails.length > 0 ? (
+                              driedBatchInfo.sourceDetails.map((source: any, srcIdx: number) => {
+                                const analysisRecords = source.analysisRecords || [];
+                                const beforeRecord =
+                                  analysisRecords.find((r: any) => r.stage === "before") ||
+                                  analysisRecords[0];
+
+                                return (
+                                  <div
+                                    key={srcIdx}
+                                    className="rounded border border-slate-300 bg-white p-2 text-[10px]"
+                                  >
+                                    <div className="font-semibold">
+                                      {t("PB")}
+                                      {source.plantBatchNumber} — {ton(source.sourceQuantity || 0)}
+                                    </div>
+                                    {beforeRecord ? (
+                                      <>
+                                        <div className="text-slate-600">
+                                          {beforeRecord.stage === "before"
+                                            ? "Before Drying"
+                                            : beforeRecord.stage === "during"
+                                              ? "During Drying"
+                                              : "After Drying"}
+                                        </div>
+                                        <div className="mt-1 text-slate-700">
+                                          {beforeRecord.broken != null
+                                            ? `${beforeRecord.broken}% Broken`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.rice != null
+                                            ? `${beforeRecord.rice}% Rice`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.discolour_grain != null
+                                            ? `${beforeRecord.discolour_grain}% Discolour`
+                                            : "—"}{" "}
+                                          |{" "}
+                                          {beforeRecord.moisture != null
+                                            ? `${beforeRecord.moisture}% Moisture`
+                                            : "—"}
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <div className="mt-1 text-slate-500">
+                                        {t("No analysis recorded")}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <div className="text-[10px] text-muted-foreground">
+                                {t("No source batches")}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                    {driedBatchInfo.dryerRunHistory &&
+                      driedBatchInfo.dryerRunHistory.length > 0 && (
+                        <div className="rounded border border-slate-200 bg-slate-50 p-2">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {t("Dryer Run History")}
+                          </div>
+                          <div className="mt-2 space-y-2">
+                            {driedBatchInfo.dryerRunHistory.map((run: any, idx: number) => {
+                              const runStartedAt = run.started_at ? new Date(run.started_at) : null;
+                              const runEndedAt = run.ended_at ? new Date(run.ended_at) : null;
+                              const isCurrentCycle = !run.ended_at;
+                              const durationSeconds =
+                                runStartedAt && runEndedAt
+                                  ? Math.max(
+                                      0,
+                                      Math.floor(
+                                        (runEndedAt.getTime() - runStartedAt.getTime()) / 1000,
+                                      ),
+                                    )
+                                  : runStartedAt && isCurrentCycle
+                                    ? Math.max(0, Math.floor((now - runStartedAt.getTime()) / 1000))
+                                    : 0;
+
                               return (
-                                <div key={srcIdx} className="rounded border border-slate-300 bg-white p-2 text-[10px]">
-                                  <div className="font-semibold">{t("PB")}{source.plantBatchNumber} — {ton(source.sourceQuantity || 0)}</div>
-                                  {beforeRecord ? (
-                                    <>
-                                      <div className="text-slate-600">
-                                        {beforeRecord.stage === "before" ? "Before Drying" : beforeRecord.stage === "during" ? "During Drying" : "After Drying"}
-                                      </div>
-                                      <div className="mt-1 text-slate-700">
-                                        {beforeRecord.broken != null ? `${beforeRecord.broken}% Broken` : "—"} | {beforeRecord.rice != null ? `${beforeRecord.rice}% Rice` : "—"} | {beforeRecord.discolour_grain != null ? `${beforeRecord.discolour_grain}% Discolour` : "—"} | {beforeRecord.moisture != null ? `${beforeRecord.moisture}% Moisture` : "—"}
-                                      </div>
-                                    </>
+                                <div
+                                  key={`${run.id ?? idx}`}
+                                  className="rounded border border-slate-300 bg-white p-2 text-[10px]"
+                                >
+                                  <div className="font-semibold">
+                                    {t("Cycle")} {run.run_number ?? idx + 1}
+                                  </div>
+                                  <div>
+                                    {t("Started:")}{" "}
+                                    {run.started_at ? fmtDateTime(runStartedAt) : "—"}
+                                  </div>
+                                  <div>
+                                    {t("Ended:")} {run.ended_at ? fmtDateTime(runEndedAt) : "—"}
+                                  </div>
+                                  {isCurrentCycle ? (
+                                    <div>
+                                      {t("Running For:")} {formatDurationHHMMSS(durationSeconds)}
+                                    </div>
                                   ) : (
-                                    <div className="mt-1 text-slate-500">{t("No analysis recorded")}</div>
+                                    <div>
+                                      {t("Duration:")} {formatDurationHHMMSS(durationSeconds)}
+                                    </div>
                                   )}
                                 </div>
                               );
-                            })
-                          ) : (
-                            <div className="text-[10px] text-muted-foreground">{t("No source batches")}</div>
-                          )}
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
-
-                    {driedBatchInfo.dryerRunHistory && driedBatchInfo.dryerRunHistory.length > 0 && (
-                      <div className="rounded border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dryer Run History")}</div>
-                        <div className="mt-2 space-y-2">
-                          {driedBatchInfo.dryerRunHistory.map((run: any, idx: number) => {
-                            const runStartedAt = run.started_at ? new Date(run.started_at) : null;
-                            const runEndedAt = run.ended_at ? new Date(run.ended_at) : null;
-                            const isCurrentCycle = !run.ended_at;
-                            const durationSeconds = runStartedAt && runEndedAt
-                              ? Math.max(0, Math.floor((runEndedAt.getTime() - runStartedAt.getTime()) / 1000))
-                              : runStartedAt && isCurrentCycle
-                                ? Math.max(0, Math.floor((now - runStartedAt.getTime()) / 1000))
-                                : 0;
-
-                            return (
-                              <div key={`${run.id ?? idx}`} className="rounded border border-slate-300 bg-white p-2 text-[10px]">
-                                <div className="font-semibold">{t("Cycle")}{' '}{run.run_number ?? idx + 1}</div>
-                                <div>{t("Started:")}{' '}{run.started_at ? fmtDateTime(runStartedAt) : "—"}</div>
-                                <div>{t("Ended:")}{' '}{run.ended_at ? fmtDateTime(runEndedAt) : "—"}</div>
-                                {isCurrentCycle ? (
-                                  <div>{t("Running For:")}{' '}{formatDurationHHMMSS(durationSeconds)}</div>
-                                ) : (
-                                  <div>{t("Duration:")}{' '}{formatDurationHHMMSS(durationSeconds)}</div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                      )}
 
                     {(() => {
                       const batchAnalysis = getAnalysisRecordsForDriedBatch(driedBatchInfo.id);
                       return (
                         <div className="rounded border border-slate-200 bg-slate-50 p-2">
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Dried Plant Batch Analysis")}</div>
+                            <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              {t("Dried Plant Batch Analysis")}
+                            </div>
                             <Button
                               type="button"
                               size="sm"
@@ -2339,7 +3141,8 @@ function PlantPage() {
                                 openDryAnalysisDialog(driedBatchInfo);
                               }}
                             >
-                              {t("+ ADD ANALYSIS")}</Button>
+                              {t("+ ADD ANALYSIS")}
+                            </Button>
                           </div>
 
                           {batchAnalysis.length > 0 || driedBatchInfo.combinedAnalysis ? (
@@ -2347,40 +3150,95 @@ function PlantPage() {
                               <table className="w-full border-collapse text-[10px]">
                                 <thead>
                                   <tr className="border-b border-slate-300">
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Stage")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Broken")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Rice")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Discolour Grain")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Moisture")}</th>
-                                    <th className="py-1 text-left font-semibold text-slate-700">{t("Recorded")}</th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Stage")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Broken")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Rice")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Discolour Grain")}
+                                    </th>
+                                    <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                      {t("Moisture")}
+                                    </th>
+                                    <th className="py-1 text-left font-semibold text-slate-700">
+                                      {t("Recorded")}
+                                    </th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {driedBatchInfo.combinedAnalysis && (
                                     <tr className="border-b border-blue-200 bg-blue-50">
-                                      <td className="py-1 pr-2 font-semibold text-blue-900">{t("Combined Pre-Drying")}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.broken != null ? `${driedBatchInfo.combinedAnalysis.broken}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.rice != null ? `${driedBatchInfo.combinedAnalysis.rice}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.discolour_grain != null ? `${driedBatchInfo.combinedAnalysis.discolour_grain}%` : "—"}</td>
-                                      <td className="py-1 pr-2 text-blue-900">{driedBatchInfo.combinedAnalysis.moisture != null ? `${driedBatchInfo.combinedAnalysis.moisture}%` : "—"}</td>
+                                      <td className="py-1 pr-2 font-semibold text-blue-900">
+                                        {t("Combined Pre-Drying")}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.broken != null
+                                          ? `${driedBatchInfo.combinedAnalysis.broken}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.rice != null
+                                          ? `${driedBatchInfo.combinedAnalysis.rice}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.discolour_grain != null
+                                          ? `${driedBatchInfo.combinedAnalysis.discolour_grain}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2 text-blue-900">
+                                        {driedBatchInfo.combinedAnalysis.moisture != null
+                                          ? `${driedBatchInfo.combinedAnalysis.moisture}%`
+                                          : "—"}
+                                      </td>
                                       <td className="py-1 text-blue-900">—</td>
                                     </tr>
                                   )}
                                   {batchAnalysis.map((record: any, idx: number) => (
-                                    <tr key={`${record.id ?? idx}`} className="border-b border-slate-200">
-                                      <td className="py-1 pr-2">{record.stage === "before" ? "Before Drying" : record.stage === "during" ? "During Drying" : "After Drying"}</td>
-                                      <td className="py-1 pr-2">{record.broken != null ? `${record.broken}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.rice != null ? `${record.rice}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.discolour_grain != null ? `${record.discolour_grain}%` : "—"}</td>
-                                      <td className="py-1 pr-2">{record.moisture != null ? `${record.moisture}%` : "—"}</td>
-                                      <td className="py-1 text-slate-500">{record.created_at ? fmtDateTime(new Date(record.created_at)) : "—"}</td>
+                                    <tr
+                                      key={`${record.id ?? idx}`}
+                                      className="border-b border-slate-200"
+                                    >
+                                      <td className="py-1 pr-2">
+                                        {record.stage === "before"
+                                          ? "Before Drying"
+                                          : record.stage === "during"
+                                            ? "During Drying"
+                                            : "After Drying"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.broken != null ? `${record.broken}%` : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.rice != null ? `${record.rice}%` : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.discolour_grain != null
+                                          ? `${record.discolour_grain}%`
+                                          : "—"}
+                                      </td>
+                                      <td className="py-1 pr-2">
+                                        {record.moisture != null ? `${record.moisture}%` : "—"}
+                                      </td>
+                                      <td className="py-1 text-slate-500">
+                                        {record.created_at
+                                          ? fmtDateTime(new Date(record.created_at))
+                                          : "—"}
+                                      </td>
                                     </tr>
                                   ))}
                                 </tbody>
                               </table>
                             </div>
                           ) : (
-                            <div className="text-[10px] text-muted-foreground">{t("No analysis recorded for this batch")}</div>
+                            <div className="text-[10px] text-muted-foreground">
+                              {t("No analysis recorded for this batch")}
+                            </div>
                           )}
                         </div>
                       );
@@ -2389,11 +3247,15 @@ function PlantPage() {
                 </>
               ) : (
                 <>
-                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Plant Batches")}</div>
+                  <div className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("Plant Batches")}
+                  </div>
                   <div className="mt-2 flex-1 space-y-2 overflow-y-auto pr-1">
                     {batches.length > 0 ? (
                       batches.map((entry: any, index: number) => {
-                        const detail = entry.sessionId ? getDetailedBatchInfoForSession(entry.sessionId) : null;
+                        const detail = entry.sessionId
+                          ? getDetailedBatchInfoForSession(entry.sessionId)
+                          : null;
                         const batchProcess = detail?.process ?? entry.process;
                         const batchVariety = detail?.variety ?? entry.variety;
                         return (
@@ -2402,7 +3264,9 @@ function PlantPage() {
                             type="button"
                             className="w-full rounded border border-amber-200 bg-amber-50 p-2 text-left text-amber-900 transition hover:bg-amber-100"
                             onClick={() => {
-                              const detail = entry.sessionId ? getDetailedBatchInfoForSession(entry.sessionId) : null;
+                              const detail = entry.sessionId
+                                ? getDetailedBatchInfoForSession(entry.sessionId)
+                                : null;
                               setSelectedDryBatchInfo({
                                 dryerName: dryer.name,
                                 dryerId: dryer.id,
@@ -2421,32 +3285,62 @@ function PlantPage() {
                             }}
                           >
                             <div className="text-[11px] font-semibold leading-tight">
-                              {entry.plantBatchNumber !== undefined && entry.plantBatchNumber !== null ? `PLANT BATCH ${entry.plantBatchNumber}` : "PLANT BATCH"}
+                              {entry.plantBatchNumber !== undefined &&
+                              entry.plantBatchNumber !== null
+                                ? `PLANT BATCH ${entry.plantBatchNumber}`
+                                : "PLANT BATCH"}
                             </div>
-                            <div className="mt-1 text-[11px]">{t("Quantity:")}{' '}{ton(entry.quantity || 0)}</div>
-                            <div className="text-[11px]">{t("Process:")}{' '}{batchProcess ? sentenceCaseProcess(normalizeProcess(batchProcess)) : "—"}</div>
-                            <div className="text-[11px]">{t("Variety:")}{' '}{batchVariety || "—"}</div>
+                            <div className="mt-1 text-[11px]">
+                              {t("Quantity:")} {ton(entry.quantity || 0)}
+                            </div>
+                            <div className="text-[11px]">
+                              {t("Process:")}{" "}
+                              {batchProcess
+                                ? sentenceCaseProcess(normalizeProcess(batchProcess))
+                                : "—"}
+                            </div>
+                            <div className="text-[11px]">
+                              {t("Variety:")} {batchVariety || "—"}
+                            </div>
                           </button>
                         );
                       })
                     ) : (
                       <div className="rounded border border-dashed border-border p-2 text-center text-[11px] text-muted-foreground">
-                        {t("No plant batches")}</div>
+                        {t("No plant batches")}
+                      </div>
                     )}
                   </div>
                 </>
               )}
 
               <div className="mt-3 space-y-2 rounded-md border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-700">
-                <div className="font-semibold uppercase tracking-wide text-muted-foreground">{t("DRYER RUN STATUS")}</div>
-                <div><span className="text-muted-foreground">{t("Status:")}</span> {currentStatusLabel}</div>
-                <div><span className="text-muted-foreground">{t("Started:")}</span> {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}</div>
-                <div><span className="text-muted-foreground">{t("Ended:")}</span> {endedAt ? fmtDateTime(new Date(endedAt)) : "—"}</div>
+                <div className="font-semibold uppercase tracking-wide text-muted-foreground">
+                  {t("DRYER RUN STATUS")}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Status:")}</span> {currentStatusLabel}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Started:")}</span>{" "}
+                  {startedAt ? fmtDateTime(new Date(startedAt)) : "—"}
+                </div>
+                <div>
+                  <span className="text-muted-foreground">{t("Ended:")}</span>{" "}
+                  {endedAt ? fmtDateTime(new Date(endedAt)) : "—"}
+                </div>
               </div>
 
               <div className="mt-3 flex justify-center">
-                <Button className="thumb-bar" type="button" size="sm" variant="outline" onClick={() => setFlipped(false)}>
-                  {t("BACK TO DRYER")}</Button>
+                <Button
+                  className="thumb-bar"
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setFlipped(false)}
+                >
+                  {t("BACK TO DRYER")}
+                </Button>
               </div>
             </div>
           </div>
@@ -2461,7 +3355,10 @@ function PlantPage() {
       return;
     }
 
-    if (!selectedDryerId || !holdingDryers.some((d: any) => String(d.id) === String(selectedDryerId))) {
+    if (
+      !selectedDryerId ||
+      !holdingDryers.some((d: any) => String(d.id) === String(selectedDryerId))
+    ) {
       setSelectedDryerId(String(holdingDryers[0].id));
     }
   }, [holdingDryers, selectedDryerId]);
@@ -2471,22 +3368,44 @@ function PlantPage() {
     queryFn: async () => (await supabase.from("godown_lot_inventory").select("*")).data ?? [],
   });
 
-  const paddySiloNameById = useMemo(() => new Map((paddySilos ?? []).map((s: any) => [s.id, s.name])), [paddySilos]);
-  const godownsById = useMemo(() => new Map((godowns ?? []).map((g: any) => [g.id, g.name])), [godowns]);
+  const paddySiloNameById = useMemo(
+    () => new Map((paddySilos ?? []).map((s: any) => [s.id, s.name])),
+    [paddySilos],
+  );
+  const godownsById = useMemo(
+    () => new Map((godowns ?? []).map((g: any) => [g.id, g.name])),
+    [godowns],
+  );
   // The other kinds a dryer may be unloaded into once Settings allows them.
   const { data: moreUnloadPlaces = [] } = useQuery({
     queryKey: ["storage-more-unload-places"],
-    queryFn: async () => (await supabase.from("storage_places").select("id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty").in("type", ["dryer", "boiler", "rice_silo", "final_rice_silo"]).order("name")).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("storage_places")
+          .select(
+            "id, name, quantity, capacity, type, activity_status, loading_started_at, loaded_at, loading_qty_qtl, loading_process, loading_variety, drying_status, drying_qty, unloading_qty",
+          )
+          .in("type", ["dryer", "boiler", "rice_silo", "final_rice_silo"])
+          .order("name")
+      ).data ?? [],
     refetchInterval: 5000,
   });
   const allUnloadDestinations = useMemo(
-    () => [...(paddySilos ?? []), ...(cookers ?? []), ...(godowns ?? []), ...(moreUnloadPlaces as any[])],
+    () => [
+      ...(paddySilos ?? []),
+      ...(cookers ?? []),
+      ...(godowns ?? []),
+      ...(moreUnloadPlaces as any[]),
+    ],
     [paddySilos, cookers, godowns, moreUnloadPlaces],
   );
 
   const cookerUnloadDestinations = useMemo(() => {
     const items: Array<any> = [];
-    (paddySilos || []).forEach((s: any) => items.push({ ...s, type: s.type === "mill_paddy_silo" ? "mill_paddy" : "paddy" }));
+    (paddySilos || []).forEach((s: any) =>
+      items.push({ ...s, type: s.type === "mill_paddy_silo" ? "mill_paddy" : "paddy" }),
+    );
     (dryers || []).forEach((d: any) => items.push({ ...d, type: "dryer" }));
     (godowns || []).forEach((g: any) => items.push({ ...g, type: "godown" }));
     (cookers || []).forEach((c: any) => items.push({ ...c, type: "cooker" }));
@@ -2494,21 +3413,40 @@ function PlantPage() {
   }, [cookers, dryers, godowns, paddySilos]);
 
   const cookerLoadsById = useMemo(() => {
-    const map = new Map<string, { processes: Set<string>; varieties: Set<string>; totalQty: number; lastLoadedAt: string | null }>();
+    const map = new Map<
+      string,
+      {
+        processes: Set<string>;
+        varieties: Set<string>;
+        totalQty: number;
+        lastLoadedAt: string | null;
+      }
+    >();
     const cookerIds = new Set((cookers ?? []).map((c: any) => String(c.id)));
 
     (dryingEvents ?? [])
       .filter((e: any) => e.status === "unloaded" && cookerIds.has(String(e.unload_silo_id)))
       .forEach((e: any) => {
         const cookerId = String(e.unload_silo_id);
-        const existing = map.get(cookerId) ?? { processes: new Set<string>(), varieties: new Set<string>(), totalQty: 0, lastLoadedAt: null };
-        const process = e.paddy_issued_for_production?.process ? normalizeProcess(e.paddy_issued_for_production.process) : "raw rice";
+        const existing = map.get(cookerId) ?? {
+          processes: new Set<string>(),
+          varieties: new Set<string>(),
+          totalQty: 0,
+          lastLoadedAt: null,
+        };
+        const process = e.paddy_issued_for_production?.process
+          ? normalizeProcess(e.paddy_issued_for_production.process)
+          : "raw rice";
         const variety = e.paddy_issued_for_production?.paddy_batches?.variety || "—";
         existing.processes.add(process);
         if (variety) existing.varieties.add(variety);
         existing.totalQty += Number(e.qty || 0);
         const eventAt = e.unloaded_at || e.created_at;
-        if (eventAt && (!existing.lastLoadedAt || new Date(eventAt).getTime() > new Date(existing.lastLoadedAt).getTime())) {
+        if (
+          eventAt &&
+          (!existing.lastLoadedAt ||
+            new Date(eventAt).getTime() > new Date(existing.lastLoadedAt).getTime())
+        ) {
           existing.lastLoadedAt = eventAt;
         }
         map.set(cookerId, existing);
@@ -2540,15 +3478,21 @@ function PlantPage() {
       const sanitizedDiscolourGrain = discolourGrain ?? null;
       const sanitizedMoisture = moisture ?? null;
 
-      const hasAnyValue = [sanitizedBroken, sanitizedRice, sanitizedDiscolourGrain, sanitizedMoisture].some(
-        (value) => value !== null && value !== undefined && !Number.isNaN(value),
-      );
+      const hasAnyValue = [
+        sanitizedBroken,
+        sanitizedRice,
+        sanitizedDiscolourGrain,
+        sanitizedMoisture,
+      ].some((value) => value !== null && value !== undefined && !Number.isNaN(value));
 
       if (hasAnyValue) {
-        if ((sanitizedBroken !== null && (sanitizedBroken < 0 || sanitizedBroken > 100)) ||
-            (sanitizedRice !== null && (sanitizedRice < 0 || sanitizedRice > 100)) ||
-            (sanitizedDiscolourGrain !== null && (sanitizedDiscolourGrain < 0 || sanitizedDiscolourGrain > 100)) ||
-            (sanitizedMoisture !== null && (sanitizedMoisture < 0 || sanitizedMoisture > 100))) {
+        if (
+          (sanitizedBroken !== null && (sanitizedBroken < 0 || sanitizedBroken > 100)) ||
+          (sanitizedRice !== null && (sanitizedRice < 0 || sanitizedRice > 100)) ||
+          (sanitizedDiscolourGrain !== null &&
+            (sanitizedDiscolourGrain < 0 || sanitizedDiscolourGrain > 100)) ||
+          (sanitizedMoisture !== null && (sanitizedMoisture < 0 || sanitizedMoisture > 100))
+        ) {
           throw new Error(t("All entered percentage values must be between 0 and 100%"));
         }
       }
@@ -2579,7 +3523,11 @@ function PlantPage() {
       if (error) throw error;
 
       const record: AnalysisRecord = {
-        id: data?.id ?? (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `analysis-${Date.now()}`),
+        id:
+          data?.id ??
+          (typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `analysis-${Date.now()}`),
         drying_session_id: sessionId ?? null,
         dried_plant_batch_id: driedBatchId,
         stage,
@@ -2613,7 +3561,10 @@ function PlantPage() {
       if (driedBatchId) {
         const latestDriedBatchRecords = getAnalysisRecordsForDriedBatch(driedBatchId);
         if (latestDriedBatchRecords.length > 0) {
-          qc.setQueryData(["drying-analysis", driedBatchId], latestDriedBatchRecords[latestDriedBatchRecords.length - 1]);
+          qc.setQueryData(
+            ["drying-analysis", driedBatchId],
+            latestDriedBatchRecords[latestDriedBatchRecords.length - 1],
+          );
         }
       }
     },
@@ -2623,19 +3574,30 @@ function PlantPage() {
   });
 
   const recordAnalysis = useMutation({
-    mutationFn: async ({ sessionId, driedBatchId }: { sessionId?: string | null; driedBatchId?: string | null }) => {
+    mutationFn: async ({
+      sessionId,
+      driedBatchId,
+    }: {
+      sessionId?: string | null;
+      driedBatchId?: string | null;
+    }) => {
       const broken = analysisFormData.broken === "" ? null : Number(analysisFormData.broken);
       const rice = analysisFormData.rice === "" ? null : Number(analysisFormData.rice);
-      const discolourGrain = analysisFormData.discolour_grain === "" ? null : Number(analysisFormData.discolour_grain);
+      const discolourGrain =
+        analysisFormData.discolour_grain === "" ? null : Number(analysisFormData.discolour_grain);
       const moisture = analysisFormData.moisture === "" ? null : Number(analysisFormData.moisture);
 
-      const hasAnyValue = [broken, rice, discolourGrain, moisture].some((value) => value !== null && value !== undefined && !Number.isNaN(value));
+      const hasAnyValue = [broken, rice, discolourGrain, moisture].some(
+        (value) => value !== null && value !== undefined && !Number.isNaN(value),
+      );
 
       if (hasAnyValue) {
-        if ((broken !== null && (broken < 0 || broken > 100)) ||
-            (rice !== null && (rice < 0 || rice > 100)) ||
-            (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
-            (moisture !== null && (moisture < 0 || moisture > 100))) {
+        if (
+          (broken !== null && (broken < 0 || broken > 100)) ||
+          (rice !== null && (rice < 0 || rice > 100)) ||
+          (discolourGrain !== null && (discolourGrain < 0 || discolourGrain > 100)) ||
+          (moisture !== null && (moisture < 0 || moisture > 100))
+        ) {
           throw new Error(t("All entered percentage values must be between 0 and 100%"));
         }
       }
@@ -2661,7 +3623,11 @@ function PlantPage() {
         if (error) throw error;
         insertedId = data?.id ?? null;
         record = {
-          id: insertedId || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `analysis-${Date.now()}`),
+          id:
+            insertedId ||
+            (typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `analysis-${Date.now()}`),
           drying_session_id: sessionId ?? null,
           dried_plant_batch_id: driedBatchId,
           stage: analysisFormData.stage,
@@ -2695,7 +3661,11 @@ function PlantPage() {
 
       insertedId = data || null;
       record = {
-        id: insertedId || (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `analysis-${Date.now()}`),
+        id:
+          insertedId ||
+          (typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `analysis-${Date.now()}`),
         drying_session_id: sessionId,
         stage: analysisFormData.stage,
         broken,
@@ -2713,7 +3683,13 @@ function PlantPage() {
       toast.success(t("Analysis saved"));
       setIssueAnalysisModalOpen(false);
       setSelectedBatchForAnalysis(null);
-      setAnalysisFormData({ stage: "before", broken: "", rice: "", discolour_grain: "", moisture: "" });
+      setAnalysisFormData({
+        stage: "before",
+        broken: "",
+        rice: "",
+        discolour_grain: "",
+        moisture: "",
+      });
       setAnalysisValidationError("");
       qc.invalidateQueries({ queryKey: ["analysis-records"], refetchType: "all" });
       qc.invalidateQueries({ queryKey: ["drying-events"], refetchType: "all" });
@@ -2730,7 +3706,10 @@ function PlantPage() {
       if (driedBatchId) {
         const latestDriedBatchRecords = getAnalysisRecordsForDriedBatch(driedBatchId);
         if (latestDriedBatchRecords.length > 0) {
-          qc.setQueryData(["drying-analysis", driedBatchId], latestDriedBatchRecords[latestDriedBatchRecords.length - 1]);
+          qc.setQueryData(
+            ["drying-analysis", driedBatchId],
+            latestDriedBatchRecords[latestDriedBatchRecords.length - 1],
+          );
         }
       }
     },
@@ -2758,7 +3737,9 @@ function PlantPage() {
 
   const unloadToSilo = useMutation({
     mutationFn: async ({ driedBatchId, allocations }: any) => {
-      const resolvedAllocations = Array.isArray(allocations) ? allocations.filter((item: any) => item && item.targetSilo) : [];
+      const resolvedAllocations = Array.isArray(allocations)
+        ? allocations.filter((item: any) => item && item.targetSilo)
+        : [];
       if (resolvedAllocations.length === 0) {
         throw new Error(t("Select at least one unload destination"));
       }
@@ -2772,8 +3753,14 @@ function PlantPage() {
       if (batchError) throw batchError;
       if (!batchData) throw new Error(t("Dried plant batch not found"));
 
-      const sourceBatchQty = Number(batchData.remaining_quantity ?? (batchData.total_quantity - (batchData.unloaded_quantity || 0)));
-      const totalAllocatedQty = resolvedAllocations.reduce((sum: number, item: any) => sum + Number(item.qty || 0), 0);
+      const sourceBatchQty = Number(
+        batchData.remaining_quantity ??
+          batchData.total_quantity - (batchData.unloaded_quantity || 0),
+      );
+      const totalAllocatedQty = resolvedAllocations.reduce(
+        (sum: number, item: any) => sum + Number(item.qty || 0),
+        0,
+      );
       if (totalAllocatedQty > sourceBatchQty + 0.0001) {
         throw new Error(t("Allocated quantity cannot exceed the batch total"));
       }
@@ -2786,16 +3773,16 @@ function PlantPage() {
         .limit(1)
         .single();
       if (runError && runError.code !== "PGRST116") throw runError; // PGRST116 is no rows found
-      
+
       const dryerId = runData?.dryer_id ?? null;
-      
+
       // Get source plant batches for process/variety info
       const { data: sourceData, error: sourceError } = await supabase
         .from("dried_plant_batch_sources")
         .select("plant_batch_id, source_quantity")
         .eq("dried_plant_batch_id", driedBatchId);
       if (sourceError) throw sourceError;
-      
+
       // Get first source batch for process/variety
       let processType = null;
       let lotNumber = "—";
@@ -2806,18 +3793,22 @@ function PlantPage() {
           .select("drying_session_id")
           .eq("id", firstSourceId)
           .single();
-        
+
         if (plantBatchData?.drying_session_id) {
           const { data: eventData } = await supabase
             .from("drying_events")
-            .select("paddy_issued_for_production_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(process, paddy_batches(paddy_intakes(lot_number)))")
+            .select(
+              "paddy_issued_for_production_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(process, paddy_batches(paddy_intakes(lot_number)))",
+            )
             .eq("drying_session_id", plantBatchData.drying_session_id)
             .limit(1)
             .single();
-          
+
           if (eventData) {
             processType = eventData.paddy_issued_for_production?.process ?? null;
-            lotNumber = eventData.paddy_issued_for_production?.paddy_batches?.paddy_intakes?.lot_number || "—";
+            lotNumber =
+              eventData.paddy_issued_for_production?.paddy_batches?.paddy_intakes?.lot_number ||
+              "—";
           }
         }
       }
@@ -2829,24 +3820,40 @@ function PlantPage() {
         const qty = Number(allocation.qty || 0);
         if (!targetSilo || qty <= 0) continue;
 
-        const targetResult = await supabase.from("storage_places").select("quantity, capacity, type").eq("id", targetSilo).maybeSingle();
+        const targetResult = await supabase
+          .from("storage_places")
+          .select("quantity, capacity, type")
+          .eq("id", targetSilo)
+          .maybeSingle();
         if (targetResult.error) throw targetResult.error;
         const currentQty = Number(targetResult.data?.quantity ?? 0);
         const targetCapacity = targetResult.data?.capacity;
         const targetType = targetResult.data?.type;
         const isGodown = isGodownKind(targetType);
         if (targetCapacity != null && currentQty + qty > Number(targetCapacity)) {
-          throw new Error(t("Target does not have enough remaining capacity to unload this quantity"));
+          throw new Error(
+            t("Target does not have enough remaining capacity to unload this quantity"),
+          );
         }
 
-        const { error: updateSiloError } = await supabase.from("storage_places").update({ quantity: currentQty + qty }).eq("id", targetSilo);
+        const { error: updateSiloError } = await supabase
+          .from("storage_places")
+          .update({ quantity: currentQty + qty })
+          .eq("id", targetSilo);
         if (updateSiloError) throw updateSiloError;
 
         if (dryerId) {
-          const dryerResult = await supabase.from("storage_places").select("quantity").eq("id", dryerId).maybeSingle();
+          const dryerResult = await supabase
+            .from("storage_places")
+            .select("quantity")
+            .eq("id", dryerId)
+            .maybeSingle();
           if (dryerResult.error) throw dryerResult.error;
           const dryerQty = Number(dryerResult.data?.quantity ?? 0);
-          const { error: updateDryerError } = await supabase.from("storage_places").update({ quantity: Math.max(0, dryerQty - qty) }).eq("id", dryerId);
+          const { error: updateDryerError } = await supabase
+            .from("storage_places")
+            .update({ quantity: Math.max(0, dryerQty - qty) })
+            .eq("id", dryerId);
           if (updateDryerError) throw updateDryerError;
         }
 
@@ -2939,7 +3946,9 @@ function PlantPage() {
   // Dried paddy unloaded into a godown names its product, lot and variety.
   const godownArrivals = useGodownArrivals();
   const dryerGodownEntry = (batchId: string, dest: any, quantity?: number): GodownArrivalEntry => {
-    const dried: any = (driedPlantBatches ?? []).find((row: any) => String(row.id) === String(batchId));
+    const dried: any = (driedPlantBatches ?? []).find(
+      (row: any) => String(row.id) === String(batchId),
+    );
     const details: any = getDriedBatchDetails(batchId);
     return {
       key: `dryer|${batchId}|${dest?.id}`,
@@ -2954,7 +3963,13 @@ function PlantPage() {
   const startUnloadBatch = useMutation({
     // Every selected dryer batch and the godown details go to the database in one step:
     // all of it is saved, or none of it.
-    mutationFn: async ({ batches, godownPlans }: { batches: any[]; godownPlans: GodownPlanRow[] }) => {
+    mutationFn: async ({
+      batches,
+      godownPlans,
+    }: {
+      batches: any[];
+      godownPlans: GodownPlanRow[];
+    }) => {
       const { data, error } = await supabase.rpc("start_dryer_unloads", {
         p_batches: batches.map((item: any) => ({
           dried_batch_id: item.driedBatchId,
@@ -3040,14 +4055,22 @@ function PlantPage() {
         throw new Error(t("Quantity must be greater than zero"));
       }
 
-      const sourceResult = await supabase.from("storage_places").select("quantity").eq("id", sourceCookerId).maybeSingle();
+      const sourceResult = await supabase
+        .from("storage_places")
+        .select("quantity")
+        .eq("id", sourceCookerId)
+        .maybeSingle();
       if (sourceResult.error) throw sourceResult.error;
       const sourceQty = Number(sourceResult.data?.quantity ?? 0);
       if (qtyValue > sourceQty) {
         throw new Error(t("Selected cooker does not have enough quantity to unload"));
       }
 
-      const targetResult = await supabase.from("storage_places").select("quantity, capacity, type").eq("id", targetId).maybeSingle();
+      const targetResult = await supabase
+        .from("storage_places")
+        .select("quantity, capacity, type")
+        .eq("id", targetId)
+        .maybeSingle();
       if (targetResult.error) throw targetResult.error;
       const targetQty = Number(targetResult.data?.quantity ?? 0);
       const targetCapacity = targetResult.data?.capacity;
@@ -3071,7 +4094,9 @@ function PlantPage() {
 
       const sourceEventsResult = await supabase
         .from("drying_events")
-        .select("id, qty, issued_group_key, paddy_issued_for_production_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(id, variety, paddy_intakes(lot_number)))")
+        .select(
+          "id, qty, issued_group_key, paddy_issued_for_production_id, paddy_issued_for_production!drying_events_paddy_issued_for_production_id_fkey(issue_name, process, paddy_batches(id, variety, paddy_intakes(lot_number)))",
+        )
         .eq("status", "unloaded")
         .eq("unload_silo_id", sourceCookerId)
         .order("unloaded_at", { ascending: true });
@@ -3087,20 +4112,33 @@ function PlantPage() {
         const take = Math.min(availableQty, remainingUnload);
         rows.push({
           dryer_id: targetType === "dryer" ? targetId : null,
-          paddy_silo_id: targetType === "paddy_silo" || targetType === "mill_paddy_silo" || targetType === "cooker" ? null : null,
-          unload_silo_id: targetType === "paddy_silo" || targetType === "mill_paddy_silo" || targetType === "cooker" ? targetId : null,
+          paddy_silo_id:
+            targetType === "paddy_silo" ||
+            targetType === "mill_paddy_silo" ||
+            targetType === "cooker"
+              ? null
+              : null,
+          unload_silo_id:
+            targetType === "paddy_silo" ||
+            targetType === "mill_paddy_silo" ||
+            targetType === "cooker"
+              ? targetId
+              : null,
           qty: take,
           status: targetType === "dryer" ? "issued" : "unloaded",
           created_at: new Date().toISOString(),
           unloaded_at: targetType === "dryer" ? null : new Date().toISOString(),
-          issued_group_key: event.issued_group_key || event.paddy_issued_for_production?.issue_name || null,
+          issued_group_key:
+            event.issued_group_key || event.paddy_issued_for_production?.issue_name || null,
           paddy_issued_for_production_id: event.paddy_issued_for_production_id,
         });
         remainingUnload -= take;
       }
 
       if (remainingUnload > 0) {
-        throw new Error(t("Selected cooker does not have enough identified batch records to unload"));
+        throw new Error(
+          t("Selected cooker does not have enough identified batch records to unload"),
+        );
       }
 
       if (rows.length > 0) {
@@ -3177,8 +4215,22 @@ function PlantPage() {
   const [dryerIssues, setDryerIssues] = useState<{ dryerId: string; qty: string }[]>([
     { dryerId: "", qty: "" },
   ]);
-  type SelectedPaddySilo = { id: string; name: string; order: number; quantity: number; capacity?: number; isManual?: boolean };
-  type SelectedDryer = { id: string; name: string; order: number; quantity: number; capacity: number; isManual?: boolean };
+  type SelectedPaddySilo = {
+    id: string;
+    name: string;
+    order: number;
+    quantity: number;
+    capacity?: number;
+    isManual?: boolean;
+  };
+  type SelectedDryer = {
+    id: string;
+    name: string;
+    order: number;
+    quantity: number;
+    capacity: number;
+    isManual?: boolean;
+  };
 
   const [selectedPaddySilos, setSelectedPaddySilos] = useState<SelectedPaddySilo[]>([]);
   const [selectedDryers, setSelectedDryers] = useState<SelectedDryer[]>([]);
@@ -3188,7 +4240,9 @@ function PlantPage() {
   const getSiloCurrentFill = (siloId: string) => {
     const silo = (issuePaddySilos ?? []).find((item: any) => String(item.id) === String(siloId));
     const baseQty = toNumber(silo?.quantity);
-    const activityStatus = String(silo?.activity_status ?? "").trim().toLowerCase();
+    const activityStatus = String(silo?.activity_status ?? "")
+      .trim()
+      .toLowerCase();
     const queuedLoadQty = toNumber(silo?.loading_qty_qtl);
     if (activityStatus === "loading") {
       return Math.max(0, baseQty - queuedLoadQty);
@@ -3260,7 +4314,10 @@ function PlantPage() {
     [selectedDryers],
   );
 
-  const hasSourceDestinationMismatch = selectedPaddySilos.length > 0 && selectedDryers.length > 0 && Math.abs(sourceTotal - destinationTotal) > 0.0001;
+  const hasSourceDestinationMismatch =
+    selectedPaddySilos.length > 0 &&
+    selectedDryers.length > 0 &&
+    Math.abs(sourceTotal - destinationTotal) > 0.0001;
 
   useEffect(() => {
     if (!selectedDryers.length) return;
@@ -3269,7 +4326,9 @@ function PlantPage() {
 
   const togglePaddySiloSelection = (silo: any) => {
     const siloId = String(silo.id);
-    const activityStatus = String(silo.activity_status ?? "").trim().toLowerCase();
+    const activityStatus = String(silo.activity_status ?? "")
+      .trim()
+      .toLowerCase();
     if (activityStatus === "loading" || activityStatus === "unloading") {
       return;
     }
@@ -3278,7 +4337,16 @@ function PlantPage() {
       const exists = current.some((item) => String(item.id) === siloId);
       const next = exists
         ? current.filter((item) => String(item.id) !== siloId)
-        : [...current, { id: siloId, name: silo.name, order: current.length + 1, quantity: Number(silo.quantity || 0), isManual: false }];
+        : [
+            ...current,
+            {
+              id: siloId,
+              name: silo.name,
+              order: current.length + 1,
+              quantity: Number(silo.quantity || 0),
+              isManual: false,
+            },
+          ];
       setSelectedPaddySiloId(next[0]?.id ?? "");
       return next;
     });
@@ -3311,7 +4379,11 @@ function PlantPage() {
 
   const updateSelectedSiloQuantity = (id: string, value: number) => {
     setSelectedPaddySilos((current) =>
-      current.map((silo) => (String(silo.id) === String(id) ? { ...silo, quantity: Number(value || 0), isManual: true } : silo)),
+      current.map((silo) =>
+        String(silo.id) === String(id)
+          ? { ...silo, quantity: Number(value || 0), isManual: true }
+          : silo,
+      ),
     );
   };
 
@@ -3320,7 +4392,9 @@ function PlantPage() {
       const normalizedValue = Number(value || 0);
       const currentEntry = current.find((dryer) => String(dryer.id) === String(id));
       const others = current.filter((dryer) => String(dryer.id) !== String(id));
-      const manualEntry = currentEntry ? { ...currentEntry, quantity: normalizedValue, isManual: true } : null;
+      const manualEntry = currentEntry
+        ? { ...currentEntry, quantity: normalizedValue, isManual: true }
+        : null;
 
       if (!manualEntry) return current;
       const remainingSource = Math.max(0, sourceTotal - normalizedValue);
@@ -3329,16 +4403,25 @@ function PlantPage() {
         remainingSource,
       );
 
-      return [manualEntry, ...autoAllocations].map((dryer, index) => ({ ...dryer, order: index + 1 }));
+      return [manualEntry, ...autoAllocations].map((dryer, index) => ({
+        ...dryer,
+        order: index + 1,
+      }));
     });
   };
 
-  const buildDestinationQtyDefaults = (eventQty: number, destinationIds: string[], destinationIndex: any[] = []) => {
+  const buildDestinationQtyDefaults = (
+    eventQty: number,
+    destinationIds: string[],
+    destinationIndex: any[] = [],
+  ) => {
     const nextQuantities: Record<string, string> = {};
     let remaining = Number(eventQty || 0);
 
     destinationIds.forEach((destinationId) => {
-      const candidate = destinationIndex.find((destination: any) => String(destination.id) === String(destinationId));
+      const candidate = destinationIndex.find(
+        (destination: any) => String(destination.id) === String(destinationId),
+      );
       const capacity = candidate?.capacity != null ? Number(candidate.capacity) : null;
       const currentQty = Number(candidate?.quantity || 0);
       const availableCapacity = capacity != null ? Math.max(0, capacity - currentQty) : remaining;
@@ -3355,15 +4438,34 @@ function PlantPage() {
   // Initialize all unload-related state for unload flow
   const [unloadDryerQuantities, setUnloadDryerQuantities] = useState<Record<string, string>>({});
   const [unloadTargets, setUnloadTargets] = useState<Record<string, string[]>>({});
-  const [unloadTargetQuantities, setUnloadTargetQuantities] = useState<Record<string, Record<string, string>>>({});
-  const [unloadDestinationCategory, setUnloadDestinationCategory] = useState<Record<string, "paddy" | "mill_paddy" | "godown_silo" | "dryer" | "cooker" | "boiler" | "rice" | "final_rice" | "godown">>({});
+  const [unloadTargetQuantities, setUnloadTargetQuantities] = useState<
+    Record<string, Record<string, string>>
+  >({});
+  const [unloadDestinationCategory, setUnloadDestinationCategory] = useState<
+    Record<
+      string,
+      | "paddy"
+      | "mill_paddy"
+      | "godown_silo"
+      | "dryer"
+      | "cooker"
+      | "boiler"
+      | "rice"
+      | "final_rice"
+      | "godown"
+    >
+  >({});
   // What a rice or final rice silo holds, read only once such a destination is being looked at.
   const riceLotRecords = useRiceLotRecords(
-    Object.values(unloadDestinationCategory).some((category) => category === "rice" || category === "final_rice"),
+    Object.values(unloadDestinationCategory).some(
+      (category) => category === "rice" || category === "final_rice",
+    ),
   );
-  
+
   // State for Godown (lot-based) destinations: {batchId: [{lotNumber: string, qty: string}]}
-  const [unloadGodownDestinations, setUnloadGodownDestinations] = useState<Record<string, Array<{lotNumber: string, qty: string}>>>({});
+  const [unloadGodownDestinations, setUnloadGodownDestinations] = useState<
+    Record<string, Array<{ lotNumber: string; qty: string }>>
+  >({});
   const [unloadGodownLotInput, setUnloadGodownLotInput] = useState<Record<string, string>>({});
   const [unloadGodownQtyInput, setUnloadGodownQtyInput] = useState<Record<string, string>>({});
 
@@ -3419,13 +4521,14 @@ function PlantPage() {
 
   const activeSelectedPaddySiloId = selectedPaddySilos[0]?.id ?? selectedPaddySiloId;
 
-  const selectedPaddySilo = useMemo(
-    () => {
-      if (!activeSelectedPaddySiloId) return null;
-      return (issuePaddySilos ?? []).find((s: any) => String(s.id) === String(activeSelectedPaddySiloId)) ?? null;
-    },
-    [activeSelectedPaddySiloId, issuePaddySilos],
-  );
+  const selectedPaddySilo = useMemo(() => {
+    if (!activeSelectedPaddySiloId) return null;
+    return (
+      (issuePaddySilos ?? []).find(
+        (s: any) => String(s.id) === String(activeSelectedPaddySiloId),
+      ) ?? null
+    );
+  }, [activeSelectedPaddySiloId, issuePaddySilos]);
 
   const visibleDryingEvents = useMemo(() => {
     if (!selectedUnloadDryerIds.length) return [];
@@ -3438,39 +4541,49 @@ function PlantPage() {
   // This replaces the individual drying_events display with one card per Dried Plant Batch
   const currentDriedBatchesByDryerId = useMemo(() => {
     const map = new Map<string, any>();
-    
+
     selectedUnloadDryerIds.forEach((dryerId) => {
       const dryer = dryers?.find((d: any) => String(d.id) === String(dryerId));
       if (!dryer) return;
-      
+
       // Get all drying runs for this dryer, sorted by start time descending
       const dryerRunHistory = (dryerRuns ?? [])
         .filter((run: any) => String(run.dryer_id) === String(dryerId))
-        .sort((a: any, b: any) => new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime());
-      
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
+        );
+
       if (!dryerRunHistory.length) return;
-      
+
       // Find the active run (no ended_at)
       const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
-      
+
       // Determine current dried plant batch ID (same logic as DryerFlipCard)
       let driedBatchId: string | null = null;
-      
+
       if (activeRun?.dried_plant_batch_id) {
         driedBatchId = activeRun.dried_plant_batch_id;
       } else {
         // Use most recent run's batch if it still has material
         for (const run of dryerRunHistory) {
           if (run.dried_plant_batch_id) {
-            const batch = driedPlantBatches?.find((b: any) => String(b.id) === String(run.dried_plant_batch_id));
-            if (batch && Number(batch.remaining_quantity ?? (batch.total_quantity - (batch.unloaded_quantity || 0))) > 0) {
+            const batch = driedPlantBatches?.find(
+              (b: any) => String(b.id) === String(run.dried_plant_batch_id),
+            );
+            if (
+              batch &&
+              Number(
+                batch.remaining_quantity ?? batch.total_quantity - (batch.unloaded_quantity || 0),
+              ) > 0
+            ) {
               driedBatchId = run.dried_plant_batch_id;
               break;
             }
           }
         }
       }
-      
+
       // If we found a current dried batch, get its details
       if (driedBatchId) {
         const batchDetails = getDriedBatchDetails(driedBatchId);
@@ -3484,7 +4597,7 @@ function PlantPage() {
         }
       }
     });
-    
+
     return map;
   }, [selectedUnloadDryerIds, dryers, dryerRuns, driedPlantBatches, getDriedBatchDetails]);
 
@@ -3515,29 +4628,40 @@ function PlantPage() {
     const entries: any[] = [];
     selectedPaddySiloIds.forEach((siloId) => {
       const historyEntries = buildPaddyHistoryEntries(siloId, issued, dryingEvents ?? []);
-      const currentEntries = historyEntries.filter((entry) => entry.unloadedAt == null && entry.quantity > 0);
-      entries.push(...currentEntries.map((current) => ({
-        siloId,
-        key: `${siloId}||${current.sourceLabel}||${current.processStage}||${current.lotNumber}||${current.variety}`,
-        issueBatchName: current.sourceLabel,
-        process: sentenceCaseProcess(current.processStage),
-        lot: current.lotNumber,
-        variety: current.variety,
-        remainingQty: current.quantity,
-        paddyIssuedForProductionId: current.sourceItem?.id ?? null,
-        dryRunCount: dryRunCountsBySource.get(current.sourceLabel) || 0,
-        unloadEvents: (current.movementHistory ?? []).filter((event) =>
-          String(event.label || "").toLowerCase().includes("drain"),
-        ).map((event) => ({
-          qty: Number(event.qty || 0),
-          at: event.createdAt || null,
-          label: String(event.label || ""),
+      const currentEntries = historyEntries.filter(
+        (entry) => entry.unloadedAt == null && entry.quantity > 0,
+      );
+      entries.push(
+        ...currentEntries.map((current) => ({
+          siloId,
+          key: `${siloId}||${current.sourceLabel}||${current.processStage}||${current.lotNumber}||${current.variety}`,
+          issueBatchName: current.sourceLabel,
+          process: sentenceCaseProcess(current.processStage),
+          lot: current.lotNumber,
+          variety: current.variety,
+          remainingQty: current.quantity,
+          paddyIssuedForProductionId: current.sourceItem?.id ?? null,
+          dryRunCount: dryRunCountsBySource.get(current.sourceLabel) || 0,
+          unloadEvents: (current.movementHistory ?? [])
+            .filter((event) =>
+              String(event.label || "")
+                .toLowerCase()
+                .includes("drain"),
+            )
+            .map((event) => ({
+              qty: Number(event.qty || 0),
+              at: event.createdAt || null,
+              label: String(event.label || ""),
+            })),
         })),
-      })));
+      );
     });
 
     return entries.map((entry) => {
-      const totalUnloadedQty = entry.unloadEvents.reduce((sum: number, event: any) => sum + Number(event.qty || 0), 0);
+      const totalUnloadedQty = entry.unloadEvents.reduce(
+        (sum: number, event: any) => sum + Number(event.qty || 0),
+        0,
+      );
       const lastUnloadEvent = [...entry.unloadEvents]
         .filter((event) => event.at)
         .sort((a, b) => new Date(String(b.at)).getTime() - new Date(String(a.at)).getTime())[0];
@@ -3570,11 +4694,21 @@ function PlantPage() {
       (issued ?? []).forEach((item: any) => {
         const runs = Array.isArray(item.production_runs) ? item.production_runs : [];
         const runsForSilo = runs.filter((r: any) => String(r.paddy_silo_id) === String(siloId));
-        const usedFromRuns = runsForSilo.reduce((s: number, r: any) => s + Number(r.paddy_used_qtl || 0), 0);
+        const usedFromRuns = runsForSilo.reduce(
+          (s: number, r: any) => s + Number(r.paddy_used_qtl || 0),
+          0,
+        );
         const usedFromDryingEvents = (dryingEvents ?? [])
-          .filter((event: any) => String(event.paddy_silo_id) === String(siloId) && String(event.paddy_issued_for_production_id) === String(item.id))
+          .filter(
+            (event: any) =>
+              String(event.paddy_silo_id) === String(siloId) &&
+              String(event.paddy_issued_for_production_id) === String(item.id),
+          )
           .reduce((s: number, event: any) => s + Number(event.qty || 0), 0);
-        const remaining = Math.max(0, Number(item.issued_qty || 0) - usedFromRuns - usedFromDryingEvents);
+        const remaining = Math.max(
+          0,
+          Number(item.issued_qty || 0) - usedFromRuns - usedFromDryingEvents,
+        );
         if (remaining <= 0) return;
 
         const key = item.id;
@@ -3602,28 +4736,38 @@ function PlantPage() {
   const [unloadLotNumbers, setUnloadLotNumbers] = useState<Record<string, string>>({});
   const [unloadErrors, setUnloadErrors] = useState<Record<string, string>>({});
   const [unloadFlippedCards, setUnloadFlippedCards] = useState<Record<string, boolean>>({});
-  const [activeUnloadBatches, setActiveUnloadBatches] = useState<Array<{
-    id: string; // unique identifier for this active unload batch
-    driedBatchId: string;
-    driedBatchNumber: string;
-    drierName: string;
-    sourceDetails: any[];
-    uniqueProcesses: string[];
-    uniqueVarieties: string[];
-    dryerRunHistory: any[];
-    totalQuantity: number;
-    selectedDryers: Array<{ dryerId: string; dryerName: string; qty: number }>;
-    unloadDestinations: Array<{ destId: string; destName: string; destType: string; qty: number; lotNumber?: string }>;
-    status: "transfer_pending"; // for future expansion
-    createdAt: string;
-    completedAt: string | null;
-  }> > ([]);
+  const [activeUnloadBatches, setActiveUnloadBatches] = useState<
+    Array<{
+      id: string; // unique identifier for this active unload batch
+      driedBatchId: string;
+      driedBatchNumber: string;
+      drierName: string;
+      sourceDetails: any[];
+      uniqueProcesses: string[];
+      uniqueVarieties: string[];
+      dryerRunHistory: any[];
+      totalQuantity: number;
+      selectedDryers: Array<{ dryerId: string; dryerName: string; qty: number }>;
+      unloadDestinations: Array<{
+        destId: string;
+        destName: string;
+        destType: string;
+        qty: number;
+        lotNumber?: string;
+      }>;
+      status: "transfer_pending"; // for future expansion
+      createdAt: string;
+      completedAt: string | null;
+    }>
+  >([]);
   const [unloadSubTab, setUnloadSubTab] = useState("select-dryer");
   const [cookerUnloadTargets, setCookerUnloadTargets] = useState<Record<string, string>>({});
   const [cookerUnloadQty, setCookerUnloadQty] = useState<Record<string, string>>({});
   const [cookerUnloadErrors, setCookerUnloadErrors] = useState<Record<string, string>>({});
   const [selectedCookerId, setSelectedCookerId] = useState<string>("");
-  const [selectedCookerDestinationCategory, setSelectedCookerDestinationCategory] = useState<"paddy" | "mill_paddy" | "godown" | "cooker" | "dryer">("cooker");
+  const [selectedCookerDestinationCategory, setSelectedCookerDestinationCategory] = useState<
+    "paddy" | "mill_paddy" | "godown" | "cooker" | "dryer"
+  >("cooker");
 
   const handleCookerUnload = (cooker: any) => {
     const sourceId = cooker.id;
@@ -3638,14 +4782,20 @@ function PlantPage() {
     } else if (qtyValue > Number(cooker.quantity || 0)) {
       errors[sourceId] = "Quantity exceeds cooker fill";
     } else {
-      const target = [...(paddySilos || []), ...(dryers || []), ...(godowns || []), ...(cookers || [])].find(
-      (item: any) => String(item.id) === String(targetId),
-    );
-    if (!target) {
-      errors[sourceId] = "Selected destination is invalid";
-    } else if (target.capacity != null && Number(target.quantity || 0) + qtyValue > Number(target.capacity)) {
-      errors[sourceId] = "Destination does not have enough remaining capacity";
-    }
+      const target = [
+        ...(paddySilos || []),
+        ...(dryers || []),
+        ...(godowns || []),
+        ...(cookers || []),
+      ].find((item: any) => String(item.id) === String(targetId));
+      if (!target) {
+        errors[sourceId] = "Selected destination is invalid";
+      } else if (
+        target.capacity != null &&
+        Number(target.quantity || 0) + qtyValue > Number(target.capacity)
+      ) {
+        errors[sourceId] = "Destination does not have enough remaining capacity";
+      }
     }
 
     if (errors[sourceId]) {
@@ -3659,12 +4809,15 @@ function PlantPage() {
       return next;
     });
 
-    unloadCooker.mutate({ sourceCookerId: sourceId, targetId, qty: qtyValue }, {
-      onSuccess: () => {
-        setCookerUnloadTargets((current) => ({ ...current, [sourceId]: "" }));
-        setCookerUnloadQty((current) => ({ ...current, [sourceId]: "" }));
+    unloadCooker.mutate(
+      { sourceCookerId: sourceId, targetId, qty: qtyValue },
+      {
+        onSuccess: () => {
+          setCookerUnloadTargets((current) => ({ ...current, [sourceId]: "" }));
+          setCookerUnloadQty((current) => ({ ...current, [sourceId]: "" }));
+        },
       },
-    });
+    );
   };
 
   const grouped = useMemo(() => {
@@ -3694,9 +4847,13 @@ function PlantPage() {
           String(event.paddy_issued_for_production_id ?? "") === String(item.id),
       );
       const usedFromRuns =
-        (Array.isArray(item.production_runs) ? item.production_runs.reduce((s: number, r: any) => s + Number(r.paddy_used_qtl || 0), 0) : 0) +
-        directSiloLoads.reduce((s: number, event: any) => s + Number(event.qty || 0), 0);
-      const usedQty = Math.min(Number(item.issued_qty || 0), Math.max(Number(item.used_qty || 0), usedFromRuns));
+        (Array.isArray(item.production_runs)
+          ? item.production_runs.reduce((s: number, r: any) => s + Number(r.paddy_used_qtl || 0), 0)
+          : 0) + directSiloLoads.reduce((s: number, event: any) => s + Number(event.qty || 0), 0);
+      const usedQty = Math.min(
+        Number(item.issued_qty || 0),
+        Math.max(Number(item.used_qty || 0), usedFromRuns),
+      );
       existing.usedQty += usedQty;
       existing.remainingQty += Math.max(0, Number(item.issued_qty || 0) - usedQty);
       directSiloLoads.forEach((event: any) => {
@@ -3722,7 +4879,9 @@ function PlantPage() {
     return Array.from(map.values());
   }, [issued, dryingEvents, paddySiloById]);
 
-  const transferredUnloadBatches: typeof activeUnloadBatches = (transferredUnloadBatchesDb as any[]).map(toUnloadBatchDisplay);
+  const transferredUnloadBatches: typeof activeUnloadBatches = (
+    transferredUnloadBatchesDb as any[]
+  ).map(toUnloadBatchDisplay);
 
   const renderUnloadBatchList = (batches: typeof activeUnloadBatches, transferred: boolean) => {
     if (batches.length === 0) {
@@ -3732,7 +4891,12 @@ function PlantPage() {
         </Card>
       );
     }
-    const allPlaces: any[] = [...(paddySilos || []), ...(dryers || []), ...(godowns || []), ...(cookers || [])];
+    const allPlaces: any[] = [
+      ...(paddySilos || []),
+      ...(dryers || []),
+      ...(godowns || []),
+      ...(cookers || []),
+    ];
     const uniqueText = (values: any[]) =>
       Array.from(new Set(values.map((value) => String(value || "").trim()).filter(Boolean)));
     return (
@@ -3741,15 +4905,19 @@ function PlantPage() {
           const tone = transferred ? "border-green-200" : "border-blue-200";
           const fromTotal = Number(activeBatch.totalQuantity || 0);
           const toTotal = activeBatch.unloadDestinations.reduce((sum, d) => sum + d.qty, 0);
-          const sourceProcesses = uniqueText(activeBatch.uniqueProcesses).map((p) => sentenceCaseProcess(normalizeProcess(p)));
+          const sourceProcesses = uniqueText(activeBatch.uniqueProcesses).map((p) =>
+            sentenceCaseProcess(normalizeProcess(p)),
+          );
           const sourceVarieties = uniqueText(activeBatch.uniqueVarieties);
           const destinationPlaces = activeBatch.unloadDestinations.map((dest) =>
             allPlaces.find((place: any) => String(place.id) === String(dest.destId)),
           );
-          const destinationProcesses = uniqueText(destinationPlaces.map((place: any) => place?.loading_process)).map((p) =>
-            sentenceCaseProcess(normalizeProcess(p)),
+          const destinationProcesses = uniqueText(
+            destinationPlaces.map((place: any) => place?.loading_process),
+          ).map((p) => sentenceCaseProcess(normalizeProcess(p)));
+          const destinationVarieties = uniqueText(
+            destinationPlaces.map((place: any) => place?.loading_variety),
           );
-          const destinationVarieties = uniqueText(destinationPlaces.map((place: any) => place?.loading_variety));
           const processDone = formatBatchProcessTimes(activeBatch.driedBatchId);
           return (
             <Card
@@ -3759,46 +4927,71 @@ function PlantPage() {
               <div className="space-y-3">
                 <div className={`flex items-start justify-between border-b ${tone} pb-3`}>
                   <div>
-                    <div className="text-lg font-semibold">{t("DRIED PLANT BATCH")}{' '}{activeBatch.driedBatchNumber}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {t("Unload to Silo")} · {transferred ? t("Transfer Completed") : t("Waiting for Transfer Complete")}
+                    <div className="text-lg font-semibold">
+                      {t("DRIED PLANT BATCH")} {activeBatch.driedBatchNumber}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {t("Transfer Started")}: {new Date(activeBatch.createdAt).toLocaleString(getIntlLocale())}
+                      {t("Unload to Silo")} ·{" "}
+                      {transferred ? t("Transfer Completed") : t("Waiting for Transfer Complete")}
+                    </div>
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {t("Transfer Started")}:{" "}
+                      {new Date(activeBatch.createdAt).toLocaleString(getIntlLocale())}
                     </div>
                     {transferred && activeBatch.completedAt ? (
                       <div className="mt-1 text-xs font-medium text-green-700">
-                        {t("Transfer Completed")}: {new Date(activeBatch.completedAt).toLocaleString(getIntlLocale())}
+                        {t("Transfer Completed")}:{" "}
+                        {new Date(activeBatch.completedAt).toLocaleString(getIntlLocale())}
                       </div>
                     ) : null}
                   </div>
                   <Badge variant="secondary">
-                    {ton(fromTotal)} → {ton(toTotal)} {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
+                    {ton(fromTotal)} → {ton(toTotal)}{" "}
+                    {Math.abs(fromTotal - toTotal) < 0.0001 ? "✓" : "✗"}
                   </Badge>
                 </div>
-                <div className={`grid gap-3 rounded-md border ${tone} ${transferred ? "bg-green-100/70" : "bg-blue-100/70"} p-3 text-sm sm:grid-cols-2`}>
+                <div
+                  className={`grid gap-3 rounded-md border ${tone} ${transferred ? "bg-green-100/70" : "bg-blue-100/70"} p-3 text-sm sm:grid-cols-2`}
+                >
                   <div>
                     <div className="font-semibold text-slate-700">{t("SOURCE")}</div>
-                    <div>{t("Process")}: {sourceProcesses.join(" • ") || "—"}</div>
-                    <div>{t("Variety")}: {sourceVarieties.join(" • ") || "—"}</div>
-                    {processDone ? <div>{t("Process Done")}: {processDone}</div> : null}
+                    <div>
+                      {t("Process")}: {sourceProcesses.join(" • ") || "—"}
+                    </div>
+                    <div>
+                      {t("Variety")}: {sourceVarieties.join(" • ") || "—"}
+                    </div>
+                    {processDone ? (
+                      <div>
+                        {t("Process Done")}: {processDone}
+                      </div>
+                    ) : null}
                   </div>
                   <div>
                     <div className="font-semibold text-slate-700">{t("DESTINATION")}</div>
-                    <div>{t("Process")}: {destinationProcesses.join(" • ") || "—"}</div>
-                    <div>{t("Variety")}: {destinationVarieties.join(" • ") || "—"}</div>
+                    <div>
+                      {t("Process")}: {destinationProcesses.join(" • ") || "—"}
+                    </div>
+                    <div>
+                      {t("Variety")}: {destinationVarieties.join(" • ") || "—"}
+                    </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <div className="mb-2 text-xs text-muted-foreground">{t("From Dryers")}</div>
                     <div className="mb-2">
-                      <Badge variant="outline" className="mb-1">{t("Dryer")} 1</Badge>
+                      <Badge variant="outline" className="mb-1">
+                        {t("Dryer")} 1
+                      </Badge>
                       <div className="font-medium">{activeBatch.drierName}</div>
-                      <div className="font-medium">{t("DRIED PLANT BATCH")}{' '}{activeBatch.driedBatchNumber}</div>
+                      <div className="font-medium">
+                        {t("DRIED PLANT BATCH")} {activeBatch.driedBatchNumber}
+                      </div>
                       {(activeBatch.sourceDetails ?? []).map((source: any, idx: number) => (
                         <div key={idx} className="text-xs text-muted-foreground">
-                          {t("PLANT BATCH")} {source.plantBatchNumber} · {ton(source.sourceQuantity)}
+                          {t("PLANT BATCH")} {source.plantBatchNumber} ·{" "}
+                          {ton(source.sourceQuantity)}
                         </div>
                       ))}
                       <div className="text-muted-foreground">{ton(fromTotal)}</div>
@@ -3808,9 +5001,15 @@ function PlantPage() {
                     <div className="mb-2 text-xs text-muted-foreground">{t("To Silos")}</div>
                     {activeBatch.unloadDestinations.map((dest, idx) => (
                       <div key={idx} className="mb-2">
-                        <Badge variant="outline" className="mb-1">{t(dest.destType)} {idx + 1}</Badge>
+                        <Badge variant="outline" className="mb-1">
+                          {t(dest.destType)} {idx + 1}
+                        </Badge>
                         <div className="font-medium">{dest.destName}</div>
-                        {dest.lotNumber ? <div className="font-medium">{t("Lot:")}{' '}{dest.lotNumber}</div> : null}
+                        {dest.lotNumber ? (
+                          <div className="font-medium">
+                            {t("Lot:")} {dest.lotNumber}
+                          </div>
+                        ) : null}
                         <div className="text-muted-foreground">{ton(dest.qty)}</div>
                       </div>
                     ))}
@@ -3823,15 +5022,29 @@ function PlantPage() {
                     <div className="space-y-2">
                       {activeBatch.dryerRunHistory.map((run: any, idx: number) => (
                         <div key={idx} className="rounded bg-slate-50 p-2">
-                          <div className="font-semibold">{t("Cycle")}{' '}{idx + 1}</div>
-                          {run.started_at && <div className="text-muted-foreground">{t("Started:")}{' '}{fmtDateTime(new Date(run.started_at))}</div>}
-                          {run.ended_at && <div className="text-muted-foreground">{t("Ended:")}{' '}{fmtDateTime(new Date(run.ended_at))}</div>}
-                          <div className="text-muted-foreground">{t("Duration:")}{' '}{formatSeconds(run.durationSeconds)}</div>
+                          <div className="font-semibold">
+                            {t("Cycle")} {idx + 1}
+                          </div>
+                          {run.started_at && (
+                            <div className="text-muted-foreground">
+                              {t("Started:")} {fmtDateTime(new Date(run.started_at))}
+                            </div>
+                          )}
+                          {run.ended_at && (
+                            <div className="text-muted-foreground">
+                              {t("Ended:")} {fmtDateTime(new Date(run.ended_at))}
+                            </div>
+                          )}
+                          <div className="text-muted-foreground">
+                            {t("Duration:")} {formatSeconds(run.durationSeconds)}
+                          </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-muted-foreground">{t("No dryer run history recorded yet.")}</div>
+                    <div className="text-muted-foreground">
+                      {t("No dryer run history recorded yet.")}
+                    </div>
                   )}
                 </div>
                 <ActiveTransferAdjustments
@@ -3843,7 +5056,9 @@ function PlantPage() {
                     id: String(dest.destId),
                     name: dest.destName,
                     quantity: dest.qty,
-                    room: roomLeft(allPlaces.find((place: any) => String(place.id) === String(dest.destId))),
+                    room: roomLeft(
+                      allPlaces.find((place: any) => String(place.id) === String(dest.destId)),
+                    ),
                   }))}
                 />
                 {!transferred && (
@@ -3852,14 +5067,18 @@ function PlantPage() {
                       className="h-10"
                       variant="outline"
                       disabled={cancelUnloadBatch.isPending || completeUnloadBatch.isPending}
-                      onClick={() => cancelUnloadBatch.mutate({ activeUnloadBatchId: activeBatch.id })}
+                      onClick={() =>
+                        cancelUnloadBatch.mutate({ activeUnloadBatchId: activeBatch.id })
+                      }
                     >
                       {cancelUnloadBatch.isPending ? t("Cancelling…") : t("Cancel")}
                     </Button>
                     <Button
                       className="h-10 flex-1 bg-green-600 hover:bg-green-700 thumb-bar"
                       disabled={completeUnloadBatch.isPending || cancelUnloadBatch.isPending}
-                      onClick={() => completeUnloadBatch.mutate({ activeUnloadBatchId: activeBatch.id })}
+                      onClick={() =>
+                        completeUnloadBatch.mutate({ activeUnloadBatchId: activeBatch.id })
+                      }
                     >
                       {completeUnloadBatch.isPending ? t("Completing…") : t("TRANSFER COMPLETE")}
                     </Button>
@@ -3875,7 +5094,10 @@ function PlantPage() {
 
   return (
     <div className="max-w-6xl mx-auto">
-      <PageHeader title={t("Plant")} description={t("Input batches issued to production (plant view).")} />
+      <PageHeader
+        title={t("Plant")}
+        description={t("Input batches issued to production (plant view).")}
+      />
       {Object.keys(batchNumberProblems).length > 0 && (
         <div
           role="alert"
@@ -3883,12 +5105,20 @@ function PlantPage() {
           className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
         >
           <span>
-            {t("Could not create the batch number for {count} drying run(s). They will show without a batch number until this works.", {
-              count: Object.keys(batchNumberProblems).length,
-            })}{" "}
+            {t(
+              "Could not create the batch number for {count} drying run(s). They will show without a batch number until this works.",
+              {
+                count: Object.keys(batchNumberProblems).length,
+              },
+            )}{" "}
             {Object.values(batchNumberProblems)[0]}
           </span>
-          <Button type="button" size="sm" variant="outline" onClick={() => setBatchNumberRetry((n) => n + 1)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setBatchNumberRetry((n) => n + 1)}
+          >
             {t("Try again")}
           </Button>
         </div>
@@ -3898,7 +5128,9 @@ function PlantPage() {
         <TabsList>
           <TabsTrigger value="view">{t("View")}</TabsTrigger>
           {PLANT_SECTIONS.map((section) => (
-            <TabsTrigger key={section.id} value={section.id}>{t(section.label)}</TabsTrigger>
+            <TabsTrigger key={section.id} value={section.id}>
+              {t(section.label)}
+            </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
@@ -3907,52 +5139,80 @@ function PlantPage() {
         {plantSection && (
           <TabsList>
             {plantSection.steps.map((step) => (
-              <TabsTrigger key={step.tab} value={step.tab}>{t(step.label)}</TabsTrigger>
+              <TabsTrigger key={step.tab} value={step.tab}>
+                {t(step.label)}
+              </TabsTrigger>
             ))}
           </TabsList>
         )}
 
         <TabsContent value="view">
           <div className="space-y-4">
-            {grouped.length > 0 ? grouped.map((g: any) => (
-              <Card key={`${g.issueName}-${g.process}`} className="rounded-3xl border border-border bg-white p-4 shadow-sm">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="text-sm font-semibold">{g.issueName}</div>
-                    <div className="text-[10px] text-muted-foreground">{t("Process:")}{' '}{g.process ? sentenceCaseProcess(g.process) : "—"}</div>
+            {grouped.length > 0 ? (
+              grouped.map((g: any) => (
+                <Card
+                  key={`${g.issueName}-${g.process}`}
+                  className="rounded-3xl border border-border bg-white p-4 shadow-sm"
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <div className="text-sm font-semibold">{g.issueName}</div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {t("Process:")} {g.process ? sentenceCaseProcess(g.process) : "—"}
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {g.issuedAt
+                        ? `Issued to production manager: ${fmtDateTime(new Date(g.issuedAt))}`
+                        : "—"}
+                    </div>
                   </div>
-                  <div className="text-xs text-muted-foreground">{g.issuedAt ? `Issued to production manager: ${fmtDateTime(new Date(g.issuedAt))}` : "—"}</div>
-                </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-border bg-slate-50 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("Issued")}</div>
-                    <div className="mt-1 font-semibold">{ton(g.issuedQty)}</div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-border bg-slate-50 p-3">
+                      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {t("Issued")}
+                      </div>
+                      <div className="mt-1 font-semibold">{ton(g.issuedQty)}</div>
+                    </div>
+                    <div className="rounded-2xl border border-border bg-slate-50 p-3">
+                      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {t("Used")}
+                      </div>
+                      <div className="mt-1 font-semibold">{ton(g.usedQty)}</div>
+                    </div>
+                    <div className="rounded-2xl border border-border bg-slate-50 p-3">
+                      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {t("Remaining")}
+                      </div>
+                      <div className="mt-1 font-semibold">{ton(g.remainingQty)}</div>
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-border bg-slate-50 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("Used")}</div>
-                    <div className="mt-1 font-semibold">{ton(g.usedQty)}</div>
-                  </div>
-                  <div className="rounded-2xl border border-border bg-slate-50 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("Remaining")}</div>
-                    <div className="mt-1 font-semibold">{ton(g.remainingQty)}</div>
-                  </div>
-                </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-border bg-slate-50 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("Paddy Silo")}</div>
-                    <div className="mt-1 font-semibold">{g.silos && g.silos.size > 0 ? Array.from(g.silos).join(", ") : "—"}</div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-border bg-slate-50 p-3">
+                      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {t("Paddy Silo")}
+                      </div>
+                      <div className="mt-1 font-semibold">
+                        {g.silos && g.silos.size > 0 ? Array.from(g.silos).join(", ") : "—"}
+                      </div>
+                    </div>
+                    <div className="rounded-2xl border border-border bg-slate-50 p-3">
+                      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {t("Lot")}
+                      </div>
+                      <div className="mt-1 font-semibold">
+                        {g.lots && g.lots.size > 0 ? Array.from(g.lots).join(", ") : "—"}
+                      </div>
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-border bg-slate-50 p-3">
-                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{t("Lot")}</div>
-                    <div className="mt-1 font-semibold">{g.lots && g.lots.size > 0 ? Array.from(g.lots).join(", ") : "—"}</div>
-                  </div>
-                </div>
-              </Card>
-            )) : (
+                </Card>
+              ))
+            ) : (
               <Card className="rounded-3xl border border-border bg-white p-6 text-center text-sm text-muted-foreground">
-                {t("No input batches have been issued to the production manager yet.")}</Card>
+                {t("No input batches have been issued to the production manager yet.")}
+              </Card>
             )}
           </div>
         </TabsContent>
@@ -3961,7 +5221,9 @@ function PlantPage() {
           <div className="space-y-4">
             <div>
               <Label className="text-lg font-semibold">{t("Dryers - Holding")}</Label>
-              <p className="text-sm text-muted-foreground mt-1">{t("Dryers with dried rice ready for unloading (holding status)")}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("Dryers with dried rice ready for unloading (holding status)")}
+              </p>
             </div>
 
             {holdingDryers.length > 0 ? (
@@ -3972,10 +5234,13 @@ function PlantPage() {
               </div>
             ) : (
               <Card className="rounded-3xl border border-border bg-white p-6 text-center text-sm text-muted-foreground">
-                {t("No dryers are currently holding dried rice ready for unloading.")}</Card>
+                {t("No dryers are currently holding dried rice ready for unloading.")}
+              </Card>
             )}
 
-            {activeUnloadBatches.length > 0 ? <div className="mt-6">{renderUnloadBatchList(activeUnloadBatches, false)}</div> : null}
+            {activeUnloadBatches.length > 0 ? (
+              <div className="mt-6">{renderUnloadBatchList(activeUnloadBatches, false)}</div>
+            ) : null}
 
             <DryAnalysisDialog
               open={dryAnalysisModalOpen}
@@ -3985,7 +5250,9 @@ function PlantPage() {
               }}
               driedPlantBatch={selectedDriedPlantBatchForAnalysis}
               isSaving={recordDryAnalysis.isPending}
-              resolvedStage={resolveAnalysisStage(selectedDriedPlantBatchForAnalysis?.driedPlantBatchId ?? null)}
+              resolvedStage={resolveAnalysisStage(
+                selectedDriedPlantBatchForAnalysis?.driedPlantBatchId ?? null,
+              )}
               onSave={handleDryAnalysisSave}
             />
           </div>
@@ -3997,713 +5264,1092 @@ function PlantPage() {
 
         <TabsContent value="unload">
           <Tabs value={unloadSubTab} onValueChange={setUnloadSubTab} className="space-y-4">
-          <TabsList className="w-full justify-start">
-            <TabsTrigger value="select-dryer">{t("Select Dryer")}</TabsTrigger>
-            <TabsTrigger value="active-batches">
-              {t("Active Batches")}{activeUnloadBatches.length > 0 ? ` (${activeUnloadBatches.length})` : ""}
-            </TabsTrigger>
-            <TabsTrigger value="transferred-batches">{t("Transferred Batches")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="select-dryer">
-          <Card className="p-4">
-            <div className="space-y-3">
-              <div>
-                <Label>{t("Dryers")}</Label>
-                <div className="mt-2 grid gap-4 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-                  {(dryers || []).map((d: any) => (
-                    <UnloadDryerFlipCard key={d.id} dryer={d} />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <Label>{t("Drying Batches")}</Label>
-                <div className="rounded-2xl border border-border bg-slate-50 p-4 space-y-4">
-                  <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
-                    <div className="text-xs text-muted-foreground">{t("Selected dryers")}</div>
-                    <div className="mt-2 font-semibold text-base">
-                      {selectedUnloadDryerIds.length > 0
-                        ? selectedUnloadDryerIds.map((dryerId) => dryerById.get(dryerId) || "Selected dryer").join(", ")
-                        : "No dryer selected"}
+            <TabsList className="w-full justify-start">
+              <TabsTrigger value="select-dryer">{t("Select Dryer")}</TabsTrigger>
+              <TabsTrigger value="active-batches">
+                {t("Active Batches")}
+                {activeUnloadBatches.length > 0 ? ` (${activeUnloadBatches.length})` : ""}
+              </TabsTrigger>
+              <TabsTrigger value="transferred-batches">{t("Transferred Batches")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="select-dryer">
+              <Card className="p-4">
+                <div className="space-y-3">
+                  <div>
+                    <Label>{t("Dryers")}</Label>
+                    <div className="mt-2 grid gap-4 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+                      {(dryers || []).map((d: any) => (
+                        <UnloadDryerFlipCard key={d.id} dryer={d} />
+                      ))}
                     </div>
-                    {selectedUnloadDryerIds.length > 0 ? (
-                      <div className="mt-1 text-sm text-muted-foreground">{t("Current drying batches:")}{' '}{uniqueDriedBatches.length}</div>
-                    ) : (
-                      <div className="mt-1 text-sm text-muted-foreground">{t("Select one or more dryers above to view the current batches.")}</div>
-                    )}
                   </div>
 
-                  {selectedUnloadDryerIds.length > 0 && (
-                    <div className="space-y-3 rounded-2xl border border-border bg-white p-4">
-                      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("Selected Dryer Quantities")}</div>
-                      {selectedUnloadDryerIds.map((dryerId, index) => {
-                        const dryer = dryers?.find((d: any) => String(d.id) === String(dryerId));
-                        if (!dryer) return null;
-                        const availableQty = Math.max(0, Number(dryer.quantity || 0) - Number(unloadDryerQuantities[dryerId] || 0));
-                        return (
-                          <div key={dryerId} className="space-y-2 rounded-xl border border-border bg-slate-50 p-3">
-                            <div className="flex items-center justify-between text-sm font-medium">
-                              <span>{index + 1}. {dryer.name}</span>
-                              <span className="text-muted-foreground">{t("Available")}{' '}{ton(Number(dryer.quantity || 0))}</span>
-                            </div>
-                            <QuickFillChips
-                              value={unloadDryerQuantities[dryerId] ?? Number(dryer.quantity || 0)}
-                              max={Number(dryer.quantity || 0)}
-                              fills={[{ label: t("Use Full Dryer"), value: Number(dryer.quantity || 0) }]}
-                              onChange={(next) =>
-                                setUnloadDryerQuantities((prev) => ({ ...prev, [dryerId]: String(next) }))
-                              }
-                            />
-                            <Input
-                              type="number"
-                              step="0.001"
-                              min="0"
-                              max={Number(dryer.quantity || 0)}
-                              value={unloadDryerQuantities[dryerId] ?? Number(dryer.quantity || 0)}
-                              onChange={(event) => {
-                                setUnloadDryerQuantities((prev) => ({
-                                  ...prev,
-                                  [dryerId]: event.target.value,
-                                }));
-                              }}
-                              placeholder={t("Quantity")}
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {selectedUnloadDryerIds.length > 0 && uniqueDriedBatches.length === 0 ? (
-                    <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">{t("No active drying batches found for the selected dryers.")}</div>
-                  ) : null}
-
-                  {selectedUnloadDryerIds.length > 0 && uniqueDriedBatches.map((batch: any) => {
-                    // Get current dryer from batch
-                    const dryer = dryers?.find((d: any) => String(d.id) === String(batch.dryerId));
-                    
-                    // State keys use dried batch ID
-                    const batchId = batch.driedBatchId;
-                    const targetIds = unloadTargets[batchId] || [];
-                    const selectedTargets = targetIds
-                      .map((targetId: string) => allUnloadDestinations.find((dest) => String(dest.id) === String(targetId)))
-                      .filter(Boolean) as any[];
-                    const selectedTarget = selectedTargets[0] || null;
-                    const isGodownTarget = isGodownKind(selectedTarget?.type);
-                    const targetQuantities = unloadTargetQuantities[batchId] || {};
-                    const godownLots = isGodownTarget
-                      ? (godownLotInventory ?? []).filter((lot: any) => String(lot.godown_id) === String(selectedTarget?.id))
-                      : [];
-                    
-                    // Current batch quantity for unloading
-                    const currentBatchQty = Number(batch.remaining_quantity ?? (batch.total_quantity - (batch.unloaded_quantity || 0)));
-
-                    return (
-                      <div key={batchId} className="rounded-2xl border border-border bg-slate-50 p-4 shadow-sm space-y-3">
-                        {/* Dried Plant Batch Header */}
-                        <div className="rounded-2xl border border-border bg-white p-3">
-                          <div className="font-semibold text-base">{t("DRIED PLANT BATCH")}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {t("Batch")}{' '}{batch.batch_number} • {ton(currentBatchQty)}
-                          </div>
+                  <div>
+                    <Label>{t("Drying Batches")}</Label>
+                    <div className="rounded-2xl border border-border bg-slate-50 p-4 space-y-4">
+                      <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">{t("Selected dryers")}</div>
+                        <div className="mt-2 font-semibold text-base">
+                          {selectedUnloadDryerIds.length > 0
+                            ? selectedUnloadDryerIds
+                                .map((dryerId) => dryerById.get(dryerId) || "Selected dryer")
+                                .join(", ")
+                            : "No dryer selected"}
                         </div>
-
-                        {/* Dryer and Batch Details */}
-                        <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
-                          <div className="font-medium">{t("Dryer Details")}</div>
-                          <div>{t("Dryer:")}{' '}{batch.dryerName}</div>
-                          <div>{t("Total Quantity:")}{' '}{ton(currentBatchQty)}</div>
-                          {batch.uniqueProcesses && batch.uniqueProcesses.length > 0 && (
-                            <div>{t("Process:")}{' '}{batch.uniqueProcesses.map((p: string) => sentenceCaseProcess(normalizeProcess(p))).join(", ")}</div>
-                          )}
-                          {batch.uniqueVarieties && batch.uniqueVarieties.length > 0 && (
-                            <div>{t("Variety:")}{' '}{batch.uniqueVarieties.join(", ")}</div>
-                          )}
-                          {formatBatchProcessTimes(batchId) && (
-                            <div>{t("Process Done")}: {formatBatchProcessTimes(batchId)}</div>
-                          )}
-                          <BatchHistory batchId={batchId} showTotals={false} />
-                        </div>
-
-                        {/* Source Plant Batches */}
-                        {batch.sourceDetails && batch.sourceDetails.length > 0 && (
-                          <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
-                            <div className="font-medium">{t("Source Plant Batches")}</div>
-                            {batch.sourceDetails.map((source: any, idx: number) => (
-                              <div key={idx} className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0">
-                                <div className="font-semibold text-slate-700">{source.plantBatchNumber}</div>
-                                <div>{t("Qty:")}{' '}{ton(source.sourceQuantity)}</div>
-                                {source.process && <div>{t("Process:")}{' '}{sentenceCaseProcess(normalizeProcess(source.process))}</div>}
-                                {source.variety && <div>{t("Variety:")}{' '}{source.variety}</div>}
-                              </div>
-                            ))}
+                        {selectedUnloadDryerIds.length > 0 ? (
+                          <div className="mt-1 text-sm text-muted-foreground">
+                            {t("Current drying batches:")} {uniqueDriedBatches.length}
+                          </div>
+                        ) : (
+                          <div className="mt-1 text-sm text-muted-foreground">
+                            {t("Select one or more dryers above to view the current batches.")}
                           </div>
                         )}
+                      </div>
 
-                        {/* Dryer Run History */}
-                        {batch.dryerRunHistory && batch.dryerRunHistory.length > 0 && (
-                          <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
-                            <div className="font-medium">{t("Dryer Run History")}</div>
-                            {batch.dryerRunHistory.map((run: any, idx: number) => (
-                              <div key={idx} className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0">
-                                <div className="font-semibold text-slate-700">{t("Cycle")}{' '}{idx + 1}</div>
-                                {run.started_at && <div>{t("Started:")}{' '}{fmtDateTime(new Date(run.started_at))}</div>}
-                                {run.ended_at && <div>{t("Ended:")}{' '}{fmtDateTime(new Date(run.ended_at))}</div>}
-                                <div>{t("Duration:")}{' '}{formatSeconds(run.durationSeconds)}</div>
-                              </div>
-                            ))}
+                      {selectedUnloadDryerIds.length > 0 && (
+                        <div className="space-y-3 rounded-2xl border border-border bg-white p-4">
+                          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            {t("Selected Dryer Quantities")}
                           </div>
-                        )}
-
-                        {/* Analysis */}
-                        {batch.sourceDetails && batch.sourceDetails.some((s: any) => s.analysisRecords && s.analysisRecords.length > 0) && (
-                          <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
-                            <div className="font-medium">{t("Source Batch Analysis")}</div>
-                            <div className="overflow-x-auto">
-                              <table className="w-full border-collapse text-xs">
-                                <thead>
-                                  <tr className="border-b border-slate-300">
-                                    <th className="py-1 pr-2 text-left font-semibold">{t("Batch")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold">{t("Stage")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold">{t("Broken %")}</th>
-                                    <th className="py-1 pr-2 text-left font-semibold">{t("Rice %")}</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {batch.sourceDetails.map((source: any, sIdx: number) =>
-                                    source.analysisRecords?.map((analysis: any, aIdx: number) => (
-                                      <tr key={`${sIdx}-${aIdx}`} className="border-b border-slate-200">
-                                        <td className="py-1 pr-2 text-left">{source.plantBatchNumber}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.stage || "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.broken || "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.rice || "—"}</td>
-                                      </tr>
-                                    )),
-                                  )}
-                                </tbody>
-                              </table>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Dried Plant Batch Analysis */}
-                        <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="font-medium">{t("Dried Plant Batch Analysis")}</div>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              data-no-card-flip="true"
-                              data-analysis-dialog-trigger="true"
-                              data-testid="open-unload-silo-analysis"
-                              className="relative z-50 pointer-events-auto"
-                              onPointerDown={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setSelectedUnloadSiloDriedBatchForAnalysis({
-                                  driedPlantBatchId: batch.driedBatchId,
-                                  driedBatchNumber: batch.batch_number,
-                                  sessionId: null,
-                                });
-                                setUnloadSiloAnalysisFormData({ stage: "after", broken: "", rice: "", discolour_grain: "", moisture: "" });
-                                setUnloadSiloAnalysisValidationError("");
-                                setUnloadSiloAnalysisModalOpen(true);
-                              }}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setSelectedUnloadSiloDriedBatchForAnalysis({
-                                  driedPlantBatchId: batch.driedBatchId,
-                                  driedBatchNumber: batch.batch_number,
-                                  sessionId: null,
-                                });
-                                setUnloadSiloAnalysisFormData({ stage: "after", broken: "", rice: "", discolour_grain: "", moisture: "" });
-                                setUnloadSiloAnalysisValidationError("");
-                                setUnloadSiloAnalysisModalOpen(true);
-                              }}
-                            >
-                              {t("+ ADD ANALYSIS")}</Button>
-                          </div>
-
-                          {(() => {
-                            const driedBatchAnalysis = getAnalysisRecordsForDriedBatch(batch.driedBatchId);
-                            return driedBatchAnalysis.length > 0 ? (
-                              <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-slate-300">
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Stage")}</th>
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Broken %")}</th>
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Rice %")}</th>
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Discolour Grain %")}</th>
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Moisture %")}</th>
-                                      <th className="py-1 pr-2 text-left font-semibold text-slate-700">{t("Recorded")}</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {driedBatchAnalysis.map((analysis: any, idx: number) => (
-                                      <tr key={`${analysis.id ?? batch.driedBatchId ?? "analysis"}-${idx}`} className="border-b border-slate-200">
-                                        <td className="py-1 pr-2 text-left text-slate-700">{analysis.stage === "before" ? "Before Drying" : analysis.stage === "during" ? "During Drying" : analysis.stage === "after" ? "After Drying" : analysis.stage || "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.broken !== null && analysis.broken !== undefined ? `${analysis.broken}%` : "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.rice !== null && analysis.rice !== undefined ? `${analysis.rice}%` : "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.discolour_grain !== null && analysis.discolour_grain !== undefined ? `${analysis.discolour_grain}%` : "—"}</td>
-                                        <td className="py-1 pr-2 text-left">{analysis.moisture !== null && analysis.moisture !== undefined ? `${analysis.moisture}%` : "—"}</td>
-                                        <td className="py-1 pr-2 text-left text-slate-500">{analysis.created_at ? fmtDateTime(new Date(analysis.created_at)) : "—"}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            ) : (
-                              <div className="text-sm text-muted-foreground italic">{t("No analysis records yet. Click \"+ ADD ANALYSIS\" to record.")}</div>
+                          {selectedUnloadDryerIds.map((dryerId, index) => {
+                            const dryer = dryers?.find(
+                              (d: any) => String(d.id) === String(dryerId),
                             );
-                          })()}
+                            if (!dryer) return null;
+                            const availableQty = Math.max(
+                              0,
+                              Number(dryer.quantity || 0) -
+                                Number(unloadDryerQuantities[dryerId] || 0),
+                            );
+                            return (
+                              <div
+                                key={dryerId}
+                                className="space-y-2 rounded-xl border border-border bg-slate-50 p-3"
+                              >
+                                <div className="flex items-center justify-between text-sm font-medium">
+                                  <span>
+                                    {index + 1}. {dryer.name}
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {t("Available")} {ton(Number(dryer.quantity || 0))}
+                                  </span>
+                                </div>
+                                <QuickFillChips
+                                  value={
+                                    unloadDryerQuantities[dryerId] ?? Number(dryer.quantity || 0)
+                                  }
+                                  max={Number(dryer.quantity || 0)}
+                                  fills={[
+                                    {
+                                      label: t("Use Full Dryer"),
+                                      value: Number(dryer.quantity || 0),
+                                    },
+                                  ]}
+                                  onChange={(next) =>
+                                    setUnloadDryerQuantities((prev) => ({
+                                      ...prev,
+                                      [dryerId]: String(next),
+                                    }))
+                                  }
+                                />
+                                <Input
+                                  type="number"
+                                  step="0.001"
+                                  min="0"
+                                  max={Number(dryer.quantity || 0)}
+                                  value={
+                                    unloadDryerQuantities[dryerId] ?? Number(dryer.quantity || 0)
+                                  }
+                                  onChange={(event) => {
+                                    setUnloadDryerQuantities((prev) => ({
+                                      ...prev,
+                                      [dryerId]: event.target.value,
+                                    }));
+                                  }}
+                                  placeholder={t("Quantity")}
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
+                      )}
 
-                        {/* Unload Destination Selection */}
-                        <div className="space-y-3">
-                          <div className="text-sm font-medium">{t("Unload Destination")}</div>
-                          <div className="flex flex-wrap gap-2">
-                            {([
-                              { key: "paddy", label: "Paddy silos" },
-                              { key: "mill_paddy", label: "Mill paddy silos" },
-                              { key: "godown", label: "Godowns" },
-                              { key: "godown_silo", label: "Godown silos" },
-                              { key: "dryer", label: "Dryers" },
-                              { key: "cooker", label: "Cookers" },
-                              { key: "boiler", label: "Boilers" },
-                              { key: "rice", label: "Rice silos" },
-                              { key: "final_rice", label: "Final rice silos" },
-                            ] as const).map((categoryOption) => {
-                              const activeCategory = unloadDestinationCategory[batchId] || "paddy";
-                              const isActive = activeCategory === categoryOption.key;
-                              return (
-                                <Button
-                                  key={categoryOption.key}
-                                  size="sm"
-                                  variant={isActive ? "secondary" : "outline"}
-                                  onClick={() => setUnloadDestinationCategory((prev) => ({ ...prev, [batchId]: categoryOption.key }))}
-                                >
-                                  {categoryOption.label}
-                                </Button>
-                              );
-                            })}
-                          </div>
+                      {selectedUnloadDryerIds.length > 0 && uniqueDriedBatches.length === 0 ? (
+                        <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                          {t("No active drying batches found for the selected dryers.")}
+                        </div>
+                      ) : null}
 
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            {(() => {
-                              const category = unloadDestinationCategory[batchId] || "paddy";
-                              
-                              // Godowns and Godown silos are separate kinds: each button lists only its own,
-                              // narrowed to what Settings allows for a dryer.
-                              const moreOfType = (type: string) =>
-                                (moreUnloadPlaces as any[]).filter(
-                                  (place: any) => place.type === type && String(place.id) !== String(batch.dryerId),
-                                );
-                              const destinations = allowedDestinations(
-                                transferRules,
-                                "dryer",
-                                (category === "paddy"
-                                  ? ((paddySilos || []).filter((s: any) => String(s.type) === "paddy_silo"))
-                                  : category === "mill_paddy"
-                                    ? ((paddySilos || []).filter((s: any) => String(s.type) === "mill_paddy_silo"))
-                                    : category === "godown_silo"
-                                      ? (godowns || []).filter((g: any) => String(g.type) === "godown_silos")
-                                      : category === "godown"
-                                        ? (godowns || []).filter((g: any) => String(g.type) === "godown")
-                                      : category === "dryer"
-                                        ? moreOfType("dryer")
-                                        : category === "boiler"
-                                          ? moreOfType("boiler")
-                                          : category === "rice"
-                                            ? moreOfType("rice_silo")
-                                            : category === "final_rice"
-                                              ? moreOfType("final_rice_silo")
-                                              : (cookers || [])) as any[],
-                              );
+                      {selectedUnloadDryerIds.length > 0 &&
+                        uniqueDriedBatches.map((batch: any) => {
+                          // Get current dryer from batch
+                          const dryer = dryers?.find(
+                            (d: any) => String(d.id) === String(batch.dryerId),
+                          );
 
-                              if (destinations.length === 0) {
-                                return (
-                                  <div className="rounded-2xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
-                                    {t("No destinations available for this category.")}</div>
-                                );
-                              }
+                          // State keys use dried batch ID
+                          const batchId = batch.driedBatchId;
+                          const targetIds = unloadTargets[batchId] || [];
+                          const selectedTargets = targetIds
+                            .map((targetId: string) =>
+                              allUnloadDestinations.find(
+                                (dest) => String(dest.id) === String(targetId),
+                              ),
+                            )
+                            .filter(Boolean) as any[];
+                          const selectedTarget = selectedTargets[0] || null;
+                          const isGodownTarget = isGodownKind(selectedTarget?.type);
+                          const targetQuantities = unloadTargetQuantities[batchId] || {};
+                          const godownLots = isGodownTarget
+                            ? (godownLotInventory ?? []).filter(
+                                (lot: any) => String(lot.godown_id) === String(selectedTarget?.id),
+                              )
+                            : [];
 
-                              return destinations.map((dest: any) => {
-                                const destType = category === "paddy"
-                                  ? "Paddy Silo"
-                                  : category === "mill_paddy"
-                                    ? "Mill Paddy Silo"
-                                    : category === "godown_silo"
-                                      ? "Godown silo"
-                                      : category === "godown"
-                                        ? "Godown"
-                                      : category === "dryer"
-                                        ? "Dryer"
-                                        : category === "boiler"
-                                          ? "Boiler"
-                                          : category === "rice"
-                                            ? "Rice Silo"
-                                            : category === "final_rice"
-                                              ? "Final Rice Silo"
-                                              : "Cooker";
-                                const isSelected = targetIds.includes(String(dest.id));
-                                // The card describes what the destination holds now, not the batch about to be unloaded into it.
-                                const destInventory = Number(dest.quantity || 0) > 0
-                                  ? placeEntries(dest, { ...riceLotRecords, issued: issued ?? [], dryingEvents: dryingEvents ?? [] })
-                                  : [];
-                                return (
-                                  <SiloCard
-                                    key={`${category}-${dest.id}`}
-                                    id={String(dest.id)}
-                                    name={dest.name}
-                                    type={destType}
-                                    quantity={dest.quantity || 0}
-                                    capacity={dest.capacity}
-                                    processes={Number(dest.quantity || 0) > 0 && dest.loading_process ? [dest.loading_process] : []}
-                                    varieties={Number(dest.quantity || 0) > 0 && dest.loading_variety ? [dest.loading_variety] : []}
-                                    inventory={destInventory}
-                                    isSelected={isSelected}
-                                    onClick={() => {
-                                      const nextTargetIds = isSelected
-                                        ? (targetIds || []).filter((targetId: string) => targetId !== String(dest.id))
-                                        : [...(targetIds || []), String(dest.id)];
-                                      const nextQuantities = buildDestinationQtyDefaults(unloadSourceTotal > 0 ? Math.min(currentBatchQty, unloadSourceTotal) : currentBatchQty, nextTargetIds, destinations);
-                                      setUnloadTargets((s) => ({ ...s, [batchId]: nextTargetIds }));
-                                      setUnloadTargetQuantities((s) => ({ ...s, [batchId]: nextQuantities }));
-                                      setUnloadErrors((s) => {
-                                        const next = { ...s };
-                                        delete next[batchId];
-                                        return next;
+                          // Current batch quantity for unloading
+                          const currentBatchQty = Number(
+                            batch.remaining_quantity ??
+                              batch.total_quantity - (batch.unloaded_quantity || 0),
+                          );
+
+                          return (
+                            <div
+                              key={batchId}
+                              className="rounded-2xl border border-border bg-slate-50 p-4 shadow-sm space-y-3"
+                            >
+                              {/* Dried Plant Batch Header */}
+                              <div className="rounded-2xl border border-border bg-white p-3">
+                                <div className="font-semibold text-base">
+                                  {t("DRIED PLANT BATCH")}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {t("Batch")} {batch.batch_number} • {ton(currentBatchQty)}
+                                </div>
+                              </div>
+
+                              {/* Dryer and Batch Details */}
+                              <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
+                                <div className="font-medium">{t("Dryer Details")}</div>
+                                <div>
+                                  {t("Dryer:")} {batch.dryerName}
+                                </div>
+                                <div>
+                                  {t("Total Quantity:")} {ton(currentBatchQty)}
+                                </div>
+                                {batch.uniqueProcesses && batch.uniqueProcesses.length > 0 && (
+                                  <div>
+                                    {t("Process:")}{" "}
+                                    {batch.uniqueProcesses
+                                      .map((p: string) => sentenceCaseProcess(normalizeProcess(p)))
+                                      .join(", ")}
+                                  </div>
+                                )}
+                                {batch.uniqueVarieties && batch.uniqueVarieties.length > 0 && (
+                                  <div>
+                                    {t("Variety:")} {batch.uniqueVarieties.join(", ")}
+                                  </div>
+                                )}
+                                {formatBatchProcessTimes(batchId) && (
+                                  <div>
+                                    {t("Process Done")}: {formatBatchProcessTimes(batchId)}
+                                  </div>
+                                )}
+                                <BatchHistory batchId={batchId} showTotals={false} />
+                              </div>
+
+                              {/* Source Plant Batches */}
+                              {batch.sourceDetails && batch.sourceDetails.length > 0 && (
+                                <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
+                                  <div className="font-medium">{t("Source Plant Batches")}</div>
+                                  {batch.sourceDetails.map((source: any, idx: number) => (
+                                    <div
+                                      key={idx}
+                                      className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
+                                    >
+                                      <div className="font-semibold text-slate-700">
+                                        {source.plantBatchNumber}
+                                      </div>
+                                      <div>
+                                        {t("Qty:")} {ton(source.sourceQuantity)}
+                                      </div>
+                                      {source.process && (
+                                        <div>
+                                          {t("Process:")}{" "}
+                                          {sentenceCaseProcess(normalizeProcess(source.process))}
+                                        </div>
+                                      )}
+                                      {source.variety && (
+                                        <div>
+                                          {t("Variety:")} {source.variety}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Dryer Run History */}
+                              {batch.dryerRunHistory && batch.dryerRunHistory.length > 0 && (
+                                <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
+                                  <div className="font-medium">{t("Dryer Run History")}</div>
+                                  {batch.dryerRunHistory.map((run: any, idx: number) => (
+                                    <div
+                                      key={idx}
+                                      className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
+                                    >
+                                      <div className="font-semibold text-slate-700">
+                                        {t("Cycle")} {idx + 1}
+                                      </div>
+                                      {run.started_at && (
+                                        <div>
+                                          {t("Started:")} {fmtDateTime(new Date(run.started_at))}
+                                        </div>
+                                      )}
+                                      {run.ended_at && (
+                                        <div>
+                                          {t("Ended:")} {fmtDateTime(new Date(run.ended_at))}
+                                        </div>
+                                      )}
+                                      <div>
+                                        {t("Duration:")} {formatSeconds(run.durationSeconds)}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {/* Analysis */}
+                              {batch.sourceDetails &&
+                                batch.sourceDetails.some(
+                                  (s: any) => s.analysisRecords && s.analysisRecords.length > 0,
+                                ) && (
+                                  <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
+                                    <div className="font-medium">{t("Source Batch Analysis")}</div>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                          <tr className="border-b border-slate-300">
+                                            <th className="py-1 pr-2 text-left font-semibold">
+                                              {t("Batch")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold">
+                                              {t("Stage")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold">
+                                              {t("Broken %")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold">
+                                              {t("Rice %")}
+                                            </th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {batch.sourceDetails.map((source: any, sIdx: number) =>
+                                            source.analysisRecords?.map(
+                                              (analysis: any, aIdx: number) => (
+                                                <tr
+                                                  key={`${sIdx}-${aIdx}`}
+                                                  className="border-b border-slate-200"
+                                                >
+                                                  <td className="py-1 pr-2 text-left">
+                                                    {source.plantBatchNumber}
+                                                  </td>
+                                                  <td className="py-1 pr-2 text-left">
+                                                    {analysis.stage || "—"}
+                                                  </td>
+                                                  <td className="py-1 pr-2 text-left">
+                                                    {analysis.broken || "—"}
+                                                  </td>
+                                                  <td className="py-1 pr-2 text-left">
+                                                    {analysis.rice || "—"}
+                                                  </td>
+                                                </tr>
+                                              ),
+                                            ),
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+
+                              {/* Dried Plant Batch Analysis */}
+                              <div className="rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground space-y-2">
+                                <div className="flex items-center justify-between">
+                                  <div className="font-medium">
+                                    {t("Dried Plant Batch Analysis")}
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    data-no-card-flip="true"
+                                    data-analysis-dialog-trigger="true"
+                                    data-testid="open-unload-silo-analysis"
+                                    className="relative z-50 pointer-events-auto"
+                                    onPointerDown={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setSelectedUnloadSiloDriedBatchForAnalysis({
+                                        driedPlantBatchId: batch.driedBatchId,
+                                        driedBatchNumber: batch.batch_number,
+                                        sessionId: null,
                                       });
+                                      setUnloadSiloAnalysisFormData({
+                                        stage: "after",
+                                        broken: "",
+                                        rice: "",
+                                        discolour_grain: "",
+                                        moisture: "",
+                                      });
+                                      setUnloadSiloAnalysisValidationError("");
+                                      setUnloadSiloAnalysisModalOpen(true);
                                     }}
-                                    viewMode="graphics"
-                                    siloGraphicType={dest.type || "paddy_silo"}
-                                    // Live state, so a busy place says so and Available leaves out grain on its way in.
-                                    activity={dest.activity_status ?? ""}
-                                    loadedAtProp={dest.loaded_at}
-                                    loading_qty_qtl={dest.loading_qty_qtl}
-                                    drying_qty={dest.drying_qty}
-                                    drying_status={dest.drying_status}
-                                    unloading_qty={dest.unloading_qty}
-                                    loading_process={dest.loading_process}
-                                    loading_variety={dest.loading_variety}
-                                  />
-                                );
-                              });
-                            })()}
-                          </div>
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setSelectedUnloadSiloDriedBatchForAnalysis({
+                                        driedPlantBatchId: batch.driedBatchId,
+                                        driedBatchNumber: batch.batch_number,
+                                        sessionId: null,
+                                      });
+                                      setUnloadSiloAnalysisFormData({
+                                        stage: "after",
+                                        broken: "",
+                                        rice: "",
+                                        discolour_grain: "",
+                                        moisture: "",
+                                      });
+                                      setUnloadSiloAnalysisValidationError("");
+                                      setUnloadSiloAnalysisModalOpen(true);
+                                    }}
+                                  >
+                                    {t("+ ADD ANALYSIS")}
+                                  </Button>
+                                </div>
 
-                          {(selectedTargets.length > 0 || (unloadGodownDestinations[batchId] || []).length > 0) && (
-                            <div className="space-y-2 rounded-2xl border border-border bg-white p-3">
-                              <div className="text-sm font-medium">{t("Selected Destinations")}</div>
-                              <div className="space-y-2">
-                                {/* Regular destinations */}
-                                {selectedTargets.map((dest: any) => (
-                                  <div key={`${batchId}-${dest.id}`} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px] sm:items-center">
+                                {(() => {
+                                  const driedBatchAnalysis = getAnalysisRecordsForDriedBatch(
+                                    batch.driedBatchId,
+                                  );
+                                  return driedBatchAnalysis.length > 0 ? (
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                          <tr className="border-b border-slate-300">
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Stage")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Broken %")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Rice %")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Discolour Grain %")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Moisture %")}
+                                            </th>
+                                            <th className="py-1 pr-2 text-left font-semibold text-slate-700">
+                                              {t("Recorded")}
+                                            </th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {driedBatchAnalysis.map((analysis: any, idx: number) => (
+                                            <tr
+                                              key={`${analysis.id ?? batch.driedBatchId ?? "analysis"}-${idx}`}
+                                              className="border-b border-slate-200"
+                                            >
+                                              <td className="py-1 pr-2 text-left text-slate-700">
+                                                {analysis.stage === "before"
+                                                  ? "Before Drying"
+                                                  : analysis.stage === "during"
+                                                    ? "During Drying"
+                                                    : analysis.stage === "after"
+                                                      ? "After Drying"
+                                                      : analysis.stage || "—"}
+                                              </td>
+                                              <td className="py-1 pr-2 text-left">
+                                                {analysis.broken !== null &&
+                                                analysis.broken !== undefined
+                                                  ? `${analysis.broken}%`
+                                                  : "—"}
+                                              </td>
+                                              <td className="py-1 pr-2 text-left">
+                                                {analysis.rice !== null &&
+                                                analysis.rice !== undefined
+                                                  ? `${analysis.rice}%`
+                                                  : "—"}
+                                              </td>
+                                              <td className="py-1 pr-2 text-left">
+                                                {analysis.discolour_grain !== null &&
+                                                analysis.discolour_grain !== undefined
+                                                  ? `${analysis.discolour_grain}%`
+                                                  : "—"}
+                                              </td>
+                                              <td className="py-1 pr-2 text-left">
+                                                {analysis.moisture !== null &&
+                                                analysis.moisture !== undefined
+                                                  ? `${analysis.moisture}%`
+                                                  : "—"}
+                                              </td>
+                                              <td className="py-1 pr-2 text-left text-slate-500">
+                                                {analysis.created_at
+                                                  ? fmtDateTime(new Date(analysis.created_at))
+                                                  : "—"}
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  ) : (
+                                    <div className="text-sm text-muted-foreground italic">
+                                      {t(
+                                        'No analysis records yet. Click "+ ADD ANALYSIS" to record.',
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+
+                              {/* Unload Destination Selection */}
+                              <div className="space-y-3">
+                                <div className="text-sm font-medium">{t("Unload Destination")}</div>
+                                <div className="flex flex-wrap gap-2">
+                                  {(
+                                    [
+                                      { key: "paddy", label: "Paddy silos" },
+                                      { key: "mill_paddy", label: "Mill paddy silos" },
+                                      { key: "godown", label: "Godowns" },
+                                      { key: "godown_silo", label: "Godown silos" },
+                                      { key: "dryer", label: "Dryers" },
+                                      { key: "cooker", label: "Cookers" },
+                                      { key: "boiler", label: "Boilers" },
+                                      { key: "rice", label: "Rice silos" },
+                                      { key: "final_rice", label: "Final rice silos" },
+                                    ] as const
+                                  ).map((categoryOption) => {
+                                    const activeCategory =
+                                      unloadDestinationCategory[batchId] || "paddy";
+                                    const isActive = activeCategory === categoryOption.key;
+                                    return (
+                                      <Button
+                                        key={categoryOption.key}
+                                        size="sm"
+                                        variant={isActive ? "secondary" : "outline"}
+                                        onClick={() =>
+                                          setUnloadDestinationCategory((prev) => ({
+                                            ...prev,
+                                            [batchId]: categoryOption.key,
+                                          }))
+                                        }
+                                      >
+                                        {categoryOption.label}
+                                      </Button>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                  {(() => {
+                                    const category = unloadDestinationCategory[batchId] || "paddy";
+
+                                    // Godowns and Godown silos are separate kinds: each button lists only its own,
+                                    // narrowed to what Settings allows for a dryer.
+                                    const moreOfType = (type: string) =>
+                                      (moreUnloadPlaces as any[]).filter(
+                                        (place: any) =>
+                                          place.type === type &&
+                                          String(place.id) !== String(batch.dryerId),
+                                      );
+                                    const destinations = allowedDestinations(
+                                      transferRules,
+                                      "dryer",
+                                      (category === "paddy"
+                                        ? (paddySilos || []).filter(
+                                            (s: any) => String(s.type) === "paddy_silo",
+                                          )
+                                        : category === "mill_paddy"
+                                          ? (paddySilos || []).filter(
+                                              (s: any) => String(s.type) === "mill_paddy_silo",
+                                            )
+                                          : category === "godown_silo"
+                                            ? (godowns || []).filter(
+                                                (g: any) => String(g.type) === "godown_silos",
+                                              )
+                                            : category === "godown"
+                                              ? (godowns || []).filter(
+                                                  (g: any) => String(g.type) === "godown",
+                                                )
+                                              : category === "dryer"
+                                                ? moreOfType("dryer")
+                                                : category === "boiler"
+                                                  ? moreOfType("boiler")
+                                                  : category === "rice"
+                                                    ? moreOfType("rice_silo")
+                                                    : category === "final_rice"
+                                                      ? moreOfType("final_rice_silo")
+                                                      : cookers || []) as any[],
+                                    );
+
+                                    if (destinations.length === 0) {
+                                      return (
+                                        <div className="rounded-2xl border border-border bg-slate-50 p-4 text-sm text-muted-foreground">
+                                          {t("No destinations available for this category.")}
+                                        </div>
+                                      );
+                                    }
+
+                                    return destinations.map((dest: any) => {
+                                      const destType =
+                                        category === "paddy"
+                                          ? "Paddy Silo"
+                                          : category === "mill_paddy"
+                                            ? "Mill Paddy Silo"
+                                            : category === "godown_silo"
+                                              ? "Godown silo"
+                                              : category === "godown"
+                                                ? "Godown"
+                                                : category === "dryer"
+                                                  ? "Dryer"
+                                                  : category === "boiler"
+                                                    ? "Boiler"
+                                                    : category === "rice"
+                                                      ? "Rice Silo"
+                                                      : category === "final_rice"
+                                                        ? "Final Rice Silo"
+                                                        : "Cooker";
+                                      const isSelected = targetIds.includes(String(dest.id));
+                                      // The card describes what the destination holds now, not the batch about to be unloaded into it.
+                                      const destInventory =
+                                        Number(dest.quantity || 0) > 0
+                                          ? placeEntries(dest, {
+                                              ...riceLotRecords,
+                                              issued: issued ?? [],
+                                              dryingEvents: dryingEvents ?? [],
+                                            })
+                                          : [];
+                                      return (
+                                        <SiloCard
+                                          key={`${category}-${dest.id}`}
+                                          id={String(dest.id)}
+                                          name={dest.name}
+                                          type={destType}
+                                          quantity={dest.quantity || 0}
+                                          capacity={dest.capacity}
+                                          processes={
+                                            Number(dest.quantity || 0) > 0 && dest.loading_process
+                                              ? [dest.loading_process]
+                                              : []
+                                          }
+                                          varieties={
+                                            Number(dest.quantity || 0) > 0 && dest.loading_variety
+                                              ? [dest.loading_variety]
+                                              : []
+                                          }
+                                          inventory={destInventory}
+                                          isSelected={isSelected}
+                                          onClick={() => {
+                                            const nextTargetIds = isSelected
+                                              ? (targetIds || []).filter(
+                                                  (targetId: string) =>
+                                                    targetId !== String(dest.id),
+                                                )
+                                              : [...(targetIds || []), String(dest.id)];
+                                            const nextQuantities = buildDestinationQtyDefaults(
+                                              unloadSourceTotal > 0
+                                                ? Math.min(currentBatchQty, unloadSourceTotal)
+                                                : currentBatchQty,
+                                              nextTargetIds,
+                                              destinations,
+                                            );
+                                            setUnloadTargets((s) => ({
+                                              ...s,
+                                              [batchId]: nextTargetIds,
+                                            }));
+                                            setUnloadTargetQuantities((s) => ({
+                                              ...s,
+                                              [batchId]: nextQuantities,
+                                            }));
+                                            setUnloadErrors((s) => {
+                                              const next = { ...s };
+                                              delete next[batchId];
+                                              return next;
+                                            });
+                                          }}
+                                          viewMode="graphics"
+                                          siloGraphicType={dest.type || "paddy_silo"}
+                                          // Live state, so a busy place says so and Available leaves out grain on its way in.
+                                          activity={dest.activity_status ?? ""}
+                                          loadedAtProp={dest.loaded_at}
+                                          loading_qty_qtl={dest.loading_qty_qtl}
+                                          drying_qty={dest.drying_qty}
+                                          drying_status={dest.drying_status}
+                                          unloading_qty={dest.unloading_qty}
+                                          loading_process={dest.loading_process}
+                                          loading_variety={dest.loading_variety}
+                                        />
+                                      );
+                                    });
+                                  })()}
+                                </div>
+
+                                {(selectedTargets.length > 0 ||
+                                  (unloadGodownDestinations[batchId] || []).length > 0) && (
+                                  <div className="space-y-2 rounded-2xl border border-border bg-white p-3">
+                                    <div className="text-sm font-medium">
+                                      {t("Selected Destinations")}
+                                    </div>
                                     <div className="space-y-2">
-                                      <div className="text-sm text-muted-foreground">{dest.name}</div>
-                                      {isGodown(dest.type) && godownArrivals.fields(dryerGodownEntry(batchId, dest))}
-                                      {(() => {
-                                        // Grain already on its way into the place is not free room.
-                                        const room = dest.capacity == null ? null : getTrueAvailableCapacity(dest);
-                                        const match = matchSourceQuantity({
-                                          sourceTotal: Math.min(currentBatchQty, Number(unloadDryerQuantities[String(batch.dryerId)] ?? currentBatchQty)),
-                                          otherDestinationsTotal:
-                                            selectedTargets.reduce((sum: number, other: any) => String(other.id) === String(dest.id) ? sum : sum + Number(targetQuantities[String(other.id)] || 0), 0) +
-                                            (unloadGodownDestinations[batchId] || []).reduce((sum: number, lot: any) => sum + Number(lot.qty || 0), 0),
-                                          room,
-                                        });
-                                        return (
-                                          <QuickFillChips
-                                            value={targetQuantities[String(dest.id)]}
-                                            max={room}
-                                            fills={[{ label: `⚡ ${t("Match Source")}: ${ton(match)}`, value: match }]}
-                                            onChange={(next) => {
+                                      {/* Regular destinations */}
+                                      {selectedTargets.map((dest: any) => (
+                                        <div
+                                          key={`${batchId}-${dest.id}`}
+                                          className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px] sm:items-center"
+                                        >
+                                          <div className="space-y-2">
+                                            <div className="text-sm text-muted-foreground">
+                                              {dest.name}
+                                            </div>
+                                            {isGodown(dest.type) &&
+                                              godownArrivals.fields(
+                                                dryerGodownEntry(batchId, dest),
+                                              )}
+                                            {(() => {
+                                              // Grain already on its way into the place is not free room.
+                                              const room =
+                                                dest.capacity == null
+                                                  ? null
+                                                  : getTrueAvailableCapacity(dest);
+                                              const match = matchSourceQuantity({
+                                                sourceTotal: Math.min(
+                                                  currentBatchQty,
+                                                  Number(
+                                                    unloadDryerQuantities[String(batch.dryerId)] ??
+                                                      currentBatchQty,
+                                                  ),
+                                                ),
+                                                otherDestinationsTotal:
+                                                  selectedTargets.reduce(
+                                                    (sum: number, other: any) =>
+                                                      String(other.id) === String(dest.id)
+                                                        ? sum
+                                                        : sum +
+                                                          Number(
+                                                            targetQuantities[String(other.id)] || 0,
+                                                          ),
+                                                    0,
+                                                  ) +
+                                                  (unloadGodownDestinations[batchId] || []).reduce(
+                                                    (sum: number, lot: any) =>
+                                                      sum + Number(lot.qty || 0),
+                                                    0,
+                                                  ),
+                                                room,
+                                              });
+                                              return (
+                                                <QuickFillChips
+                                                  value={targetQuantities[String(dest.id)]}
+                                                  max={room}
+                                                  fills={[
+                                                    {
+                                                      label: `⚡ ${t("Match Source")}: ${ton(match)}`,
+                                                      value: match,
+                                                    },
+                                                  ]}
+                                                  onChange={(next) => {
+                                                    setUnloadTargetQuantities((s) => ({
+                                                      ...s,
+                                                      [batchId]: {
+                                                        ...(s[batchId] || {}),
+                                                        [String(dest.id)]: String(next),
+                                                      },
+                                                    }));
+                                                    setUnloadErrors((s) => {
+                                                      const cleared = { ...s };
+                                                      delete cleared[batchId];
+                                                      return cleared;
+                                                    });
+                                                  }}
+                                                />
+                                              );
+                                            })()}
+                                          </div>
+                                          <Input
+                                            type="number"
+                                            step="0.001"
+                                            min="0"
+                                            value={targetQuantities[String(dest.id)] ?? ""}
+                                            placeholder={t("Qty")}
+                                            onChange={(event) => {
+                                              const nextValue = event.target.value;
                                               setUnloadTargetQuantities((s) => ({
                                                 ...s,
-                                                [batchId]: { ...(s[batchId] || {}), [String(dest.id)]: String(next) },
+                                                [batchId]: {
+                                                  ...(s[batchId] || {}),
+                                                  [String(dest.id)]: nextValue,
+                                                },
                                               }));
                                               setUnloadErrors((s) => {
-                                                const cleared = { ...s };
-                                                delete cleared[batchId];
-                                                return cleared;
+                                                const next = { ...s };
+                                                delete next[batchId];
+                                                return next;
                                               });
                                             }}
                                           />
-                                        );
-                                      })()}
-                                    </div>
-                                    <Input
-                                      type="number"
-                                      step="0.001"
-                                      min="0"
-                                      value={targetQuantities[String(dest.id)] ?? ""}
-                                      placeholder={t("Qty")}
-                                      onChange={(event) => {
-                                        const nextValue = event.target.value;
-                                        setUnloadTargetQuantities((s) => ({
-                                          ...s,
-                                          [batchId]: {
-                                            ...(s[batchId] || {}),
-                                            [String(dest.id)]: nextValue,
-                                          },
-                                        }));
-                                        setUnloadErrors((s) => {
-                                          const next = { ...s };
-                                          delete next[batchId];
-                                          return next;
-                                        });
-                                      }}
-                                    />
-                                  </div>
-                                ))}
-                                
-                                {/* Godown destinations */}
-                                {(unloadGodownDestinations[batchId] || []).map((godownDest, index) => (
-                                  <div key={`${batchId}-godown-${index}`} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px] sm:items-center">
-                                    <div className="text-sm text-muted-foreground">{t("Godown • Lot:")}{' '}{godownDest.lotNumber}</div>
-                                    <div className="flex gap-2 items-center">
-                                      <span className="text-sm font-medium">{godownDest.qty}</span>
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => {
-                                          setUnloadGodownDestinations((prev) => ({
-                                            ...prev,
-                                            [batchId]: prev[batchId]?.filter((_, i) => i !== index) || [],
-                                          }));
-                                        }}
-                                      >
-                                        ✕
-                                      </Button>
+                                        </div>
+                                      ))}
+
+                                      {/* Godown destinations */}
+                                      {(unloadGodownDestinations[batchId] || []).map(
+                                        (godownDest, index) => (
+                                          <div
+                                            key={`${batchId}-godown-${index}`}
+                                            className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px] sm:items-center"
+                                          >
+                                            <div className="text-sm text-muted-foreground">
+                                              {t("Godown • Lot:")} {godownDest.lotNumber}
+                                            </div>
+                                            <div className="flex gap-2 items-center">
+                                              <span className="text-sm font-medium">
+                                                {godownDest.qty}
+                                              </span>
+                                              <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => {
+                                                  setUnloadGodownDestinations((prev) => ({
+                                                    ...prev,
+                                                    [batchId]:
+                                                      prev[batchId]?.filter(
+                                                        (_, i) => i !== index,
+                                                      ) || [],
+                                                  }));
+                                                }}
+                                              >
+                                                ✕
+                                              </Button>
+                                            </div>
+                                          </div>
+                                        ),
+                                      )}
                                     </div>
                                   </div>
-                                ))}
+                                )}
+
+                                {unloadErrors[batchId] ? (
+                                  <div className="text-sm text-destructive">
+                                    {unloadErrors[batchId]}
+                                  </div>
+                                ) : null}
                               </div>
                             </div>
-                          )}
-
-                          {unloadErrors[batchId] ? <div className="text-sm text-destructive">{unloadErrors[batchId]}</div> : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {selectedUnloadDryerIds.length > 0 && allUnloadDestinationsSelected.length > 0 && (
-                <div className="mt-4 space-y-4">
-                  <div className="rounded-2xl border border-border bg-slate-50 p-4 space-y-4">
-                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("Selected Unload Destinations")}</div>
-                    {allUnloadDestinationsSelected.map((dest, index) => {
-                      const totalQtyForDest = Object.entries(unloadTargetQuantities).reduce((sum, [batchId, quantities]) => {
-                        if (Array.from((dest.batchIds as any) || []).includes(batchId)) {
-                          return sum + Number(quantities[String(dest.id)] || 0);
-                        }
-                        return sum;
-                      }, 0);
-                      const destType = dest.type === "paddy_silo" ? "Paddy Silo" : dest.type === "mill_paddy_silo" ? "Mill Paddy Silo" : (PLACE_KIND_LABELS[String(dest.type)] ?? "Cooker");
-                      const availableCapacity = dest.capacity != null ? Math.max(0, Number(dest.capacity) - Number(dest.quantity || 0)) : undefined;
-                      
-                      return (
-                        <div key={dest.id} className="space-y-2 rounded-xl border border-border bg-white p-3">
-                          <div className="flex items-center justify-between text-sm font-medium">
-                            <span>{index + 1}. {dest.name} ({destType})</span>
-                            <span className="text-muted-foreground">{availableCapacity !== undefined ? `Available ${ton(availableCapacity)}` : "—"}</span>
-                          </div>
-                          <div className="text-xs text-muted-foreground">{t("Allocated:")}{' '}{ton(totalQtyForDest)}</div>
-                        </div>
-                      );
-                    })}
+                          );
+                        })}
+                    </div>
                   </div>
 
-                  {(unloadSourceTotal > 0 || unloadDestinationTotal > 0) && (
-                    <div className="rounded-2xl border border-border bg-slate-50 p-4">
-                      <div className="grid grid-cols-3 gap-4 text-sm">
-                        <div>
-                          <div className="text-xs text-muted-foreground">{t("Source total")}</div>
-                          <div className="font-semibold">{ton(unloadSourceTotal)}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">{t("Destination total")}</div>
-                          <div className="font-semibold">{ton(unloadDestinationTotal)}</div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">{t("Match")}</div>
-                          <div className={`font-semibold ${unloadHasMatch ? "text-green-600" : "text-red-600"}`}>
-                            {unloadHasMatch ? "✓" : "✕"}
+                  {selectedUnloadDryerIds.length > 0 &&
+                    allUnloadDestinationsSelected.length > 0 && (
+                      <div className="mt-4 space-y-4">
+                        <div className="rounded-2xl border border-border bg-slate-50 p-4 space-y-4">
+                          <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                            {t("Selected Unload Destinations")}
                           </div>
+                          {allUnloadDestinationsSelected.map((dest, index) => {
+                            const totalQtyForDest = Object.entries(unloadTargetQuantities).reduce(
+                              (sum, [batchId, quantities]) => {
+                                if (Array.from((dest.batchIds as any) || []).includes(batchId)) {
+                                  return sum + Number(quantities[String(dest.id)] || 0);
+                                }
+                                return sum;
+                              },
+                              0,
+                            );
+                            const destType =
+                              dest.type === "paddy_silo"
+                                ? "Paddy Silo"
+                                : dest.type === "mill_paddy_silo"
+                                  ? "Mill Paddy Silo"
+                                  : (PLACE_KIND_LABELS[String(dest.type)] ?? "Cooker");
+                            const availableCapacity =
+                              dest.capacity != null
+                                ? Math.max(0, Number(dest.capacity) - Number(dest.quantity || 0))
+                                : undefined;
+
+                            return (
+                              <div
+                                key={dest.id}
+                                className="space-y-2 rounded-xl border border-border bg-white p-3"
+                              >
+                                <div className="flex items-center justify-between text-sm font-medium">
+                                  <span>
+                                    {index + 1}. {dest.name} ({destType})
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {availableCapacity !== undefined
+                                      ? `Available ${ton(availableCapacity)}`
+                                      : "—"}
+                                  </span>
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {t("Allocated:")} {ton(totalQtyForDest)}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
+
+                        {(unloadSourceTotal > 0 || unloadDestinationTotal > 0) && (
+                          <div className="rounded-2xl border border-border bg-slate-50 p-4">
+                            <div className="grid grid-cols-3 gap-4 text-sm">
+                              <div>
+                                <div className="text-xs text-muted-foreground">
+                                  {t("Source total")}
+                                </div>
+                                <div className="font-semibold">{ton(unloadSourceTotal)}</div>
+                              </div>
+                              <div>
+                                <div className="text-xs text-muted-foreground">
+                                  {t("Destination total")}
+                                </div>
+                                <div className="font-semibold">{ton(unloadDestinationTotal)}</div>
+                              </div>
+                              <div>
+                                <div className="text-xs text-muted-foreground">{t("Match")}</div>
+                                <div
+                                  className={`font-semibold ${unloadHasMatch ? "text-green-600" : "text-red-600"}`}
+                                >
+                                  {unloadHasMatch ? "✓" : "✕"}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {unloadHasMatch && unloadSourceTotal > 0 && (
+                          <Button
+                            className="w-full h-12 text-base font-semibold thumb-bar max-sm:w-full"
+                            onClick={() => {
+                              // START UNLOAD: Persist active batch to database
+                              const batchesToStart: any[] = [];
+
+                              selectedUnloadDryerIds.forEach((dryerId) => {
+                                const currentBatch = uniqueDriedBatches.find(
+                                  (b: any) => String(b.dryerId) === String(dryerId),
+                                );
+                                if (!currentBatch) return;
+                                const batch = { id: currentBatch.driedBatchId };
+
+                                const batchId = batch.id;
+                                const selectedDestinationIds = unloadTargets[batchId] || [];
+                                const godownDestinations = unloadGodownDestinations[batchId] || [];
+
+                                if (
+                                  selectedDestinationIds.length === 0 &&
+                                  godownDestinations.length === 0
+                                )
+                                  return;
+
+                                // Build allocations for regular destinations
+                                const godownTargetId =
+                                  selectedDestinationIds.find((targetId: string) =>
+                                    isGodownKind(
+                                      allUnloadDestinations.find(
+                                        (dest: any) => String(dest.id) === String(targetId),
+                                      )?.type,
+                                    ),
+                                  ) ?? null;
+                                const regularAllocations = selectedDestinationIds
+                                  .filter(
+                                    (targetId: string) =>
+                                      targetId !== godownTargetId ||
+                                      godownDestinations.length === 0,
+                                  )
+                                  .map((targetId: string) => ({
+                                    targetSilo: targetId,
+                                    qty: Number(unloadTargetQuantities[batchId]?.[targetId] ?? 0),
+                                    lotNumber: null,
+                                  }))
+                                  .map((allocation: any) => {
+                                    const place: any = allUnloadDestinations.find(
+                                      (dest: any) =>
+                                        String(dest.id) === String(allocation.targetSilo),
+                                    );
+                                    if (!isGodown(place?.type) || !(allocation.qty > 0))
+                                      return allocation;
+                                    const godownEntry = dryerGodownEntry(
+                                      batchId,
+                                      place,
+                                      allocation.qty,
+                                    );
+                                    return {
+                                      ...allocation,
+                                      lotNumber: godownArrivals.arrival(godownEntry).lot || null,
+                                      godownEntry,
+                                    };
+                                  });
+
+                                // Godown lots go into the selected godown, one entry per lot
+                                const godownAllocations = godownTargetId
+                                  ? godownDestinations.map((godownDest: any) => ({
+                                      targetSilo: godownTargetId,
+                                      qty: Number(godownDest.qty || 0),
+                                      lotNumber: godownDest.lotNumber,
+                                    }))
+                                  : [];
+
+                                const allocations = [
+                                  ...regularAllocations,
+                                  ...godownAllocations,
+                                ].filter((item) => item.targetSilo && item.qty > 0);
+
+                                if (!allocations.some((item) => item.qty > 0)) return;
+
+                                // Calculate total unload quantity from all allocations
+                                const unloadQty = allocations.reduce(
+                                  (sum, alloc) => sum + Number(alloc.qty || 0),
+                                  0,
+                                );
+
+                                batchesToStart.push({
+                                  driedBatchId: batch.id,
+                                  unloadQuantity: unloadQty,
+                                  allocations: allocations,
+                                });
+                              });
+
+                              const godownEntries: GodownArrivalEntry[] = batchesToStart.flatMap(
+                                (item) =>
+                                  item.allocations.flatMap((allocation: any) =>
+                                    allocation.godownEntry
+                                      ? [allocation.godownEntry as GodownArrivalEntry]
+                                      : [],
+                                  ),
+                              );
+                              const godownProblem = godownArrivals.problem(godownEntries);
+                              if (godownProblem) {
+                                toast.error(godownProblem);
+                                return;
+                              }
+
+                              if (batchesToStart.length === 0) {
+                                toast.error(t("No valid unload operations to start"));
+                                return;
+                              }
+
+                              // Call RPC to persist active batches to database
+                              const unloadTargetIds = Array.from(
+                                new Set(
+                                  batchesToStart.flatMap((item) =>
+                                    item.allocations.map((allocation: any) =>
+                                      String(allocation.targetSilo),
+                                    ),
+                                  ),
+                                ),
+                              );
+                              void mismatchGuard.run(
+                                godownArrivals.guard(
+                                  {
+                                    movement: "Dryer unload",
+                                    incoming: batchesToStart.map((item) => {
+                                      const dried: any = driedPlantBatches.find(
+                                        (row: any) => String(row.id) === String(item.driedBatchId),
+                                      );
+                                      const details: any = getDriedBatchDetails(item.driedBatchId);
+                                      return {
+                                        variety:
+                                          dried?.variety || details?.sourceDetails?.[0]?.variety,
+                                        process:
+                                          dried?.process || details?.sourceDetails?.[0]?.process,
+                                        batchId: item.driedBatchId,
+                                      };
+                                    }),
+                                    destinations: unloadTargetIds.map((targetId) => {
+                                      const place: any = allUnloadDestinations.find(
+                                        (dest: any) => String(dest.id) === targetId,
+                                      );
+                                      return {
+                                        id: targetId,
+                                        name: String(place?.name || "Destination"),
+                                        inside:
+                                          Number(place?.quantity || 0) > 0
+                                            ? lotsFromInventory(
+                                                // Read by the kind of place, so a rice silo or godown is compared with what it really holds.
+                                                placeEntries(place, {
+                                                  ...riceLotRecords,
+                                                  issued: issued ?? [],
+                                                  dryingEvents: dryingEvents ?? [],
+                                                }),
+                                              )
+                                            : [],
+                                      };
+                                    }),
+                                  },
+                                  godownEntries,
+                                ),
+                                () =>
+                                  startUnloadBatch
+                                    .mutateAsync({
+                                      batches: batchesToStart,
+                                      godownPlans: godownArrivals.plans(
+                                        godownEntries,
+                                        "Dryer unload",
+                                      ),
+                                    })
+                                    .then(() => {
+                                      godownArrivals.refresh();
+                                      godownArrivals.clear();
+                                      // Clear the selection UI
+                                      setSelectedUnloadDryerIds([]);
+                                      setUnloadDryerQuantities({});
+                                      setUnloadTargets({});
+                                      setUnloadTargetQuantities({});
+                                      setUnloadLotNumbers({});
+                                      setUnloadGodownDestinations({});
+                                      setUnloadGodownLotInput({});
+                                      setUnloadGodownQtyInput({});
+                                      setUnloadErrors({});
+                                      setUnloadSubTab("active-batches");
+
+                                      toast.success(
+                                        t(
+                                          "Unload batch created. Review and click TRANSFER COMPLETE to finalize.",
+                                        ),
+                                      );
+                                      return true;
+                                    })
+                                    .catch((err) => {
+                                      toast.error(err?.message || "Failed to start unload batch");
+                                      return false;
+                                    }),
+                              );
+                            }}
+                            disabled={
+                              !unloadHasMatch ||
+                              unloadSourceTotal === 0 ||
+                              selectedUnloadDryerIds.length === 0 ||
+                              startUnloadBatch.isPending
+                            }
+                          >
+                            {startUnloadBatch.isPending ? "Starting Unload…" : "START UNLOAD"}
+                          </Button>
+                        )}
                       </div>
-                    </div>
-                  )}
-
-                  {unloadHasMatch && unloadSourceTotal > 0 && (
-                    <Button
-                      className="w-full h-12 text-base font-semibold thumb-bar max-sm:w-full"
-                      onClick={() => {
-                        // START UNLOAD: Persist active batch to database
-                        const batchesToStart: any[] = [];
-
-                        selectedUnloadDryerIds.forEach((dryerId) => {
-                          const currentBatch = uniqueDriedBatches.find((b: any) => String(b.dryerId) === String(dryerId));
-                          if (!currentBatch) return;
-                          const batch = { id: currentBatch.driedBatchId };
-
-                          const batchId = batch.id;
-                          const selectedDestinationIds = unloadTargets[batchId] || [];
-                          const godownDestinations = unloadGodownDestinations[batchId] || [];
-                          
-                          if (selectedDestinationIds.length === 0 && godownDestinations.length === 0) return;
-
-                          // Build allocations for regular destinations
-                          const godownTargetId = selectedDestinationIds.find(
-                            (targetId: string) =>
-                              isGodownKind(allUnloadDestinations.find((dest: any) => String(dest.id) === String(targetId))?.type),
-                          ) ?? null;
-                          const regularAllocations = selectedDestinationIds
-                            .filter((targetId: string) => targetId !== godownTargetId || godownDestinations.length === 0)
-                            .map((targetId: string) => ({
-                              targetSilo: targetId,
-                              qty: Number(unloadTargetQuantities[batchId]?.[targetId] ?? 0),
-                              lotNumber: null,
-                            }))
-                            .map((allocation: any) => {
-                              const place: any = allUnloadDestinations.find(
-                                (dest: any) => String(dest.id) === String(allocation.targetSilo),
-                              );
-                              if (!isGodown(place?.type) || !(allocation.qty > 0)) return allocation;
-                              const godownEntry = dryerGodownEntry(batchId, place, allocation.qty);
-                              return {
-                                ...allocation,
-                                lotNumber: godownArrivals.arrival(godownEntry).lot || null,
-                                godownEntry,
-                              };
-                            });
-
-                          // Godown lots go into the selected godown, one entry per lot
-                          const godownAllocations = godownTargetId
-                            ? godownDestinations.map((godownDest: any) => ({
-                                targetSilo: godownTargetId,
-                                qty: Number(godownDest.qty || 0),
-                                lotNumber: godownDest.lotNumber,
-                              }))
-                            : [];
-
-                          const allocations = [...regularAllocations, ...godownAllocations].filter(
-                            (item) => item.targetSilo && item.qty > 0,
-                          );
-
-                          if (!allocations.some((item) => item.qty > 0)) return;
-
-                          // Calculate total unload quantity from all allocations
-                          const unloadQty = allocations.reduce((sum, alloc) => sum + Number(alloc.qty || 0), 0);
-                          
-                          batchesToStart.push({
-                            driedBatchId: batch.id,
-                            unloadQuantity: unloadQty,
-                            allocations: allocations,
-                          });
-                        });
-
-                        const godownEntries: GodownArrivalEntry[] = batchesToStart.flatMap((item) =>
-                          item.allocations.flatMap((allocation: any) =>
-                            allocation.godownEntry ? [allocation.godownEntry as GodownArrivalEntry] : [],
-                          ),
-                        );
-                        const godownProblem = godownArrivals.problem(godownEntries);
-                        if (godownProblem) {
-                          toast.error(godownProblem);
-                          return;
-                        }
-
-                        if (batchesToStart.length === 0) {
-                          toast.error(t("No valid unload operations to start"));
-                          return;
-                        }
-
-                        // Call RPC to persist active batches to database
-                        const unloadTargetIds = Array.from(
-                          new Set(
-                            batchesToStart.flatMap((item) =>
-                              item.allocations.map((allocation: any) => String(allocation.targetSilo)),
-                            ),
-                          ),
-                        );
-                        void mismatchGuard.run(
-                          godownArrivals.guard({
-                            movement: "Dryer unload",
-                            incoming: batchesToStart.map((item) => {
-                              const dried: any = driedPlantBatches.find(
-                                (row: any) => String(row.id) === String(item.driedBatchId),
-                              );
-                              const details: any = getDriedBatchDetails(item.driedBatchId);
-                              return {
-                                variety: dried?.variety || details?.sourceDetails?.[0]?.variety,
-                                process: dried?.process || details?.sourceDetails?.[0]?.process,
-                                batchId: item.driedBatchId,
-                              };
-                            }),
-                            destinations: unloadTargetIds.map((targetId) => {
-                              const place: any = allUnloadDestinations.find(
-                                (dest: any) => String(dest.id) === targetId,
-                              );
-                              return {
-                                id: targetId,
-                                name: String(place?.name || "Destination"),
-                                inside:
-                                  Number(place?.quantity || 0) > 0
-                                    ? lotsFromInventory(
-                                        // Read by the kind of place, so a rice silo or godown is compared with what it really holds.
-                                        placeEntries(place, { ...riceLotRecords, issued: issued ?? [], dryingEvents: dryingEvents ?? [] }),
-                                      )
-                                    : [],
-                              };
-                            }),
-                          }, godownEntries),
-                          () => startUnloadBatch.mutateAsync({
-                            batches: batchesToStart,
-                            godownPlans: godownArrivals.plans(godownEntries, "Dryer unload"),
-                          }).then(() => {
-                          godownArrivals.refresh();
-                          godownArrivals.clear();
-                          // Clear the selection UI
-                          setSelectedUnloadDryerIds([]);
-                          setUnloadDryerQuantities({});
-                          setUnloadTargets({});
-                          setUnloadTargetQuantities({});
-                          setUnloadLotNumbers({});
-                          setUnloadGodownDestinations({});
-                          setUnloadGodownLotInput({});
-                          setUnloadGodownQtyInput({});
-                          setUnloadErrors({});
-                          setUnloadSubTab("active-batches");
-                          
-                          toast.success(t("Unload batch created. Review and click TRANSFER COMPLETE to finalize."));
-                          return true;
-                        }).catch((err) => {
-                          toast.error(err?.message || "Failed to start unload batch");
-                          return false;
-                        }),
-                        );
-                      }}
-                      disabled={!unloadHasMatch || unloadSourceTotal === 0 || selectedUnloadDryerIds.length === 0 || startUnloadBatch.isPending}
-                    >
-                      {startUnloadBatch.isPending ? "Starting Unload…" : "START UNLOAD"}
-                    </Button>
-                  )}
+                    )}
                 </div>
-              )}
-            </div>
-          </Card>
-          </TabsContent>
-          <TabsContent value="active-batches">
-            {renderUnloadBatchList(activeUnloadBatches, false)}
-          </TabsContent>
-          <TabsContent value="transferred-batches">
-            {renderUnloadBatchList(transferredUnloadBatches, true)}
-          </TabsContent>
+              </Card>
+            </TabsContent>
+            <TabsContent value="active-batches">
+              {renderUnloadBatchList(activeUnloadBatches, false)}
+            </TabsContent>
+            <TabsContent value="transferred-batches">
+              {renderUnloadBatchList(transferredUnloadBatches, true)}
+            </TabsContent>
           </Tabs>
 
           <UnloadSiloAnalysisDialog
@@ -4714,7 +6360,9 @@ function PlantPage() {
             }}
             driedPlantBatch={selectedUnloadSiloDriedBatchForAnalysis}
             isSaving={recordDryAnalysis.isPending}
-            resolvedStage={resolveAnalysisStage(selectedUnloadSiloDriedBatchForAnalysis?.driedPlantBatchId ?? null)}
+            resolvedStage={resolveAnalysisStage(
+              selectedUnloadSiloDriedBatchForAnalysis?.driedPlantBatchId ?? null,
+            )}
             onSave={handleDryAnalysisSave}
           />
         </TabsContent>
@@ -4747,4 +6395,3 @@ function PlantPage() {
     </div>
   );
 }
-

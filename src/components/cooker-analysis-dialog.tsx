@@ -92,7 +92,7 @@ export function CookerAnalysisDialog({
       return;
     }
     onSave({
-    ...(cookerBatch.plantBatchId ? { plantBatchId: cookerBatch.plantBatchId } : {}),
+      ...(cookerBatch.plantBatchId ? { plantBatchId: cookerBatch.plantBatchId } : {}),
       combined: cookerBatch.combined,
       ...(cookerBatch.batchType === "plant" && cookerBatch.id
         ? { cookerPlantBatchId: cookerBatch.id }
@@ -127,14 +127,21 @@ export function CookerAnalysisDialog({
             <div className="mt-2 text-sm text-muted-foreground">
               {t("Batch:")}{" "}
               {cookerBatch?.plantBatchId
-                ? t("PLANT BATCH {batchNumber}", { batchNumber: cookerBatch.batchNumber ?? cookerBatch.plantBatchId })
+                ? t("PLANT BATCH {batchNumber}", {
+                    batchNumber: cookerBatch.batchNumber ?? cookerBatch.plantBatchId,
+                  })
                 : cookerBatch?.cookerOperationId
-                ? w(t("COMBINED COOKER ANALYSIS"))
-                : cookerBatch?.id
-                ? cookerBatch.combined
                   ? w(t("COMBINED COOKER ANALYSIS"))
-                  : t("{batchType} {batchNumber}", { batchType: w(t(cookerBatch.batchType === "plant" ? "COOKING BATCH" : "COOKED BATCH")), batchNumber: cookerBatch.batchNumber ?? cookerBatch.id })
-                : "—"}
+                  : cookerBatch?.id
+                    ? cookerBatch.combined
+                      ? w(t("COMBINED COOKER ANALYSIS"))
+                      : t("{batchType} {batchNumber}", {
+                          batchType: w(
+                            t(cookerBatch.batchType === "plant" ? "COOKING BATCH" : "COOKED BATCH"),
+                          ),
+                          batchNumber: cookerBatch.batchNumber ?? cookerBatch.id,
+                        })
+                    : "—"}
             </div>
           </div>
           <div>

@@ -29,33 +29,14 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Linting
-
-The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.
-Run it after changing code and fix each finding in the code: do not disable a
-rule, add an ignore or add a cast. Fix type errors first.
-
-Common findings:
-
-- Unhandled promise: `await` it, return it or give it a `.catch()`. Use `void`
-  only when a failure needs no handling.
-- `as` cast: check the value instead.
-- `sort()` or `reverse()`: use `toSorted()` or `toReversed()`.
-- Impure render: read the clock, random values and refs in an effect or a
-  handler.
-- Component defined inside a component: move it to module level.
-- File over 600 lines: move a component, hook or helper into its own file.
-
-Imported screens predate these lint rules; apply them to new code only. Why: rewriting 40k imported lines to satisfy lint risks behaviour changes.
-
 ## Project rules
 
 - Imported screens (`src/routes/_authenticated/*`, `src/components/*`) reach data through the loosely typed `supabase` from `@/lib/db`; new code uses the typed client from `@/integrations/supabase/client`. Why: the imported code was written against an untyped client and typing 40k lines in one go would risk behaviour changes.
 - `tsconfig.json` leaves `noUncheckedIndexedAccess`, `noPropertyAccessFromIndexSignature` and `exactOptionalPropertyTypes` off. Why: they match the settings the imported code was written under; the rest of strict mode stays on.
-- Account management (create, delete, password, roles) lives in `src/lib/users-admin.functions.ts` server functions that re-check Owner on the server; the browser never calls the admin API. Why: the service key must stay on the server.
+- Sign-in is Lovable Auth with sign-up off; accounts are created by email from the Users page through the Identity API (`src/lib/identity.server.ts`, `src/lib/users-admin.server.ts`), and `src/lib/users-admin.functions.ts` re-checks Owner on the server. No table references `auth.users`; `profiles.id`/`user_roles.user_id` hold the Lovable Auth user id. Imported screens read the signed-in user through the `auth` shim in `src/lib/db.ts`. The Owner role is granted only by migration or by an Owner, never to whoever signs in first. Why: account ids come from Lovable Auth, and the service client must stay on the server.
 - Web Push is sent with the Web Crypto implementation in `src/lib/web-push.server.ts`, not the `web-push` package. Why: the server runtime is not Node. The server's push identity is derived from the `VAPID_KEY_SEED` secret; the browser fetches the public key from the server.
 - Storage buckets are private; files are opened through short-lived signed links (`src/components/proof-link.tsx`, `godown-photo-input.tsx`). Why: payment proofs and godown photos must not be public.
-- `.lovable/migrate-external-project/` holds the import checklist (`ledger.json`) and the SQL the database was built from; the original 224 migration files are not replayed. Why: they do not apply in filename order.
+- `.lovable/migrate-external-project/` holds the import checklist (`ledger.json`) and the SQL the database was built from; `applied/` holds the same SQL as it was run here (grouped, without `auth.users` links); the original 224 migration files are not replayed. Why: they do not apply in filename order.
 - A batch's earlier drying and cooking stages (runs, times, analysis) are read through the `batch_history` database function and shown with `src/components/batch-history.tsx`; screens do not rebuild that lineage themselves. Why: the paddy can be dried and cooked any number of times, and one walk of the lineage keeps every screen in agreement.
 - Boilers are `storage_places` of type `boiler` that reuse the cooker tables, database functions and `CookerWorkflow` (`equipment="boiler"`); wording and the recorded process come from `src/lib/cooker-equipment.ts`. Why: a boiler runs the same steps as a cooker and only differs in what it does (boil vs steam), so one implementation keeps both in step.
 - One-tap badge lists live in the `badge_presets` table and are read through `useBadgePresets()` (`src/lib/use-badge-presets.ts`); their defaults, limit and validation are in `src/lib/badge-presets.ts`, and screens never hard-code badge values. A new tab path must be added in three places: `src/lib/tab-access.ts`, the `user_tab_permissions_tab_path_check` constraint and `replace_user_tab_permissions`. Why: the lists are edited in Settings, and a tab missing from the database list cannot be saved.

@@ -2,8 +2,21 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,7 +97,9 @@ export function useGodownArrivals() {
   const arrival = useCallback(
     (entry: GodownArrivalEntry): GodownArrival => {
       const own = typed[entry.key] ?? {};
-      const product = entry.lockProduct ? asGodownProduct(entry.product) : (own.product ?? asGodownProduct(entry.product));
+      const product = entry.lockProduct
+        ? asGodownProduct(entry.product)
+        : (own.product ?? asGodownProduct(entry.product));
       const variety = own.variety ?? String(entry.variety ?? "").trim();
       return {
         product,
@@ -260,7 +275,9 @@ export function GodownBatchesCard({ product }: { product: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("godown_batches")
-        .select("id, batch_number, lot_number, variety, quantity, source, created_at, storage_places(name)")
+        .select(
+          "id, batch_number, lot_number, variety, quantity, source, created_at, storage_places(name)",
+        )
         .eq("product", kind)
         .order("created_at", { ascending: false })
         .order("id")

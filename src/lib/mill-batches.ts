@@ -61,7 +61,8 @@ export function storeRoomProblem(
 ): { place_id: string; room: number } | null {
   for (const row of destinations) {
     const room = rooms[row.place_id];
-    if (room != null && row.quantity > room + 0.0001) return { place_id: row.place_id, room: Number(room.toFixed(3)) };
+    if (room != null && row.quantity > room + 0.0001)
+      return { place_id: row.place_id, room: Number(room.toFixed(3)) };
   }
   return null;
 }

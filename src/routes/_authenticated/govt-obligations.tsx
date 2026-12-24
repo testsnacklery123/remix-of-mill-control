@@ -5,10 +5,24 @@ import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { ton, fmtDate } from "@/lib/format";
 import { toast } from "sonner";
 import { filterBySearch, sortByKey, SortDirection, paginate } from "@/lib/table-utils";
@@ -41,7 +55,9 @@ function Page() {
 
   const createCentre = useMutation({
     mutationFn: async ({ name, prefix }: { name: string; prefix: string }) => {
-      const { error } = await supabase.from("govt_agencies").insert({ name: `${prefix} - ${name}` });
+      const { error } = await supabase
+        .from("govt_agencies")
+        .insert({ name: `${prefix} - ${name}` });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -59,7 +75,9 @@ function Page() {
     queryFn: async () => {
       const { data } = await supabase
         .from("paddy_intakes")
-        .select("id, intake_date, net_quantity_qtl, truck_number, remarks, paddy_batches(owner_type, govt_agency_id, govt_agencies(name))")
+        .select(
+          "id, intake_date, net_quantity_qtl, truck_number, remarks, paddy_batches(owner_type, govt_agency_id, govt_agencies(name))",
+        )
         .order("created_at", { ascending: false });
       return (data ?? []).filter((item: any) => item.paddy_batches?.owner_type === "government");
     },
@@ -93,21 +111,33 @@ function Page() {
 
   const { data: riceSent } = useQuery({
     queryKey: ["govt-rice-sent"],
-    queryFn: async () => (await supabase
-      .from("sales")
-      .select("id, sale_date, quantity_qtl, truck_number, notes, total_amount, source_place_name, govt_agencies(name)")
-      .eq("dispatch_type", "government_return")
-      .order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("sales")
+          .select(
+            "id, sale_date, quantity_qtl, truck_number, notes, total_amount, source_place_name, govt_agencies(name)",
+          )
+          .eq("dispatch_type", "government_return")
+          .order("created_at", { ascending: false })
+      ).data ?? [],
   });
 
   // Paddy received filtering, sorting and pagination
   const filteredPaddy = filterBySearch(paddyReceived ?? [], {
     query: paddySearch,
-    fields: ["paddy_batches.govt_agencies.name", "truck_number", "remarks", "intake_date"]
+    fields: ["paddy_batches.govt_agencies.name", "truck_number", "remarks", "intake_date"],
   });
-  const sortedPaddy = sortByKey(filteredPaddy, { key: paddySortKey, direction: paddySortDirection });
+  const sortedPaddy = sortByKey(filteredPaddy, {
+    key: paddySortKey,
+    direction: paddySortDirection,
+  });
   const pageSize = 10;
-  const { items: pagePaddy, total: totalPaddy, totalPages: totalPaddyPages } = paginate(sortedPaddy, paddyCurrentPage, pageSize);
+  const {
+    items: pagePaddy,
+    total: totalPaddy,
+    totalPages: totalPaddyPages,
+  } = paginate(sortedPaddy, paddyCurrentPage, pageSize);
 
   const handlePaddySort = (newKey: string) => {
     if (paddySortKey === newKey) {
@@ -127,10 +157,14 @@ function Page() {
   // Rice sent filtering, sorting and pagination
   const filteredRice = filterBySearch(riceSent ?? [], {
     query: riceSearch,
-    fields: ["govt_agencies.name", "truck_number", "sale_date"]
+    fields: ["govt_agencies.name", "truck_number", "sale_date"],
   });
   const sortedRice = sortByKey(filteredRice, { key: riceSortKey, direction: riceSortDirection });
-  const { items: pageRice, total: totalRice, totalPages: totalRicePages } = paginate(sortedRice, riceCurrentPage, pageSize);
+  const {
+    items: pageRice,
+    total: totalRice,
+    totalPages: totalRicePages,
+  } = paginate(sortedRice, riceCurrentPage, pageSize);
 
   const handleRiceSort = (newKey: string) => {
     if (riceSortKey === newKey) {
@@ -149,19 +183,28 @@ function Page() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader title={t("Government Reporting")} description={t("Track paddy received and rice returned for government centres.")} />
+      <PageHeader
+        title={t("Government Reporting")}
+        description={t("Track paddy received and rice returned for government centres.")}
+      />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Paddy Received")}</div>
-          <div className="text-lg font-mono font-semibold">{ton(paddyTotals?.paddy_received_qtl || 0)}</div>
+          <div className="text-lg font-mono font-semibold">
+            {ton(paddyTotals?.paddy_received_qtl || 0)}
+          </div>
         </Card>
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Rice Due (67%)")}</div>
-          <div className="text-lg font-mono font-semibold">{ton(((paddyTotals?.paddy_received_qtl || 0) * 0.67))}</div>
+          <div className="text-lg font-mono font-semibold">
+            {ton((paddyTotals?.paddy_received_qtl || 0) * 0.67)}
+          </div>
         </Card>
         <Card className="p-3 text-center">
           <div className="text-xs text-muted-foreground">{t("Rice Returned")}</div>
-          <div className="text-lg font-mono font-semibold">{ton(riceTotals?.rice_returned_qtl || 0)}</div>
+          <div className="text-lg font-mono font-semibold">
+            {ton(riceTotals?.rice_returned_qtl || 0)}
+          </div>
         </Card>
       </div>
 
@@ -184,18 +227,30 @@ function Page() {
                     <DialogTitle>{t("Add Paddy Centre")}</DialogTitle>
                   </DialogHeader>
                   <div className="grid gap-2">
-                    <Input placeholder={t("Paddy centre name")} value={newPaddyCentre} onChange={(e)=>setNewPaddyCentre(e.target.value)} />
+                    <Input
+                      placeholder={t("Paddy centre name")}
+                      value={newPaddyCentre}
+                      onChange={(e) => setNewPaddyCentre(e.target.value)}
+                    />
                     <DialogFooter>
-                      <Button disabled={createCentre.isPending} onClick={async () => {
-                        if (!newPaddyCentre.trim()) return;
-                        try {
-                          await createCentre.mutateAsync({ name: newPaddyCentre.trim(), prefix: 'Paddy' });
-                          setNewPaddyCentre('');
-                          toast.success(t("Paddy centre added"));
-                        } catch (e: any) {
-                          /* onError */
-                        }
-                      }}>{t("Create")}</Button>
+                      <Button
+                        disabled={createCentre.isPending}
+                        onClick={async () => {
+                          if (!newPaddyCentre.trim()) return;
+                          try {
+                            await createCentre.mutateAsync({
+                              name: newPaddyCentre.trim(),
+                              prefix: "Paddy",
+                            });
+                            setNewPaddyCentre("");
+                            toast.success(t("Paddy centre added"));
+                          } catch (e: any) {
+                            /* onError */
+                          }
+                        }}
+                      >
+                        {t("Create")}
+                      </Button>
                     </DialogFooter>
                   </div>
                 </DialogContent>
@@ -251,10 +306,16 @@ function Page() {
               <TableBody>
                 {(pagePaddy ?? []).map((row: any) => (
                   <TableRow key={row.id}>
-                    <TableCell className="font-medium">{row.paddy_batches?.govt_agencies?.name || "—"}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{ton(row.net_quantity_qtl)}</TableCell>
+                    <TableCell className="font-medium">
+                      {row.paddy_batches?.govt_agencies?.name || "—"}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {ton(row.net_quantity_qtl)}
+                    </TableCell>
                     <TableCell>{row.truck_number || "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{fmtDate(row.intake_date)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {fmtDate(row.intake_date)}
+                    </TableCell>
                     <TableCell>{row.remarks || "—"}</TableCell>
                   </TableRow>
                 ))}
@@ -291,18 +352,30 @@ function Page() {
                     <DialogTitle>{t("Add Rice Centre")}</DialogTitle>
                   </DialogHeader>
                   <div className="grid gap-2">
-                    <Input placeholder={t("Rice centre name")} value={newRiceCentre} onChange={(e)=>setNewRiceCentre(e.target.value)} />
+                    <Input
+                      placeholder={t("Rice centre name")}
+                      value={newRiceCentre}
+                      onChange={(e) => setNewRiceCentre(e.target.value)}
+                    />
                     <DialogFooter>
-                      <Button disabled={createCentre.isPending} onClick={async () => {
-                        if (!newRiceCentre.trim()) return;
-                        try {
-                          await createCentre.mutateAsync({ name: newRiceCentre.trim(), prefix: 'Rice' });
-                          setNewRiceCentre('');
-                          toast.success(t("Rice centre added"));
-                        } catch (e: any) {
-                          /* onError */
-                        }
-                      }}>{t("Create")}</Button>
+                      <Button
+                        disabled={createCentre.isPending}
+                        onClick={async () => {
+                          if (!newRiceCentre.trim()) return;
+                          try {
+                            await createCentre.mutateAsync({
+                              name: newRiceCentre.trim(),
+                              prefix: "Rice",
+                            });
+                            setNewRiceCentre("");
+                            toast.success(t("Rice centre added"));
+                          } catch (e: any) {
+                            /* onError */
+                          }
+                        }}
+                      >
+                        {t("Create")}
+                      </Button>
                     </DialogFooter>
                   </div>
                 </DialogContent>
@@ -358,9 +431,20 @@ function Page() {
                 {(pageRice ?? []).map((row: any) => (
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.govt_agencies?.name || "—"}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{ton(row.quantity_qtl)}</TableCell>
-                    <TableCell>{row.truck_number || "—"}{row.source_place_name ? <span className="block text-xs text-muted-foreground">{t("Loaded from")}: {row.source_place_name}</span> : null}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{fmtDate(row.sale_date)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {ton(row.quantity_qtl)}
+                    </TableCell>
+                    <TableCell>
+                      {row.truck_number || "—"}
+                      {row.source_place_name ? (
+                        <span className="block text-xs text-muted-foreground">
+                          {t("Loaded from")}: {row.source_place_name}
+                        </span>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {fmtDate(row.sale_date)}
+                    </TableCell>
                   </TableRow>
                 ))}
                 {(!pageRice || pageRice.length === 0) && (

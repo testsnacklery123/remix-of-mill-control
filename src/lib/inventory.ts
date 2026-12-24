@@ -547,7 +547,7 @@ export function buildPaddyHistoryEntries(
       sourceItem: current.item,
       batchId: currentMeta.batch?.id || null,
       sourceType: current.item?.source_type || "paddy_batch",
-          processDone: current.item?.process_done || undefined,
+      processDone: current.item?.process_done || undefined,
       sourceBatchId: current.item?.source_batch_id || currentMeta.batch?.id || null,
       movementHistory: current.movementHistory,
     });
@@ -1501,10 +1501,7 @@ export function getDerivedQty(
       riceSales,
       polishingRuns,
       dryingEvents,
-    ).reduce(
-      (sum, entry) => sum + entry.quantity,
-      0,
-    );
+    ).reduce((sum, entry) => sum + entry.quantity, 0);
     return Math.max(baseQty, derivedQty);
   }
 

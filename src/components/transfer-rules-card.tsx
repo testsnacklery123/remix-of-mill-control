@@ -36,7 +36,11 @@ export function TransferRulesCards() {
         .in("type", [...DESTINATION_TYPES])
         .order("name");
       if (error) throw error;
-      return (data ?? []).map((row) => ({ id: String(row.id), name: String(row.name), type: String(row.type) }));
+      return (data ?? []).map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        type: String(row.type),
+      }));
     },
   });
 
@@ -59,7 +63,15 @@ export function TransferRulesCards() {
   );
 }
 
-function SourceCard({ source, rule, units }: { source: TransferSource; rule: TransferRule; units: Unit[] }) {
+function SourceCard({
+  source,
+  rule,
+  units,
+}: {
+  source: TransferSource;
+  rule: TransferRule;
+  units: Unit[];
+}) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);

@@ -19,10 +19,12 @@ export async function saveSubscription(
   userId: string,
   subscription: { endpoint: string; p256dh: string; auth: string },
 ) {
-  const { error } = await supabaseAdmin.from("push_subscriptions").upsert(
-    { user_id: userId, ...subscription, updated_at: new Date().toISOString() },
-    { onConflict: "endpoint" },
-  );
+  const { error } = await supabaseAdmin
+    .from("push_subscriptions")
+    .upsert(
+      { user_id: userId, ...subscription, updated_at: new Date().toISOString() },
+      { onConflict: "endpoint" },
+    );
   if (error) throw new Error(error.message);
 }
 
@@ -62,7 +64,10 @@ async function broadcast(
     ),
   );
   if (expired.length > 0) {
-    await supabaseAdmin.from("push_subscriptions").delete().in("id", [...new Set(expired)]);
+    await supabaseAdmin
+      .from("push_subscriptions")
+      .delete()
+      .in("id", [...new Set(expired)]);
   }
   return sent;
 }
@@ -72,8 +77,14 @@ export async function sendToAll(message: { title: string; body: string; runId?: 
 }
 
 /** Notifies only the Owner accounts' devices; returns how many notifications went out. */
-export async function sendToOwners(message: { title: string; body: string; runId?: string }, url: string) {
-  const { data: owners, error } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "owner");
+export async function sendToOwners(
+  message: { title: string; body: string; runId?: string },
+  url: string,
+) {
+  const { data: owners, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "owner");
   if (error) throw new Error(error.message);
   const userIds = [...new Set((owners ?? []).map((row) => row.user_id))];
   return broadcast([message], { userIds, url });
@@ -103,7 +114,9 @@ export async function checkAlarms(): Promise<{ checked: number; sent: number }> 
 
   const { data: operations, error: cookerError } = await supabaseAdmin
     .from("cooker_operations")
-    .select("id, storage_places(type), cooker_runs(id, started_at, ended_at, target_duration_seconds)")
+    .select(
+      "id, storage_places(type), cooker_runs(id, started_at, ended_at, target_duration_seconds)",
+    )
     .eq("status", "cooking");
   if (cookerError) throw new Error(cookerError.message);
   for (const operation of operations ?? []) {
@@ -136,7 +149,9 @@ export async function checkAlarms(): Promise<{ checked: number; sent: number }> 
   const fresh: Alarm[] = [];
   for (const alarm of reached) {
     if (alreadySent.has(alarm.key)) continue;
-    const { error } = await supabaseAdmin.from("push_alarm_deliveries").insert({ run_key: alarm.key });
+    const { error } = await supabaseAdmin
+      .from("push_alarm_deliveries")
+      .insert({ run_key: alarm.key });
     if (!error) fresh.push(alarm);
   }
 

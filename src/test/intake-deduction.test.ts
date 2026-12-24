@@ -10,19 +10,34 @@ import { kgToQtl, kgToTon, tonToKg, tonToQtl } from "@/lib/format";
 
 describe("pending unload deduction prefill", () => {
   it("takes 2% of a 10,000 kg net weight as 200 kg", () => {
-    const result = pendingUnloadPrefill({ grossTon: 10, tareTon: 0, deductionTon: 0, deductionPct: 2 });
+    const result = pendingUnloadPrefill({
+      grossTon: 10,
+      tareTon: 0,
+      deductionTon: 0,
+      deductionPct: 2,
+    });
     expect(result.deductionKg).toBe(200);
     expect(result.deductionPct).toBe(2);
   });
 
   it("applies the percentage after tare is removed", () => {
-    const result = pendingUnloadPrefill({ grossTon: 10, tareTon: 1, deductionTon: 0, deductionPct: 2 });
+    const result = pendingUnloadPrefill({
+      grossTon: 10,
+      tareTon: 1,
+      deductionTon: 0,
+      deductionPct: 2,
+    });
     expect(result.tareKg).toBe(1000);
     expect(result.deductionKg).toBe(180);
   });
 
   it("converts a saved deduction to kg when no percentage was entered", () => {
-    const result = pendingUnloadPrefill({ grossTon: 10, tareTon: 0, deductionTon: 0.05, deductionPct: null });
+    const result = pendingUnloadPrefill({
+      grossTon: 10,
+      tareTon: 0,
+      deductionTon: 0.05,
+      deductionPct: null,
+    });
     expect(result.deductionKg).toBe(50);
     expect(result.deductionPct).toBe(0.5);
   });

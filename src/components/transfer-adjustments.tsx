@@ -5,7 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useLanguage } from "@/lib/language";
 import {
   adjustmentPayload,
@@ -23,7 +29,12 @@ import { useAdjustmentReasons } from "@/lib/use-adjustment-reasons";
 import { registerAdjustmentSave } from "@/lib/transfer-adjustment-saves";
 
 /** `room` is what the place can still take before this transfer arrives; additions stop there. */
-export type AdjustmentDestination = { id: string; name: string; quantity: number; room?: number | null };
+export type AdjustmentDestination = {
+  id: string;
+  name: string;
+  quantity: number;
+  room?: number | null;
+};
 export type AdjustmentWorkflow =
   | "issue_to_production"
   | "issue_to_dryer"
@@ -103,16 +114,27 @@ export function TransferAdjustmentsEditor({
   const add = (destinationId: string, direction: AdjustmentDirection) =>
     onChange([
       ...entries,
-      { key: newKey(), destinationId, direction, reason: reasons[direction][0] ?? "Other", quantity: 0 },
+      {
+        key: newKey(),
+        destinationId,
+        direction,
+        reason: reasons[direction][0] ?? "Other",
+        quantity: 0,
+      },
     ]);
 
   if (destinations.length === 0) return null;
   return (
-    <div className="space-y-3 rounded-md border border-border bg-background p-3 text-sm" data-testid="transfer-adjustments">
+    <div
+      className="space-y-3 rounded-md border border-border bg-background p-3 text-sm"
+      data-testid="transfer-adjustments"
+    >
       <div>
         <div className="font-semibold">{t("Deductions and additions")}</div>
         <p className="text-xs text-muted-foreground">
-          {t("For each entry choose Deduction or Addition, pick the reason, then type % or ton — the other fills in. Deductions are taken off and additions put on what arrives, in ton.")}
+          {t(
+            "For each entry choose Deduction or Addition, pick the reason, then type % or ton — the other fills in. Deductions are taken off and additions put on what arrives, in ton.",
+          )}
         </p>
       </div>
       {destinations.map((destination) => {
@@ -125,11 +147,17 @@ export function TransferAdjustmentsEditor({
           limitAddition(entries, { ...entry, direction }, quantity, destination.quantity, room);
         const arrivesId = `arrives-${destination.id}`;
         const total = (direction: AdjustmentDirection) =>
-          mine.filter((entry) => entry.direction === direction).reduce((sum, entry) => sum + entry.quantity, 0);
+          mine
+            .filter((entry) => entry.direction === direction)
+            .reduce((sum, entry) => sum + entry.quantity, 0);
         const deducted = total("deduct");
         const added = total("add");
         return (
-          <div key={destination.id} className="space-y-2 rounded-md border border-border p-3" data-testid={`adjust-${destination.id}`}>
+          <div
+            key={destination.id}
+            className="space-y-2 rounded-md border border-border p-3"
+            data-testid={`adjust-${destination.id}`}
+          >
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
               <div className="min-w-0 truncate font-medium">{destination.name}</div>
               <div className="shrink-0 text-muted-foreground">
@@ -149,7 +177,9 @@ export function TransferAdjustmentsEditor({
                   className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted/40 p-2"
                 >
                   <div className="w-full space-y-1 sm:w-36">
-                    <Label htmlFor={`${entry.key}-type`} className="text-xs">{t("Type")}</Label>
+                    <Label htmlFor={`${entry.key}-type`} className="text-xs">
+                      {t("Type")}
+                    </Label>
                     <Select
                       value={entry.direction}
                       disabled={disabled}
@@ -159,10 +189,18 @@ export function TransferAdjustmentsEditor({
                         const reason = reasons[direction].includes(entry.reason)
                           ? entry.reason
                           : (reasons[direction][0] ?? "Other");
-                        update(entry.key, { direction, reason, quantity: fit(entry, entry.quantity, direction) });
+                        update(entry.key, {
+                          direction,
+                          reason,
+                          quantity: fit(entry, entry.quantity, direction),
+                        });
                       }}
                     >
-                      <SelectTrigger id={`${entry.key}-type`} className="h-9" aria-label={t("Type")}>
+                      <SelectTrigger
+                        id={`${entry.key}-type`}
+                        className="h-9"
+                        aria-label={t("Type")}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -172,9 +210,19 @@ export function TransferAdjustmentsEditor({
                     </Select>
                   </div>
                   <div className="min-w-40 flex-1 space-y-1">
-                    <Label htmlFor={`${entry.key}-reason`} className="text-xs">{t("Reason")}</Label>
-                    <Select value={entry.reason} disabled={disabled} onValueChange={(value) => update(entry.key, { reason: value })}>
-                      <SelectTrigger id={`${entry.key}-reason`} className="h-9" aria-label={t("Reason")}>
+                    <Label htmlFor={`${entry.key}-reason`} className="text-xs">
+                      {t("Reason")}
+                    </Label>
+                    <Select
+                      value={entry.reason}
+                      disabled={disabled}
+                      onValueChange={(value) => update(entry.key, { reason: value })}
+                    >
+                      <SelectTrigger
+                        id={`${entry.key}-reason`}
+                        className="h-9"
+                        aria-label={t("Reason")}
+                      >
                         <SelectValue placeholder={t("Reason")} />
                       </SelectTrigger>
                       <SelectContent>
@@ -187,17 +235,25 @@ export function TransferAdjustmentsEditor({
                     </Select>
                   </div>
                   <div className="w-20 space-y-1">
-                    <Label htmlFor={`${entry.key}-percent`} className="text-xs">%</Label>
+                    <Label htmlFor={`${entry.key}-percent`} className="text-xs">
+                      %
+                    </Label>
                     <NumberBox
                       id={`${entry.key}-percent`}
                       label={`${name} %`}
                       disabled={disabled}
                       value={percentOfSent(entry.quantity, destination.quantity)}
-                      onCommit={(percent) => update(entry.key, { quantity: fit(entry, quantityOfSent(percent, destination.quantity)) })}
+                      onCommit={(percent) =>
+                        update(entry.key, {
+                          quantity: fit(entry, quantityOfSent(percent, destination.quantity)),
+                        })
+                      }
                     />
                   </div>
                   <div className="w-24 space-y-1">
-                    <Label htmlFor={`${entry.key}-ton`} className="text-xs">{t("ton")}</Label>
+                    <Label htmlFor={`${entry.key}-ton`} className="text-xs">
+                      {t("ton")}
+                    </Label>
                     <NumberBox
                       id={`${entry.key}-ton`}
                       label={`${name} ${t("ton")}`}
@@ -221,7 +277,13 @@ export function TransferAdjustmentsEditor({
               );
             })}
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => add(destination.id, "deduct")}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled}
+                onClick={() => add(destination.id, "deduct")}
+              >
                 <Plus aria-hidden className="size-4" />
                 {t("Add deduction or addition")}
               </Button>
@@ -236,17 +298,29 @@ export function TransferAdjustmentsEditor({
                   disabled={disabled}
                   className="h-9"
                   value={arriving[destination.id] ?? String(received)}
-                  onFocus={() => setArriving((current) => ({ ...current, [destination.id]: String(received) }))}
-                  onChange={(event) => setArriving((current) => ({ ...current, [destination.id]: event.target.value }))}
+                  onFocus={() =>
+                    setArriving((current) => ({ ...current, [destination.id]: String(received) }))
+                  }
+                  onChange={(event) =>
+                    setArriving((current) => ({ ...current, [destination.id]: event.target.value }))
+                  }
                   onBlur={(event) => {
                     const typed = event.target.value;
                     setArriving(({ [destination.id]: _done, ...rest }) => rest);
                     if (typed.trim() === "") return;
                     // More than the place has room for cannot arrive through an addition.
                     const asked = Number(typed) || 0;
-                    const arrives = room != null ? Math.min(asked, Math.max(room, received)) : asked;
+                    const arrives =
+                      room != null ? Math.min(asked, Math.max(room, received)) : asked;
                     onChange(
-                      withReceivedQuantity(entries, destination.id, destination.quantity, arrives, reasons, newKey),
+                      withReceivedQuantity(
+                        entries,
+                        destination.id,
+                        destination.quantity,
+                        arrives,
+                        reasons,
+                        newKey,
+                      ),
                     );
                   }}
                 />
@@ -278,7 +352,8 @@ type SavedRow = {
   received_quantity: number | null;
 };
 
-const savedKey = (workflow: string, workflowId: string) => ["transfer-adjustments", workflow, workflowId] as const;
+const savedKey = (workflow: string, workflowId: string) =>
+  ["transfer-adjustments", workflow, workflowId] as const;
 
 /** The deductions and additions recorded on a finished transfer. */
 export function AdjustmentLines({
@@ -312,7 +387,8 @@ export function AdjustmentLines({
             {row.base_quantity != null && row.received_quantity != null ? (
               <span className="text-muted-foreground">
                 {" "}
-                ({t("sent")} {Number(row.base_quantity)} → {t("arrived")} {Number(row.received_quantity)} {t("ton")})
+                ({t("sent")} {Number(row.base_quantity)} → {t("arrived")}{" "}
+                {Number(row.received_quantity)} {t("ton")})
               </span>
             ) : null}
           </li>
@@ -349,7 +425,9 @@ export function ActiveTransferAdjustments({
     queryFn: async (): Promise<SavedRow[]> => {
       const { data, error } = await supabase
         .from("transfer_adjustments")
-        .select("id, destination_place_id, direction, reason, quantity, status, base_quantity, received_quantity")
+        .select(
+          "id, destination_place_id, direction, reason, quantity, status, base_quantity, received_quantity",
+        )
         .eq("workflow_type", workflow)
         .eq("workflow_id", id)
         .order("created_at");
@@ -363,9 +441,13 @@ export function ActiveTransferAdjustments({
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sentBy = useRef<Record<string, number>>({});
-  sentBy.current = Object.fromEntries(destinations.map((destination) => [destination.id, destination.quantity]));
+  sentBy.current = Object.fromEntries(
+    destinations.map((destination) => [destination.id, destination.quantity]),
+  );
   const roomBy = useRef<Record<string, number | null>>({});
-  roomBy.current = Object.fromEntries(destinations.map((destination) => [destination.id, destination.room ?? null]));
+  roomBy.current = Object.fromEntries(
+    destinations.map((destination) => [destination.id, destination.room ?? null]),
+  );
 
   // Start from what was saved for this batch, once, unless the operator already typed.
   useEffect(() => {
@@ -438,7 +520,10 @@ export function ActiveTransferAdjustments({
         <div className="mb-1 text-sm font-semibold">{t("Deductions and additions")}</div>
         <AdjustmentLines
           rows={applied}
-          placeName={(row) => destinations.find((destination) => destination.id === String(row.destination_place_id))?.name}
+          placeName={(row) =>
+            destinations.find((destination) => destination.id === String(row.destination_place_id))
+              ?.name
+          }
         />
       </div>
     );

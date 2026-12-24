@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getBatchStatusMeta } from "@/lib/batch-status";
 
-const done = { unload_started_at: "2026-12-19T16:15:20Z", unload_completed_at: "2026-12-19T16:17:27Z" };
+const done = {
+  unload_started_at: "2026-12-19T16:15:20Z",
+  unload_completed_at: "2026-12-19T16:17:27Z",
+};
 
 describe("paddy batch status", () => {
   it("does not say Unloading once the unload is finished, even when partly issued to production", () => {
@@ -39,13 +42,23 @@ describe("paddy batch status", () => {
 
   it("says Unloading Completed for an unloaded batch that has not been issued", () => {
     expect(
-      getBatchStatusMeta({ status: "available", remaining_qtl: 1000, net_quantity_qtl: 1000, paddy_intakes: [done] }).label,
+      getBatchStatusMeta({
+        status: "available",
+        remaining_qtl: 1000,
+        net_quantity_qtl: 1000,
+        paddy_intakes: [done],
+      }).label,
     ).toBe("Unloading Completed");
   });
 
   it("says Completed once the whole batch is issued", () => {
     expect(
-      getBatchStatusMeta({ status: "in_production", remaining_qtl: 0, net_quantity_qtl: 1000, paddy_intakes: [done] }).label,
+      getBatchStatusMeta({
+        status: "in_production",
+        remaining_qtl: 0,
+        net_quantity_qtl: 1000,
+        paddy_intakes: [done],
+      }).label,
     ).toBe("Completed");
   });
 
@@ -53,7 +66,13 @@ describe("paddy batch status", () => {
     expect(
       getBatchStatusMeta({
         status: "available",
-        paddy_intakes: [{ unload_started_at: null, unload_completed_at: null, cancelled_at: "2026-12-23T12:00:00Z" }],
+        paddy_intakes: [
+          {
+            unload_started_at: null,
+            unload_completed_at: null,
+            cancelled_at: "2026-12-23T12:00:00Z",
+          },
+        ],
       }).label,
     ).toBe("Cancelled");
     expect(
@@ -61,7 +80,11 @@ describe("paddy batch status", () => {
         status: "drying",
         storage_choice: "drying",
         paddy_intakes: [
-          { unload_started_at: "2026-12-23T11:00:00Z", unload_completed_at: null, cancelled_at: "2026-12-23T12:00:00Z" },
+          {
+            unload_started_at: "2026-12-23T11:00:00Z",
+            unload_completed_at: null,
+            cancelled_at: "2026-12-23T12:00:00Z",
+          },
         ],
       }).label,
     ).toBe("Cancelled");

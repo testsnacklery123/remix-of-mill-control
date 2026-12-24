@@ -12,7 +12,10 @@ function Parties() {
   const { t } = useLanguage();
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader title={t("Parties")} description={t("View every party and explore all records linked to their activity.")} />
+      <PageHeader
+        title={t("Parties")}
+        description={t("View every party and explore all records linked to their activity.")}
+      />
       <PartyDetailsPanel />
     </div>
   );

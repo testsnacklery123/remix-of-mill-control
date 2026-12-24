@@ -8,7 +8,14 @@ export function PaddySiloGraphic({ id, fill, className }: Omit<GraphicProps, "ty
       type="paddy"
       fill={fill}
       className={className}
-      options={{ spout: true, vents: true, ladder: true, accessDoor: true, gauge: true, stencil: "PADDY" }}
+      options={{
+        spout: true,
+        vents: true,
+        ladder: true,
+        accessDoor: true,
+        gauge: true,
+        stencil: "PADDY",
+      }}
     />
   );
 }

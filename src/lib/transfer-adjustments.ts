@@ -16,7 +16,11 @@ export type AdjustmentEntry = {
   quantity: number;
 };
 
-export type AdjustmentReasonRow = { source_type: string; direction: string; reasons: string[] | null };
+export type AdjustmentReasonRow = {
+  source_type: string;
+  direction: string;
+  reasons: string[] | null;
+};
 export type AdjustmentReasons = Record<AdjustmentDirection, string[]>;
 
 /** Every kind of place whose unloading can have its own reasons. */
@@ -50,7 +54,9 @@ export function cleanReasons(reasons: readonly string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of reasons) {
-    const reason = String(raw ?? "").trim().replace(/\s+/g, " ");
+    const reason = String(raw ?? "")
+      .trim()
+      .replace(/\s+/g, " ");
     const key = reason.toLowerCase();
     if (!reason || seen.has(key)) continue;
     seen.add(key);
@@ -62,7 +68,8 @@ export function cleanReasons(reasons: readonly string[]): string[] {
 /** Why a list of reasons cannot be saved, or null when it can. */
 export function reasonsError(reasons: readonly string[]): string | null {
   const filled = reasons.map((reason) => String(reason ?? "").trim()).filter(Boolean);
-  if (filled.some((reason) => reason.length > MAX_REASON_LENGTH)) return "A reason can be up to 40 characters";
+  if (filled.some((reason) => reason.length > MAX_REASON_LENGTH))
+    return "A reason can be up to 40 characters";
   if (cleanReasons(filled).length !== filled.length) return "Each reason can appear only once";
   if (filled.length > MAX_ADJUSTMENT_REASONS) return "Up to 12 reasons can be kept for each list";
   return null;
@@ -79,7 +86,9 @@ export function reasonsFor(
   const pick = (direction: AdjustmentDirection) => {
     const all: string[] = [];
     for (const type of sourceTypes.length ? sourceTypes : [""]) {
-      const saved = (rows ?? []).find((row) => row.source_type === type && row.direction === direction);
+      const saved = (rows ?? []).find(
+        (row) => row.source_type === type && row.direction === direction,
+      );
       all.push(...(saved ? (saved.reasons ?? []) : DEFAULT_ADJUSTMENT_REASONS[direction]));
     }
     return cleanReasons(all);
@@ -98,10 +107,18 @@ export function quantityOfSent(percent: number, sent: number): number {
 }
 
 /** What one destination receives: what was sent, less its deductions, plus its additions. */
-export function receivedQuantity(sent: number, entries: readonly AdjustmentEntry[], destinationId: string): number {
+export function receivedQuantity(
+  sent: number,
+  entries: readonly AdjustmentEntry[],
+  destinationId: string,
+): number {
   const delta = entries
     .filter((entry) => entry.destinationId === destinationId)
-    .reduce((sum, entry) => sum + (entry.direction === "add" ? 1 : -1) * Math.max(0, Number(entry.quantity) || 0), 0);
+    .reduce(
+      (sum, entry) =>
+        sum + (entry.direction === "add" ? 1 : -1) * Math.max(0, Number(entry.quantity) || 0),
+      0,
+    );
   return round3(sent + delta);
 }
 
@@ -123,7 +140,13 @@ export function withReceivedQuantity(
   const direction: AdjustmentDirection = difference < 0 ? "deduct" : "add";
   return [
     ...entries,
-    { key: newKey(), destinationId, direction, reason: reasons[direction][0] ?? "Other", quantity: Math.abs(difference) },
+    {
+      key: newKey(),
+      destinationId,
+      direction,
+      reason: reasons[direction][0] ?? "Other",
+      quantity: Math.abs(difference),
+    },
   ];
 }
 
@@ -137,8 +160,11 @@ export function adjustmentsError(
   destinationId: string,
   room?: number | null,
 ): string | null {
-  const mine = entries.filter((entry) => entry.destinationId === destinationId && entry.quantity > 0);
-  if (mine.some((entry) => !entry.reason.trim())) return "Choose a reason for every deduction and addition";
+  const mine = entries.filter(
+    (entry) => entry.destinationId === destinationId && entry.quantity > 0,
+  );
+  if (mine.some((entry) => !entry.reason.trim()))
+    return "Choose a reason for every deduction and addition";
   if (mine.length > 0 && receivedQuantity(sent, entries, destinationId) <= 0)
     return "The deductions cannot take away everything that was moved";
   if (

@@ -107,7 +107,8 @@ const ALERT_COLUMNS = {
 const ALERT_HELP: Record<MismatchKind, string> = {
   variety: "The grain coming in is a different variety from the grain inside.",
   process: "The grain coming in is for a different process from the grain inside.",
-  process_done: "The grain coming in has been dried, boiled or cooked differently from the grain inside.",
+  process_done:
+    "The grain coming in has been dried, boiled or cooked differently from the grain inside.",
 };
 
 /** The settings change for one step's time rule, spelled out so the columns stay typed. */
@@ -134,7 +135,10 @@ async function saveMillSettings(patch: Record<string, unknown>) {
   if (!data || data.length === 0) throw new Error("mill settings not saved");
 }
 
-const TIME_PATCH: Record<ProcessStep, { on: (on: boolean) => TimePatch; minutes: (minutes: number) => TimePatch }> = {
+const TIME_PATCH: Record<
+  ProcessStep,
+  { on: (on: boolean) => TimePatch; minutes: (minutes: number) => TimePatch }
+> = {
   dry: {
     on: (on) => ({ id: 1, time_check_dry: on }),
     minutes: (minutes) => ({ id: 1, time_tolerance_dry_min: minutes }),
@@ -217,7 +221,9 @@ function MismatchAlertsCard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("grain_mismatch_events")
-        .select("id, created_at, created_by_name, movement, destination_name, kinds, inside, incoming")
+        .select(
+          "id, created_at, created_by_name, movement, destination_name, kinds, inside, incoming",
+        )
         .order("created_at", { ascending: false })
         .limit(10);
       if (error) throw error;
@@ -229,19 +235,23 @@ function MismatchAlertsCard() {
     mutationFn: async ({ kind, on }: { kind: MismatchKind; on: boolean }) => {
       await saveMillSettings(
         kind === "variety"
-            ? { id: 1, alert_variety_mismatch: on }
-            : kind === "process"
-              ? { id: 1, alert_process_mismatch: on }
-              : { id: 1, alert_process_done_mismatch: on },
+          ? { id: 1, alert_variety_mismatch: on }
+          : kind === "process"
+            ? { id: 1, alert_process_mismatch: on }
+            : { id: 1, alert_process_done_mismatch: on },
       );
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mill-settings-mismatch-alerts"] }),
     onError: () => toast.error(t("The alert setting could not be saved.")),
   });
   const saveTime = useMutation({
-    mutationFn: async (change: { step: ProcessStep; on: boolean } | { step: ProcessStep; minutes: number }) => {
+    mutationFn: async (
+      change: { step: ProcessStep; on: boolean } | { step: ProcessStep; minutes: number },
+    ) => {
       const patch =
-        "on" in change ? TIME_PATCH[change.step].on(change.on) : TIME_PATCH[change.step].minutes(change.minutes);
+        "on" in change
+          ? TIME_PATCH[change.step].on(change.on)
+          : TIME_PATCH[change.step].minutes(change.minutes);
       await saveMillSettings(patch);
     },
     onSuccess: async () => {
@@ -378,10 +388,12 @@ function MismatchAlertsCard() {
       <h3 className="mt-5 text-sm font-semibold">{t("Planned route warnings")}</h3>
       <label className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border p-3">
         <span className="min-w-0">
-          <span className="block text-sm font-medium">{t("Alert when route warnings are turned off")}</span>
+          <span className="block text-sm font-medium">
+            {t("Alert when route warnings are turned off")}
+          </span>
           <span className="block text-xs text-muted-foreground">
             {t(
-              "When someone goes past a planned route warning with \"Issue & don't warn again for this batch\", that batch shows no more route warnings and the Owner is alerted.",
+              'When someone goes past a planned route warning with "Issue & don\'t warn again for this batch", that batch shows no more route warnings and the Owner is alerted.',
             )}
           </span>
         </span>
@@ -393,7 +405,9 @@ function MismatchAlertsCard() {
         />
       </label>
       {!isOwner && (
-        <p className="mt-3 text-xs text-muted-foreground">{t("Only the Owner can change these alerts.")}</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t("Only the Owner can change these alerts.")}
+        </p>
       )}
       <h3 className="mt-5 text-sm font-semibold">{t("Latest route warnings turned off")}</h3>
       {routeEvents.length === 0 ? (
@@ -422,13 +436,17 @@ function MismatchAlertsCard() {
               </div>
               <div className="text-xs text-muted-foreground">
                 {event.created_by_name || t("Staff")} · {fmtDateTime(event.created_at)} ·{" "}
-                {event.kinds.map((kind) => MISMATCH_LABELS[kind as MismatchKind] ?? kind).join(", ")}
+                {event.kinds
+                  .map((kind) => MISMATCH_LABELS[kind as MismatchKind] ?? kind)
+                  .join(", ")}
               </div>
               <div className="mt-1 text-xs">
-                <span className="text-muted-foreground">{t("Already inside")}:</span> {event.inside.join("; ")}
+                <span className="text-muted-foreground">{t("Already inside")}:</span>{" "}
+                {event.inside.join("; ")}
               </div>
               <div className="text-xs">
-                <span className="text-muted-foreground">{t("Coming in")}:</span> {event.incoming.join("; ")}
+                <span className="text-muted-foreground">{t("Coming in")}:</span>{" "}
+                {event.incoming.join("; ")}
               </div>
             </li>
           ))}
@@ -475,7 +493,8 @@ function BadgeGroupCard({ group, items }: { group: BadgeGroup; items: BadgeValue
       await queryClient.invalidateQueries({ queryKey: BADGE_PRESETS_QUERY_KEY });
       toast.success(t("Badges saved"));
     },
-    onError: () => toast.error(t("Could not save the badges. Check that you have the Settings tab.")),
+    onError: () =>
+      toast.error(t("Could not save the badges. Check that you have the Settings tab.")),
   });
 
   function add() {
@@ -550,7 +569,11 @@ function BadgeGroupCard({ group, items }: { group: BadgeGroup; items: BadgeValue
             setError(null);
           }}
         />
-        <Button type="submit" className="thumb-bar" disabled={full || save.isPending || !draft.trim()}>
+        <Button
+          type="submit"
+          className="thumb-bar"
+          disabled={full || save.isPending || !draft.trim()}
+        >
           {t("Add")}
         </Button>
       </form>
@@ -571,7 +594,8 @@ function BadgeGroupCard({ group, items }: { group: BadgeGroup; items: BadgeValue
           save.mutate(null);
         }}
       >
-        {t("Reset to defaults")} ({group.defaults.map((value) => badgeLabel(group.key, value)).join(", ")})
+        {t("Reset to defaults")} (
+        {group.defaults.map((value) => badgeLabel(group.key, value)).join(", ")})
       </Button>
     </Card>
   );
@@ -618,7 +642,10 @@ function StepTimeRow({
     const next = stepTime(minutes, tolerance);
     setMinutes(next ? String(next.minutes) : "");
     setTolerance(next ? String(next.tolerance) : "");
-    if ((next?.minutes ?? null) !== (time?.minutes ?? null) || (next?.tolerance ?? null) !== (time?.tolerance ?? null))
+    if (
+      (next?.minutes ?? null) !== (time?.minutes ?? null) ||
+      (next?.tolerance ?? null) !== (time?.tolerance ?? null)
+    )
       onSave(next);
   }
   const field = {
@@ -683,7 +710,9 @@ function ProcessesCard() {
       // Until the mill has saved a list of its own, the screen shows the built-in one.
       // Save that list first, so the change has something to apply to and the other
       // processes stay.
-      const { data: stored, error: readFailure } = await supabase.from("mill_processes").select("process_key");
+      const { data: stored, error: readFailure } = await supabase
+        .from("mill_processes")
+        .select("process_key");
       if (readFailure) throw readFailure;
       if ((stored ?? []).length === 0) {
         const { error: seedFailure } = await supabase.from("mill_processes").insert(
@@ -825,7 +854,11 @@ function ProcessesCard() {
                 setError(null);
               }}
             />
-            <Button type="submit" className="thumb-bar" disabled={full || save.isPending || !draft.trim()}>
+            <Button
+              type="submit"
+              className="thumb-bar"
+              disabled={full || save.isPending || !draft.trim()}
+            >
               {t("Add")}
             </Button>
           </div>
@@ -1011,7 +1044,10 @@ function ProcessRow({
             : t("Going off this route shows a notice. The batch can still go ahead.")}
         </p>
         {process.route.length > 0 && (
-          <ol className="mt-2 flex flex-wrap items-center gap-1.5" aria-label={`${t("Planned route")}: ${process.name}`}>
+          <ol
+            className="mt-2 flex flex-wrap items-center gap-1.5"
+            aria-label={`${t("Planned route")}: ${process.name}`}
+          >
             {process.route.map((step, index) => (
               <li
                 key={`${step}-${index}`}
@@ -1019,7 +1055,9 @@ function ProcessRow({
               >
                 <span>
                   {index + 1}. {t(STEP_EQUIPMENT[step])}
-                  {process.routeTimes[index] ? ` (${stepTimeText(process.routeTimes[index] as StepTime)})` : ""}
+                  {process.routeTimes[index]
+                    ? ` (${stepTimeText(process.routeTimes[index] as StepTime)})`
+                    : ""}
                 </span>
                 <button
                   type="button"
@@ -1049,7 +1087,10 @@ function ProcessRow({
               aria-label={`${t("Add step")} ${t(STEP_EQUIPMENT[step])}: ${process.name}`}
               disabled={busy || process.route.length >= ROUTE_LIMIT}
               onClick={() =>
-                onChange({ route: [...process.route, step], route_times: [...process.routeTimes, null] })
+                onChange({
+                  route: [...process.route, step],
+                  route_times: [...process.routeTimes, null],
+                })
               }
             >
               + {t(STEP_EQUIPMENT[step])}
@@ -1079,7 +1120,10 @@ function ProcessRow({
                 "Leave the time empty for a step that has none. A step that ran shorter or longer than its time by more than the allowed difference shows a notice.",
               )}
             </p>
-            <ol className="mt-2 grid gap-2" aria-label={`${t("Time for each step")}: ${process.name}`}>
+            <ol
+              className="mt-2 grid gap-2"
+              aria-label={`${t("Time for each step")}: ${process.name}`}
+            >
               {process.route.map((step, index) => {
                 const time = process.routeTimes[index] ?? null;
                 return (

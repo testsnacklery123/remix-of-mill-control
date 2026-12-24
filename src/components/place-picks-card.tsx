@@ -28,7 +28,11 @@ export function PlacePicksCards() {
         .in("type", [...DESTINATION_TYPES])
         .order("name");
       if (error) throw error;
-      return (data ?? []).map((row) => ({ id: String(row.id), name: String(row.name), type: String(row.type) }));
+      return (data ?? []).map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        type: String(row.type),
+      }));
     },
   });
 
@@ -61,7 +65,10 @@ function PickCard({ pick, rule, units }: { pick: PlacePick; rule: TransferRule; 
   const save = useMutation({
     mutationFn: async (next: TransferRule | null) => {
       if (next === null) {
-        const { error } = await supabase.from("transfer_destination_rules").delete().eq("source_type", pick.key);
+        const { error } = await supabase
+          .from("transfer_destination_rules")
+          .delete()
+          .eq("source_type", pick.key);
         if (error) throw error;
         return;
       }
@@ -83,7 +90,8 @@ function PickCard({ pick, rule, units }: { pick: PlacePick; rule: TransferRule; 
       await queryClient.invalidateQueries({ queryKey: PLACE_PICKS_QUERY_KEY });
       toast.success(t("Places saved"));
     },
-    onError: () => toast.error(t("Could not save the places. Check that you have the Settings tab.")),
+    onError: () =>
+      toast.error(t("Could not save the places. Check that you have the Settings tab.")),
   });
 
   const chosen = kinds.filter((type) => rule.types.includes(type));

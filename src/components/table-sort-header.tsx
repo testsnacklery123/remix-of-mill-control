@@ -10,12 +10,7 @@ interface TableSortHeaderProps {
   onSort: (key: string) => void;
 }
 
-export function TableSortHeader({
-  label,
-  sortKey,
-  currentSort,
-  onSort,
-}: TableSortHeaderProps) {
+export function TableSortHeader({ label, sortKey, currentSort, onSort }: TableSortHeaderProps) {
   const { t } = useLanguage();
   const isActive = currentSort.key === sortKey;
   const isAsc = currentSort.direction === "asc";
@@ -32,16 +27,12 @@ export function TableSortHeader({
       <div className="flex flex-col gap-0">
         <ChevronUp
           className={`h-3 w-3 ${
-            isActive && isAsc
-              ? "text-primary"
-              : "text-muted-foreground opacity-30"
+            isActive && isAsc ? "text-primary" : "text-muted-foreground opacity-30"
           }`}
         />
         <ChevronDown
           className={`h-3 w-3 -mt-1 ${
-            isActive && isDesc
-              ? "text-primary"
-              : "text-muted-foreground opacity-30"
+            isActive && isDesc ? "text-primary" : "text-muted-foreground opacity-30"
           }`}
         />
       </div>

@@ -46,7 +46,9 @@ describe("deductions and additions on a transfer", () => {
     const less = withReceivedQuantity([], "silo-1", 40, 39.2, reasons, () => "new");
     expect(less).toEqual([entry({ key: "new", reason: "Dryness", quantity: 0.8 })]);
     const more = withReceivedQuantity(less, "silo-1", 40, 40.5, reasons, () => "new2");
-    expect(more[1]).toEqual(entry({ key: "new2", direction: "add", reason: "Other", quantity: 1.3 }));
+    expect(more[1]).toEqual(
+      entry({ key: "new2", direction: "add", reason: "Other", quantity: 1.3 }),
+    );
     expect(receivedQuantity(40, more, "silo-1")).toBe(40.5);
     expect(withReceivedQuantity(more, "silo-1", 40, 40.5, reasons, () => "x")).toHaveLength(2);
   });
@@ -62,7 +64,12 @@ describe("deductions and additions on a transfer", () => {
   });
 
   it("sends only filled entries to the database", () => {
-    expect(adjustmentPayload([entry({ quantity: 0 }), entry({ quantity: 1.23456, reason: " Dryness " })])).toEqual([
+    expect(
+      adjustmentPayload([
+        entry({ quantity: 0 }),
+        entry({ quantity: 1.23456, reason: " Dryness " }),
+      ]),
+    ).toEqual([
       { destination_id: "silo-1", direction: "deduct", reason: "Dryness", quantity: 1.235 },
     ]);
   });
@@ -70,7 +77,10 @@ describe("deductions and additions on a transfer", () => {
 
 describe("reasons per kind of place", () => {
   it("a kind with nothing saved keeps the defaults", () => {
-    expect(reasonsFor([], ["dryer"])).toEqual({ deduct: ["Pipe leakage", "Dryness"], add: ["Left on floor"] });
+    expect(reasonsFor([], ["dryer"])).toEqual({
+      deduct: ["Pipe leakage", "Dryness"],
+      add: ["Left on floor"],
+    });
   });
 
   it("uses what Settings saved for the kind, including an empty list", () => {
@@ -91,7 +101,6 @@ describe("reasons per kind of place", () => {
     expect(reasonsError(["Dust", ""])).toBeNull();
   });
 });
-
 
 describe("additions stop at the room left in the destination", () => {
   it("cuts an addition back so what arrives fits the room left", () => {
@@ -115,7 +124,9 @@ describe("additions stop at the room left in the destination", () => {
     expect(adjustmentsError(10, [add], "silo-1", 11)).toBe(
       "The additions make more arrive than this place has room for",
     );
-    expect(adjustmentsError(10, [entry({ direction: "add", quantity: 1 })], "silo-1", 11)).toBeNull();
+    expect(
+      adjustmentsError(10, [entry({ direction: "add", quantity: 1 })], "silo-1", 11),
+    ).toBeNull();
     expect(adjustmentsError(10, [add], "silo-1")).toBeNull();
   });
 });

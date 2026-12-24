@@ -8,7 +8,14 @@ export function MillPaddySiloGraphic({ id, fill, className }: Omit<GraphicProps,
       type="mill-paddy"
       fill={fill}
       className={className}
-      options={{ spout: true, vents: false, ladder: true, accessDoor: true, gauge: true, stencil: "MILL" }}
+      options={{
+        spout: true,
+        vents: false,
+        ladder: true,
+        accessDoor: true,
+        gauge: true,
+        stencil: "MILL",
+      }}
     />
   );
 }

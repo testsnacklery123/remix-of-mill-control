@@ -125,9 +125,7 @@ export function resolveBadgePresets(
   return presets;
 }
 
-export type AddBadgeResult =
-  | { ok: true; items: BadgeValue[] }
-  | { ok: false; error: string };
+export type AddBadgeResult = { ok: true; items: BadgeValue[] } | { ok: false; error: string };
 
 /** Adds one badge typed by the user, refusing a 5th, a repeat or an invalid value. */
 export function addBadge(key: BadgeKey, current: BadgeValue[], input: string): AddBadgeResult {

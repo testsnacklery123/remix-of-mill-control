@@ -34,10 +34,20 @@ import { RouteNotice } from "@/components/route-notice";
 import { useRouteNotices } from "@/lib/use-route-notices";
 import { isDestinationAllowed } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
-import { isGodownKind, isRiceKind, PLACE_KIND_LABELS, STORAGE_KINDS, storageEntries } from "@/lib/storage-moves";
+import {
+  isGodownKind,
+  isRiceKind,
+  PLACE_KIND_LABELS,
+  STORAGE_KINDS,
+  storageEntries,
+} from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
-import { useGodownArrivals, type GodownArrivalEntry, type GodownPlanRow } from "@/components/godown-arrival";
+import {
+  useGodownArrivals,
+  type GodownArrivalEntry,
+  type GodownPlanRow,
+} from "@/components/godown-arrival";
 import { isGodown } from "@/lib/godown-arrivals";
 import { buildPaddyEntries } from "@/lib/inventory";
 import { BatchHistory } from "@/components/batch-history";
@@ -299,8 +309,7 @@ function formatCookerActivity(activity: StorageRecentActivity | null, operation:
   const { variety, process } = operationMetadata(operation);
   const eventVariety = variety;
   const eventProcess = process;
-  const quantity =
-    activity.quantity == null ? "—" : ton(activity.quantity);
+  const quantity = activity.quantity == null ? "—" : ton(activity.quantity);
   if (activity.eventType === "cooking_started" || activity.eventType === "cooking_completed") {
     return {
       ...activity,
@@ -1098,7 +1107,8 @@ function CookerCard({
               </div>
             )}
             <div className="mt-3 flex justify-center">
-              <Button className="thumb-bar"
+              <Button
+                className="thumb-bar"
                 type="button"
                 size="sm"
                 variant="outline"
@@ -1191,7 +1201,8 @@ function CookerCard({
             <Button type="button" variant="outline" onClick={() => setTargetDialogOpen(false)}>
               CANCEL
             </Button>
-            <Button className="thumb-bar"
+            <Button
+              className="thumb-bar"
               type="button"
               onClick={() => {
                 const hours = Number(targetHours);
@@ -1295,7 +1306,8 @@ export function CookerWorkflow({
   );
   const [unloadDestinationCategory, setUnloadDestinationCategory] =
     useState<CookerUnloadDestinationCategory>(() =>
-      readCookerUnloadSessionValue<CookerUnloadDestinationCategory>(sk + "cooker-unload-category",
+      readCookerUnloadSessionValue<CookerUnloadDestinationCategory>(
+        sk + "cooker-unload-category",
         "paddy",
       ),
     );
@@ -1329,7 +1341,8 @@ export function CookerWorkflow({
       return;
     }
     window.sessionStorage.setItem(sk + "issue-cooker-source-silos", JSON.stringify(sourceSiloIds));
-    window.sessionStorage.setItem(sk + "issue-cooker-source-quantities",
+    window.sessionStorage.setItem(
+      sk + "issue-cooker-source-quantities",
       JSON.stringify(sourceSiloQuantities),
     );
     window.sessionStorage.setItem(sk + "issue-cooker-cooker", JSON.stringify(cookerId));
@@ -1676,7 +1689,8 @@ export function CookerWorkflow({
   const sourceBatchesForSilo = (siloId: string) =>
     [...siloEntries(siloId)]
       .sort(
-        (a: any, b: any) => new Date(a.loadedAt || 0).getTime() - new Date(b.loadedAt || 0).getTime(),
+        (a: any, b: any) =>
+          new Date(a.loadedAt || 0).getTime() - new Date(b.loadedAt || 0).getTime(),
       )
       .map((entry: any) => {
         const sourceType = entry.sourceType || "paddy_batch";
@@ -1756,16 +1770,25 @@ export function CookerWorkflow({
   const issueSourceSilos = (silos as any[]).filter((silo: any) =>
     selectedCooker
       ? isDestinationAllowed(transferRules, silo.type, selectedCooker)
-      : (cookers as any[]).some((cooker: any) => isDestinationAllowed(transferRules, silo.type, cooker)),
+      : (cookers as any[]).some((cooker: any) =>
+          isDestinationAllowed(transferRules, silo.type, cooker),
+        ),
   );
   const issueCookers = (cookers as any[]).filter((cooker: any) =>
     selectedSourceSilos.length > 0
-      ? selectedSourceSilos.every((silo: any) => isDestinationAllowed(transferRules, silo.type, cooker))
-      : (silos as any[]).some((silo: any) => isDestinationAllowed(transferRules, silo.type, cooker)),
+      ? selectedSourceSilos.every((silo: any) =>
+          isDestinationAllowed(transferRules, silo.type, cooker),
+        )
+      : (silos as any[]).some((silo: any) =>
+          isDestinationAllowed(transferRules, silo.type, cooker),
+        ),
   );
   // A heads-up when this machine is not the next step in the process's planned route. Never a block.
   const routeWarning = useRouteNotices(
-    selectedSourceBatches.map((item: any) => ({ batchId: sourceBatchId(item), process: item.process })),
+    selectedSourceBatches.map((item: any) => ({
+      batchId: sourceBatchId(item),
+      process: item.process,
+    })),
     equipment === "boiler" ? "boil" : "steam",
   );
   const routeNotices = routeWarning.messages;
@@ -2031,7 +2054,9 @@ export function CookerWorkflow({
           if (quantity <= 0) return;
           taken[batchIndex] = (taken[batchIndex] ?? 0) + quantity;
           const cookedPlantBatchId = sourceBatch.cooked_plant_batch_id || null;
-          const driedPlantBatchId = !cookedPlantBatchId ? sourceBatch.dried_plant_batch_id || null : null;
+          const driedPlantBatchId = !cookedPlantBatchId
+            ? sourceBatch.dried_plant_batch_id || null
+            : null;
           const plantBatchId =
             !cookedPlantBatchId && !driedPlantBatchId ? sourceBatch.plant_batch_id || null : null;
           const paddyBatchId =
@@ -2060,7 +2085,10 @@ export function CookerWorkflow({
               (rows[rows.length - 1].quantity + remaining).toFixed(3),
             );
           } else {
-            rows.push({ source_paddy_silo_id: sourceSiloId, quantity: Number(remaining.toFixed(3)) });
+            rows.push({
+              source_paddy_silo_id: sourceSiloId,
+              quantity: Number(remaining.toFixed(3)),
+            });
           }
         }
         return rows;
@@ -2133,7 +2161,9 @@ export function CookerWorkflow({
                     .filter(
                       (operation: any) =>
                         String(operation.cooker_id) === String(cookerId) &&
-                        ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
+                        ["issued", "cooking", "completed", "unloading"].includes(
+                          operation.status,
+                        ) &&
                         !operation.transfer_completed_at,
                     )
                     .map((operation: any) => ({
@@ -2154,7 +2184,9 @@ export function CookerWorkflow({
                       .filter(
                         (operation: any) =>
                           String(operation.cooker_id) === id &&
-                          ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
+                          ["issued", "cooking", "completed", "unloading"].includes(
+                            operation.status,
+                          ) &&
                           !operation.transfer_completed_at,
                       )
                       .map((operation: any) => ({
@@ -2283,7 +2315,9 @@ export function CookerWorkflow({
       const place: any = destinations.find(
         (item: any) => String(item.id) === String(allocation.destination_silo_id),
       );
-      return place && isGodown(place.type) ? [unloadGodownEntry(place, Number(allocation.quantity))] : [];
+      return place && isGodown(place.type)
+        ? [unloadGodownEntry(place, Number(allocation.quantity))]
+        : [];
     });
   };
 
@@ -2341,43 +2375,51 @@ export function CookerWorkflow({
       return;
     }
     return mismatchGuard.run(
-      godownArrivals.guard({
-        movement: equipment === "boiler" ? "Boiler unload" : "Cooker unload",
-        incoming: [
-          {
-            variety: unloadMetadata.variety,
-            process: unloadMetadata.process,
-            batchId: unloadOperation?.id ?? null,
-          },
-        ],
-        destinations: targetIds.map((id) => {
-          const place: any = destinations.find((item: any) => String(item.id) === String(id));
-          const holdsGrain = Number(place?.quantity || 0) > 0;
-          return {
-            id,
-            name: String(place?.name || "Destination"),
-            inside: !holdsGrain
-              ? []
-              : ["cooker", "boiler"].includes(String(place?.type))
-                ? operations
-                    .filter(
-                      (operation: any) =>
-                        String(operation.cooker_id) === String(id) &&
-                        ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
-                        !operation.transfer_completed_at,
-                    )
-                    .map((operation: any) => ({
-                      variety: operation.source_variety || operationMetadata(operation).variety,
-                      process: operation.source_process || operationMetadata(operation).process,
-                      batchId: operation.id,
-                    }))
-                : lotsFromInventory(siloEntries(String(id))),
-          };
-        }),
-      }, godownEntries),
+      godownArrivals.guard(
+        {
+          movement: equipment === "boiler" ? "Boiler unload" : "Cooker unload",
+          incoming: [
+            {
+              variety: unloadMetadata.variety,
+              process: unloadMetadata.process,
+              batchId: unloadOperation?.id ?? null,
+            },
+          ],
+          destinations: targetIds.map((id) => {
+            const place: any = destinations.find((item: any) => String(item.id) === String(id));
+            const holdsGrain = Number(place?.quantity || 0) > 0;
+            return {
+              id,
+              name: String(place?.name || "Destination"),
+              inside: !holdsGrain
+                ? []
+                : ["cooker", "boiler"].includes(String(place?.type))
+                  ? operations
+                      .filter(
+                        (operation: any) =>
+                          String(operation.cooker_id) === String(id) &&
+                          ["issued", "cooking", "completed", "unloading"].includes(
+                            operation.status,
+                          ) &&
+                          !operation.transfer_completed_at,
+                      )
+                      .map((operation: any) => ({
+                        variety: operation.source_variety || operationMetadata(operation).variety,
+                        process: operation.source_process || operationMetadata(operation).process,
+                        batchId: operation.id,
+                      }))
+                  : lotsFromInventory(siloEntries(String(id))),
+            };
+          }),
+        },
+        godownEntries,
+      ),
       async () => {
         const started = await startUnload(
-          godownArrivals.plans(godownEntries, equipment === "boiler" ? "Boiler unload" : "Cooker unload"),
+          godownArrivals.plans(
+            godownEntries,
+            equipment === "boiler" ? "Boiler unload" : "Cooker unload",
+          ),
         );
         if (started) {
           godownArrivals.refresh();
@@ -2660,427 +2702,251 @@ export function CookerWorkflow({
 
   return (
     <CookerEquipmentContext.Provider value={equipment}>
-    <TabsShell>
-      {tab === "issue-to-cooker" ? (
-        <Tabs value={issueSubTab} onValueChange={setIssueSubTab} className="space-y-4">
-          <TabsList className="w-full justify-start">
-            <TabsTrigger value="select-cooker">{w("Select Cooker")}</TabsTrigger>
-            <TabsTrigger value="active-batches">Active Batches</TabsTrigger>
-            <TabsTrigger value="transferred-batches">Transferred Batches</TabsTrigger>
-          </TabsList>
-          <TabsContent value="select-cooker" className="space-y-4">
-            <Card className="p-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <Label>Silos</Label>
-                  {silos.length > 0 && issueSourceSilos.length === 0 && (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {w("Settings allows no silo to be issued to this Cooker.")}
-                    </p>
-                  )}
-                  <div className="mt-2 grid gap-2 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
-                    {issueSourceSilos.map((silo: any) => {
-                      const siloId = String(silo.id);
-                      const selected = sourceSiloIds.includes(siloId);
-                      const eligibleBatches = sourceBatchesForSilo(siloId);
-                      const sourceInventory = siloEntries(siloId);
-                      const sourceProcesses = Array.from(
-                        new Set(
-                          sourceInventory.map((item: any) => item.processStage).filter(Boolean),
-                        ),
-                      ) as string[];
-                      const sourceVarieties = Array.from(
-                        new Set(sourceInventory.map((item: any) => item.variety).filter(Boolean)),
-                      ) as string[];
-                      return (
-                        <div key={silo.id}>
-                          <StorageActivityCard
-                            id={siloId}
-                            name={silo.name}
-                            type={PLACE_KIND_LABELS[silo.type] ?? "Paddy Silo"}
-                            quantity={Number(silo.quantity || 0)}
-                            capacity={silo.capacity}
-                            processes={sourceProcesses}
-                            varieties={sourceVarieties}
-                            inventory={sourceInventory}
-                            isSelected={selected}
-                            onClick={() => {
-                              if (
-                                !isStorageLocationHolding(silo.activity_status, silo.drying_status)
-                              )
-                                return;
-                              if (!selected && !canAddSource(sourceSiloIds.length, issueDestinationCount)) {
-                                toast.error(TRANSFER_SHAPE_NOTE);
-                                return;
-                              }
-                              setSourceSiloIds((current) =>
-                                selected
-                                  ? current.filter((id) => id !== siloId)
-                                  : [...current, siloId],
-                              );
-                              setSourceSiloQuantities((current) =>
-                                selected
-                                  ? Object.fromEntries(
-                                      Object.entries(current).filter(([id]) => id !== siloId),
-                                    )
-                                  : { ...current, [siloId]: String(silo.quantity || 0) },
-                              );
-                              setBatchId(String(sourceBatchId(eligibleBatches[0]) || ""));
-                            }}
-                            viewMode="graphics"
-                            siloGraphicType={silo.type || "paddy_silo"}
-                            graphicHeight="h-[170px]"
-                            graphicWidth="w-[100px]"
-                            activity={silo.activity_status}
-                            emptyMetadataLabel=""
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <Card className="md:col-span-2 mt-4 w-full p-4 bg-muted/50 border border-border">
-                  {sourceSiloIds.length > 0 ? (
-                    <>
-                      <div className="text-sm font-medium">
-                        Selected silos:{" "}
-                        {selectedSourceSilos.map((silo: any) => silo.name).join(", ")}
-                      </div>
-                      <div className="mt-2 grid gap-3 sm:grid-cols-3">
-                        <div>
-                          <div className="text-xs text-muted-foreground">Batch</div>
-                          <div className="font-semibold">
-                            {selectedCurrentSourceBatches[0]?.issue_name ||
-                              sourceBatchRecord(selectedCurrentSourceBatches[0])?.batch_number}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Processes</div>
-                          <div className="font-semibold">
-                            {Array.from(
-                              new Set(
-                                selectedCurrentSourceBatches
-                                  .map((item: any) => sentenceCaseProcess(item.process))
-                                  .filter(Boolean),
-                              ),
-                            ).join(", ")}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Varieties</div>
-                          <div className="font-semibold">
-                            {Array.from(
-                              new Set(
-                                selectedCurrentSourceBatches
-                                  .map(
-                                    (item: any) =>
-                                      sourceBatchRecord(item)?.variety || item.source_variety,
-                                  )
-                                  .filter(Boolean),
-                              ),
-                            ).join(", ")}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Filled</div>
-                          <div className="font-semibold">
-                            {ton(
-                              selectedSourceSilos.reduce(
-                                (sum: number, silo: any) => sum + Number(silo.quantity || 0),
-                                0,
-                              ),
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Available</div>
-                          <div className="font-semibold">
-                            {ton(
-                              selectedSourceSilos.reduce(
-                                (sum: number, silo: any) =>
-                                  sum +
-                                  Math.max(
-                                    0,
-                                    Number(silo.capacity || 0) - Number(silo.quantity || 0),
-                                  ),
-                                0,
-                              ),
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-xs text-muted-foreground">Lot</div>
-                          <div className="font-semibold">
-                            {selectedCurrentSourceBatches[0]?.paddy_batches?.paddy_intakes?.[0]
-                              ?.lot_number || "—"}
-                          </div>
-                        </div>
-                      </div>
-                      {selectedCurrentSourceBatches.length > 0 ? (
-                        <div className="mt-4 space-y-3">
-                          <div className="text-xs text-muted-foreground">Current batches</div>
-                          {selectedCurrentSourceBatches.map((item: any) => (
-                            <div
-                              key={`${item.sourceSiloId}-${item.id}`}
-                              className="rounded-2xl border border-border bg-slate-50 p-3"
-                            >
-                              {(() => {
-                                const used =
-                                  Number(item.used_qty || 0) +
-                                  (item.production_runs ?? [])
-                                    .filter(
-                                      (run: any) =>
-                                        String(run.paddy_silo_id) === String(item.sourceSiloId),
-                                    )
-                                    .reduce(
-                                      (sum: number, run: any) =>
-                                        sum + Number(run.paddy_used_qtl || 0),
-                                      0,
-                                    );
-                                const remaining = Math.max(0, Number(item.issued_qty || 0) - used);
-                                return (
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="font-medium">
-                                      {item.issue_name ||
-                                        `${item.dried_plant_batch_id ? "Dried Plant Batch" : "Input Batch"} ${sourceBatchRecord(item)?.batch_number}`}
-                                    </div>
-                                    <div className="text-xs text-muted-foreground">
-                                      {ton(remaining)}
-                                    </div>
-                                  </div>
-                                );
-                              })()}
-                              <div className="mt-1 text-xs text-muted-foreground">
-                                {sentenceCaseProcess(item.process)} ·{" "}
-                                {sourceBatchRecord(item)?.variety} · Lot{" "}
-                                {item.paddy_batches?.paddy_intakes?.[0]?.lot_number}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </>
-                  ) : (
-                    <div className="text-sm text-muted-foreground">
-                      Select one or more paddy silos to view their details.
-                    </div>
-                  )}
-                </Card>
-                <div className="md:col-span-2 mt-4 w-full space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Selected silo quantities
-                  </div>
-                  {sourceSiloIds.length > 0 ? (
-                    sourceSiloIds.map((siloId, index) => {
-                      const silo = silos.find((item: any) => String(item.id) === siloId);
-                      return (
-                        <div
-                          key={siloId}
-                          className="space-y-2 rounded-xl border border-border bg-white p-3"
-                        >
-                          <div className="flex items-center justify-between text-sm font-medium">
-                            <span>
-                              {index + 1}. {silo?.name || "Paddy Silo"}
-                            </span>
-                            <span className="text-muted-foreground">
-                              {ton(Number(sourceSiloQuantities[siloId] || 0))}
-                            </span>
-                          </div>
-                          <QuickFillChips
-                            value={sourceSiloQuantities[siloId]}
-                            max={Number(silo?.quantity || 0)}
-                            fills={[{ label: "Use Full Silo", value: Number(silo?.quantity || 0) }]}
-                            onChange={(next) =>
-                              setSourceSiloQuantities((current) => ({
-                                ...current,
-                                [siloId]: next > 0 ? String(next) : "",
-                              }))
-                            }
-                          />
-                          <Input
-                            type="number"
-                            min="0.001"
-                            step="0.001"
-                            value={sourceSiloQuantities[siloId] || ""}
-                            onChange={(event) =>
-                              setSourceSiloQuantities((current) => ({
-                                ...current,
-                                [siloId]: event.target.value,
-                              }))
-                            }
-                          />
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="text-sm text-muted-foreground">
-                      Select a paddy silo to enter its quantity.
-                    </div>
-                  )}
-                </div>
-                <div className="md:col-span-2">
-                  <Label>{w("Select Cooker")}</Label>
-                  <p className="mt-1 text-sm text-muted-foreground">{TRANSFER_SHAPE_NOTE}</p>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                    {issueCookers.map((cooker: any) => {
-                      const selected =
-                        String(cooker.id) === cookerId || String(cooker.id) in extraCookers;
-                      const operation = operations.find(
-                        (item: any) =>
-                          String(item.cooker_id) === String(cooker.id) &&
-                          ["issued", "cooking", "completed", "unloading"].includes(item.status),
-                      );
-                      return (
-                        <StorageActivityCard
-                          key={cooker.id}
-                          id={String(cooker.id)}
-                          name={cooker.name}
-                          type={w("Cooker")}
-                          quantity={Number(cooker.quantity || 0)}
-                          capacity={cooker.capacity}
-                          processes={(() => {
-                            const operation = operations.find(
-                              (item: any) =>
-                                String(item.cooker_id) === String(cooker.id) &&
-                                ["issued", "cooking", "completed", "unloading"].includes(
-                                  item.status,
-                                ),
-                            );
-                            const process = operation?.process;
-                            return process ? [String(process)] : [];
-                          })()}
-                          varieties={(() => {
-                            const variety = operationMetadata(operation).variety;
-                            return variety ? [String(variety)] : [];
-                          })()}
-                          inventory={[]}
-                          isSelected={selected}
-                          onClick={() => {
-                            if (
-                              isStorageLocationHolding(cooker.activity_status, cooker.drying_status)
-                            ) {
-                              const pickedId = String(cooker.id);
-                              if (pickedId in extraCookers) {
-                                setExtraCookers((current) =>
-                                  Object.fromEntries(
-                                    Object.entries(current).filter(([id]) => id !== pickedId),
-                                  ),
-                                );
-                                return;
-                              }
-                              // One source may be split: a further machine is added next to the first.
-                              if (cookerId && pickedId !== cookerId && sourceSiloIds.length === 1) {
-                                const room = Math.max(
-                                  0,
-                                  Number(cooker.capacity || 0) - Number(cooker.quantity || 0),
-                                );
-                                const share = matchSourceQuantity({
-                                  sourceTotal: issueSourceTotal,
-                                  otherDestinationsTotal: issueDestinationTotal,
-                                  room: cooker.capacity == null ? null : room,
-                                });
-                                setCookerQtyTouched(true);
-                                setExtraCookers((current) => ({
-                                  ...current,
-                                  [pickedId]: share > 0 ? String(share) : "",
-                                }));
-                                return;
-                              }
-                              setExtraCookers({});
-                              setCookerId(String(cooker.id));
-                              setCookerQtyTouched(false);
-                              // Default to what is being sent, capped at the room left in the cooker.
-                              const room = Math.max(
-                                0,
-                                Number(cooker.capacity || 0) - Number(cooker.quantity || 0),
-                              );
-                              setCookerQuantity(
-                                String(issueSourceTotal > 0 ? Math.min(room, issueSourceTotal) : room),
-                              );
-                            }
-                          }}
-                          viewMode="graphics"
-                          siloGraphicType={equipment}
-                          graphicHeight="h-[170px]"
-                          graphicWidth="w-[100px]"
-                          activity={
-                            operation?.status === "cooking"
-                              ? w("Cooking")
-                              : operation?.status === "unloading"
-                                ? "Unloading"
-                                : operation?.status === "issued" && !operation.transfer_completed_at
-                                  ? "Loading"
-                                  : cooker.activity_status || "Holding"
-                          }
-                          total_run_time_seconds={
-                            operation ? cookerRuntimeSeconds(operation, now) : null
-                          }
-                          emptyMetadataLabel=""
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="md:col-span-2 mt-4 w-full space-y-2 rounded-2xl border border-border bg-slate-50 p-4">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {w("Selected cooker quantities")}
-                  </div>
-                  {selectedCooker ? (
-                    <>
-                      <div className="flex items-center justify-between text-sm font-medium">
-                        <span>1. {selectedCooker.name}</span>
-                        <span className="text-muted-foreground">
-                          {ton(Number(cookerQuantity || 0))}
-                        </span>
-                      </div>
-                      <QuickFillChips
-                        value={cookerQuantity}
-                        max={cookerAvailable == null ? null : Number(cookerAvailable)}
-                        fills={[
-                          {
-                            label: `⚡ Match Source: ${ton(issueMatchQuantity)}`,
-                            value: issueMatchQuantity,
-                          },
-                        ]}
-                        onChange={(next) => {
-                          setCookerQtyTouched(true);
-                          setCookerQuantity(next > 0 ? String(next) : "");
-                        }}
-                      />
-                      <Input
-                        type="number"
-                        min="0.001"
-                        step="0.001"
-                        value={cookerQuantity}
-                        onChange={(event) => {
-                          setCookerQtyTouched(true);
-                          setCookerQuantity(event.target.value);
-                        }}
-                        placeholder="Quantity"
-                      />
-                      {Object.entries(extraCookers).map(([id, quantity], index) => {
-                        const room = cookerRoom(id);
-                        const match = matchSourceQuantity({
-                          sourceTotal: issueSourceTotal,
-                          otherDestinationsTotal: issueDestinationTotal - Number(quantity || 0),
-                          room,
-                        });
+      <TabsShell>
+        {tab === "issue-to-cooker" ? (
+          <Tabs value={issueSubTab} onValueChange={setIssueSubTab} className="space-y-4">
+            <TabsList className="w-full justify-start">
+              <TabsTrigger value="select-cooker">{w("Select Cooker")}</TabsTrigger>
+              <TabsTrigger value="active-batches">Active Batches</TabsTrigger>
+              <TabsTrigger value="transferred-batches">Transferred Batches</TabsTrigger>
+            </TabsList>
+            <TabsContent value="select-cooker" className="space-y-4">
+              <Card className="p-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <Label>Silos</Label>
+                    {silos.length > 0 && issueSourceSilos.length === 0 && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {w("Settings allows no silo to be issued to this Cooker.")}
+                      </p>
+                    )}
+                    <div className="mt-2 grid gap-2 grid-cols-[repeat(auto-fit,minmax(200px,1fr))]">
+                      {issueSourceSilos.map((silo: any) => {
+                        const siloId = String(silo.id);
+                        const selected = sourceSiloIds.includes(siloId);
+                        const eligibleBatches = sourceBatchesForSilo(siloId);
+                        const sourceInventory = siloEntries(siloId);
+                        const sourceProcesses = Array.from(
+                          new Set(
+                            sourceInventory.map((item: any) => item.processStage).filter(Boolean),
+                          ),
+                        ) as string[];
+                        const sourceVarieties = Array.from(
+                          new Set(sourceInventory.map((item: any) => item.variety).filter(Boolean)),
+                        ) as string[];
                         return (
-                          <div key={`extra-cooker-${id}`} className="space-y-2 border-t border-border pt-2">
+                          <div key={silo.id}>
+                            <StorageActivityCard
+                              id={siloId}
+                              name={silo.name}
+                              type={PLACE_KIND_LABELS[silo.type] ?? "Paddy Silo"}
+                              quantity={Number(silo.quantity || 0)}
+                              capacity={silo.capacity}
+                              processes={sourceProcesses}
+                              varieties={sourceVarieties}
+                              inventory={sourceInventory}
+                              isSelected={selected}
+                              onClick={() => {
+                                if (
+                                  !isStorageLocationHolding(
+                                    silo.activity_status,
+                                    silo.drying_status,
+                                  )
+                                )
+                                  return;
+                                if (
+                                  !selected &&
+                                  !canAddSource(sourceSiloIds.length, issueDestinationCount)
+                                ) {
+                                  toast.error(TRANSFER_SHAPE_NOTE);
+                                  return;
+                                }
+                                setSourceSiloIds((current) =>
+                                  selected
+                                    ? current.filter((id) => id !== siloId)
+                                    : [...current, siloId],
+                                );
+                                setSourceSiloQuantities((current) =>
+                                  selected
+                                    ? Object.fromEntries(
+                                        Object.entries(current).filter(([id]) => id !== siloId),
+                                      )
+                                    : { ...current, [siloId]: String(silo.quantity || 0) },
+                                );
+                                setBatchId(String(sourceBatchId(eligibleBatches[0]) || ""));
+                              }}
+                              viewMode="graphics"
+                              siloGraphicType={silo.type || "paddy_silo"}
+                              graphicHeight="h-[170px]"
+                              graphicWidth="w-[100px]"
+                              activity={silo.activity_status}
+                              emptyMetadataLabel=""
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <Card className="md:col-span-2 mt-4 w-full p-4 bg-muted/50 border border-border">
+                    {sourceSiloIds.length > 0 ? (
+                      <>
+                        <div className="text-sm font-medium">
+                          Selected silos:{" "}
+                          {selectedSourceSilos.map((silo: any) => silo.name).join(", ")}
+                        </div>
+                        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                          <div>
+                            <div className="text-xs text-muted-foreground">Batch</div>
+                            <div className="font-semibold">
+                              {selectedCurrentSourceBatches[0]?.issue_name ||
+                                sourceBatchRecord(selectedCurrentSourceBatches[0])?.batch_number}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted-foreground">Processes</div>
+                            <div className="font-semibold">
+                              {Array.from(
+                                new Set(
+                                  selectedCurrentSourceBatches
+                                    .map((item: any) => sentenceCaseProcess(item.process))
+                                    .filter(Boolean),
+                                ),
+                              ).join(", ")}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted-foreground">Varieties</div>
+                            <div className="font-semibold">
+                              {Array.from(
+                                new Set(
+                                  selectedCurrentSourceBatches
+                                    .map(
+                                      (item: any) =>
+                                        sourceBatchRecord(item)?.variety || item.source_variety,
+                                    )
+                                    .filter(Boolean),
+                                ),
+                              ).join(", ")}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted-foreground">Filled</div>
+                            <div className="font-semibold">
+                              {ton(
+                                selectedSourceSilos.reduce(
+                                  (sum: number, silo: any) => sum + Number(silo.quantity || 0),
+                                  0,
+                                ),
+                              )}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted-foreground">Available</div>
+                            <div className="font-semibold">
+                              {ton(
+                                selectedSourceSilos.reduce(
+                                  (sum: number, silo: any) =>
+                                    sum +
+                                    Math.max(
+                                      0,
+                                      Number(silo.capacity || 0) - Number(silo.quantity || 0),
+                                    ),
+                                  0,
+                                ),
+                              )}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-xs text-muted-foreground">Lot</div>
+                            <div className="font-semibold">
+                              {selectedCurrentSourceBatches[0]?.paddy_batches?.paddy_intakes?.[0]
+                                ?.lot_number || "—"}
+                            </div>
+                          </div>
+                        </div>
+                        {selectedCurrentSourceBatches.length > 0 ? (
+                          <div className="mt-4 space-y-3">
+                            <div className="text-xs text-muted-foreground">Current batches</div>
+                            {selectedCurrentSourceBatches.map((item: any) => (
+                              <div
+                                key={`${item.sourceSiloId}-${item.id}`}
+                                className="rounded-2xl border border-border bg-slate-50 p-3"
+                              >
+                                {(() => {
+                                  const used =
+                                    Number(item.used_qty || 0) +
+                                    (item.production_runs ?? [])
+                                      .filter(
+                                        (run: any) =>
+                                          String(run.paddy_silo_id) === String(item.sourceSiloId),
+                                      )
+                                      .reduce(
+                                        (sum: number, run: any) =>
+                                          sum + Number(run.paddy_used_qtl || 0),
+                                        0,
+                                      );
+                                  const remaining = Math.max(
+                                    0,
+                                    Number(item.issued_qty || 0) - used,
+                                  );
+                                  return (
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="font-medium">
+                                        {item.issue_name ||
+                                          `${item.dried_plant_batch_id ? "Dried Plant Batch" : "Input Batch"} ${sourceBatchRecord(item)?.batch_number}`}
+                                      </div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {ton(remaining)}
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                                <div className="mt-1 text-xs text-muted-foreground">
+                                  {sentenceCaseProcess(item.process)} ·{" "}
+                                  {sourceBatchRecord(item)?.variety} · Lot{" "}
+                                  {item.paddy_batches?.paddy_intakes?.[0]?.lot_number}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="text-sm text-muted-foreground">
+                        Select one or more paddy silos to view their details.
+                      </div>
+                    )}
+                  </Card>
+                  <div className="md:col-span-2 mt-4 w-full space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
+                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Selected silo quantities
+                    </div>
+                    {sourceSiloIds.length > 0 ? (
+                      sourceSiloIds.map((siloId, index) => {
+                        const silo = silos.find((item: any) => String(item.id) === siloId);
+                        return (
+                          <div
+                            key={siloId}
+                            className="space-y-2 rounded-xl border border-border bg-white p-3"
+                          >
                             <div className="flex items-center justify-between text-sm font-medium">
                               <span>
-                                {index + 2}. {cookers.find((item: any) => String(item.id) === id)?.name || ""}
+                                {index + 1}. {silo?.name || "Paddy Silo"}
                               </span>
-                              <span className="text-muted-foreground">{ton(Number(quantity || 0))}</span>
+                              <span className="text-muted-foreground">
+                                {ton(Number(sourceSiloQuantities[siloId] || 0))}
+                              </span>
                             </div>
                             <QuickFillChips
-                              value={quantity}
-                              max={room}
-                              fills={[{ label: `⚡ Match Source: ${ton(match)}`, value: match }]}
+                              value={sourceSiloQuantities[siloId]}
+                              max={Number(silo?.quantity || 0)}
+                              fills={[
+                                { label: "Use Full Silo", value: Number(silo?.quantity || 0) },
+                              ]}
                               onChange={(next) =>
-                                setExtraCookers((current) => ({
+                                setSourceSiloQuantities((current) => ({
                                   ...current,
-                                  [id]: next > 0 ? String(next) : "",
+                                  [siloId]: next > 0 ? String(next) : "",
                                 }))
                               }
                             />
@@ -3088,776 +2954,1385 @@ export function CookerWorkflow({
                               type="number"
                               min="0.001"
                               step="0.001"
-                              value={quantity}
+                              value={sourceSiloQuantities[siloId] || ""}
                               onChange={(event) =>
-                                setExtraCookers((current) => ({ ...current, [id]: event.target.value }))
+                                setSourceSiloQuantities((current) => ({
+                                  ...current,
+                                  [siloId]: event.target.value,
+                                }))
                               }
-                              placeholder="Quantity"
                             />
                           </div>
                         );
+                      })
+                    ) : (
+                      <div className="text-sm text-muted-foreground">
+                        Select a paddy silo to enter its quantity.
+                      </div>
+                    )}
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>{w("Select Cooker")}</Label>
+                    <p className="mt-1 text-sm text-muted-foreground">{TRANSFER_SHAPE_NOTE}</p>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      {issueCookers.map((cooker: any) => {
+                        const selected =
+                          String(cooker.id) === cookerId || String(cooker.id) in extraCookers;
+                        const operation = operations.find(
+                          (item: any) =>
+                            String(item.cooker_id) === String(cooker.id) &&
+                            ["issued", "cooking", "completed", "unloading"].includes(item.status),
+                        );
+                        return (
+                          <StorageActivityCard
+                            key={cooker.id}
+                            id={String(cooker.id)}
+                            name={cooker.name}
+                            type={w("Cooker")}
+                            quantity={Number(cooker.quantity || 0)}
+                            capacity={cooker.capacity}
+                            processes={(() => {
+                              const operation = operations.find(
+                                (item: any) =>
+                                  String(item.cooker_id) === String(cooker.id) &&
+                                  ["issued", "cooking", "completed", "unloading"].includes(
+                                    item.status,
+                                  ),
+                              );
+                              const process = operation?.process;
+                              return process ? [String(process)] : [];
+                            })()}
+                            varieties={(() => {
+                              const variety = operationMetadata(operation).variety;
+                              return variety ? [String(variety)] : [];
+                            })()}
+                            inventory={[]}
+                            isSelected={selected}
+                            onClick={() => {
+                              if (
+                                isStorageLocationHolding(
+                                  cooker.activity_status,
+                                  cooker.drying_status,
+                                )
+                              ) {
+                                const pickedId = String(cooker.id);
+                                if (pickedId in extraCookers) {
+                                  setExtraCookers((current) =>
+                                    Object.fromEntries(
+                                      Object.entries(current).filter(([id]) => id !== pickedId),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                // One source may be split: a further machine is added next to the first.
+                                if (
+                                  cookerId &&
+                                  pickedId !== cookerId &&
+                                  sourceSiloIds.length === 1
+                                ) {
+                                  const room = Math.max(
+                                    0,
+                                    Number(cooker.capacity || 0) - Number(cooker.quantity || 0),
+                                  );
+                                  const share = matchSourceQuantity({
+                                    sourceTotal: issueSourceTotal,
+                                    otherDestinationsTotal: issueDestinationTotal,
+                                    room: cooker.capacity == null ? null : room,
+                                  });
+                                  setCookerQtyTouched(true);
+                                  setExtraCookers((current) => ({
+                                    ...current,
+                                    [pickedId]: share > 0 ? String(share) : "",
+                                  }));
+                                  return;
+                                }
+                                setExtraCookers({});
+                                setCookerId(String(cooker.id));
+                                setCookerQtyTouched(false);
+                                // Default to what is being sent, capped at the room left in the cooker.
+                                const room = Math.max(
+                                  0,
+                                  Number(cooker.capacity || 0) - Number(cooker.quantity || 0),
+                                );
+                                setCookerQuantity(
+                                  String(
+                                    issueSourceTotal > 0 ? Math.min(room, issueSourceTotal) : room,
+                                  ),
+                                );
+                              }
+                            }}
+                            viewMode="graphics"
+                            siloGraphicType={equipment}
+                            graphicHeight="h-[170px]"
+                            graphicWidth="w-[100px]"
+                            activity={
+                              operation?.status === "cooking"
+                                ? w("Cooking")
+                                : operation?.status === "unloading"
+                                  ? "Unloading"
+                                  : operation?.status === "issued" &&
+                                      !operation.transfer_completed_at
+                                    ? "Loading"
+                                    : cooker.activity_status || "Holding"
+                            }
+                            total_run_time_seconds={
+                              operation ? cookerRuntimeSeconds(operation, now) : null
+                            }
+                            emptyMetadataLabel=""
+                          />
+                        );
                       })}
-                    </>
-                  ) : (
-                    <div className="text-sm text-muted-foreground">
-                      {w("Select a Cooker to enter its quantity.")}
+                    </div>
+                  </div>
+                  <div className="md:col-span-2 mt-4 w-full space-y-2 rounded-2xl border border-border bg-slate-50 p-4">
+                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {w("Selected cooker quantities")}
+                    </div>
+                    {selectedCooker ? (
+                      <>
+                        <div className="flex items-center justify-between text-sm font-medium">
+                          <span>1. {selectedCooker.name}</span>
+                          <span className="text-muted-foreground">
+                            {ton(Number(cookerQuantity || 0))}
+                          </span>
+                        </div>
+                        <QuickFillChips
+                          value={cookerQuantity}
+                          max={cookerAvailable == null ? null : Number(cookerAvailable)}
+                          fills={[
+                            {
+                              label: `⚡ Match Source: ${ton(issueMatchQuantity)}`,
+                              value: issueMatchQuantity,
+                            },
+                          ]}
+                          onChange={(next) => {
+                            setCookerQtyTouched(true);
+                            setCookerQuantity(next > 0 ? String(next) : "");
+                          }}
+                        />
+                        <Input
+                          type="number"
+                          min="0.001"
+                          step="0.001"
+                          value={cookerQuantity}
+                          onChange={(event) => {
+                            setCookerQtyTouched(true);
+                            setCookerQuantity(event.target.value);
+                          }}
+                          placeholder="Quantity"
+                        />
+                        {Object.entries(extraCookers).map(([id, quantity], index) => {
+                          const room = cookerRoom(id);
+                          const match = matchSourceQuantity({
+                            sourceTotal: issueSourceTotal,
+                            otherDestinationsTotal: issueDestinationTotal - Number(quantity || 0),
+                            room,
+                          });
+                          return (
+                            <div
+                              key={`extra-cooker-${id}`}
+                              className="space-y-2 border-t border-border pt-2"
+                            >
+                              <div className="flex items-center justify-between text-sm font-medium">
+                                <span>
+                                  {index + 2}.{" "}
+                                  {cookers.find((item: any) => String(item.id) === id)?.name || ""}
+                                </span>
+                                <span className="text-muted-foreground">
+                                  {ton(Number(quantity || 0))}
+                                </span>
+                              </div>
+                              <QuickFillChips
+                                value={quantity}
+                                max={room}
+                                fills={[{ label: `⚡ Match Source: ${ton(match)}`, value: match }]}
+                                onChange={(next) =>
+                                  setExtraCookers((current) => ({
+                                    ...current,
+                                    [id]: next > 0 ? String(next) : "",
+                                  }))
+                                }
+                              />
+                              <Input
+                                type="number"
+                                min="0.001"
+                                step="0.001"
+                                value={quantity}
+                                onChange={(event) =>
+                                  setExtraCookers((current) => ({
+                                    ...current,
+                                    [id]: event.target.value,
+                                  }))
+                                }
+                                placeholder="Quantity"
+                              />
+                            </div>
+                          );
+                        })}
+                      </>
+                    ) : (
+                      <div className="text-sm text-muted-foreground">
+                        {w("Select a Cooker to enter its quantity.")}
+                      </div>
+                    )}
+                  </div>
+                  <div className="md:col-span-2 grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
+                    <div>
+                      <div className="text-xs text-muted-foreground">Source total</div>
+                      <div className="font-semibold">{ton(issueSourceTotal)}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Destination total</div>
+                      <div className="font-semibold">{ton(issueDestinationTotal)}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground">Match</div>
+                      <div
+                        className={
+                          issueHasMatch
+                            ? "font-semibold text-green-600"
+                            : "font-semibold text-red-600"
+                        }
+                      >
+                        {issueHasMatch ? "✓" : "✕"}
+                      </div>
+                    </div>
+                  </div>
+                  {!issueHasMatch && issueSourceTotal > 0 && cookerAvailable != null && (
+                    <div className="md:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                      {issueSourceTotal > Number(cookerAvailable) &&
+                      Object.keys(extraCookers).length === 0
+                        ? w("Source total exceeds the selected Cooker's available capacity.")
+                        : "Source and destination totals must match."}
                     </div>
                   )}
                 </div>
-                <div className="md:col-span-2 grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
-                  <div>
-                    <div className="text-xs text-muted-foreground">Source total</div>
-                    <div className="font-semibold">{ton(issueSourceTotal)}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Destination total</div>
-                    <div className="font-semibold">{ton(issueDestinationTotal)}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-muted-foreground">Match</div>
-                    <div
-                      className={
-                        issueHasMatch
-                          ? "font-semibold text-green-600"
-                          : "font-semibold text-red-600"
-                      }
-                    >
-                      {issueHasMatch ? "✓" : "✕"}
-                    </div>
-                  </div>
+                <div className="md:col-span-2 mt-4 flex justify-end">
+                  <Button
+                    className="thumb-bar max-sm:w-full"
+                    disabled={
+                      isIssuing ||
+                      !issueHasMatch ||
+                      sourceSiloIds.length === 0 ||
+                      !hasSourceIdentity ||
+                      !cookerId ||
+                      sourceSiloIds.some((id) => Number(sourceSiloQuantities[id] || 0) <= 0)
+                    }
+                    onClick={() => setConfirmOpen(true)}
+                  >
+                    {isIssuing ? "Saving…" : w("ISSUE TO COOKER")}
+                  </Button>
                 </div>
-                {!issueHasMatch && issueSourceTotal > 0 && cookerAvailable != null && (
-                  <div className="md:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                    {issueSourceTotal > Number(cookerAvailable) &&
-                    Object.keys(extraCookers).length === 0
-                      ? w("Source total exceeds the selected Cooker's available capacity.")
-                      : "Source and destination totals must match."}
-                  </div>
-                )}
-              </div>
-              <div className="md:col-span-2 mt-4 flex justify-end">
-                <Button className="thumb-bar max-sm:w-full"
-                  disabled={
-                    isIssuing ||
-                    !issueHasMatch ||
-                    sourceSiloIds.length === 0 ||
-                    !hasSourceIdentity ||
-                    !cookerId ||
-                    sourceSiloIds.some((id) => Number(sourceSiloQuantities[id] || 0) <= 0)
-                  }
-                  onClick={() => setConfirmOpen(true)}
-                >
-                  {isIssuing ? "Saving…" : w("ISSUE TO COOKER")}
-                </Button>
-              </div>
-            </Card>
-          </TabsContent>
-          <TabsContent value="active-batches" className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">Active Batches</Label>
-              <div className="mt-3 space-y-4">
-                {operations.filter(
-                  (operation: any) =>
-                    ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
-                    !operation.transfer_completed_at,
-                ).length > 0 || activeCookerHoldingEntries.length > 0 ? (
-                  <>
-                    {activeCookerHoldingEntries.map((entry: any) => {
-                      const plantBatch = plantBatches.find(
-                        (batch: any) => String(batch.id) === String(entry.plant_batch_id),
-                      );
-                      const cooker = cookers.find(
-                        (item: any) => String(item.id) === String(entry.cooker_id),
-                      );
-                      const sources = cookerHoldingSources.filter(
-                        (source: any) =>
-                          String(source.plant_batch_id) === String(entry.plant_batch_id),
-                      );
-                      const sourceNames = sources
-                        .map(
+              </Card>
+            </TabsContent>
+            <TabsContent value="active-batches" className="space-y-4">
+              <div>
+                <Label className="text-lg font-semibold">Active Batches</Label>
+                <div className="mt-3 space-y-4">
+                  {operations.filter(
+                    (operation: any) =>
+                      ["issued", "cooking", "completed", "unloading"].includes(operation.status) &&
+                      !operation.transfer_completed_at,
+                  ).length > 0 || activeCookerHoldingEntries.length > 0 ? (
+                    <>
+                      {activeCookerHoldingEntries.map((entry: any) => {
+                        const plantBatch = plantBatches.find(
+                          (batch: any) => String(batch.id) === String(entry.plant_batch_id),
+                        );
+                        const cooker = cookers.find(
+                          (item: any) => String(item.id) === String(entry.cooker_id),
+                        );
+                        const sources = cookerHoldingSources.filter(
                           (source: any) =>
-                            silos.find(
-                              (silo: any) => String(silo.id) === String(source.source_silo_id),
-                            )?.name,
+                            String(source.plant_batch_id) === String(entry.plant_batch_id),
+                        );
+                        const sourceNames = sources
+                          .map(
+                            (source: any) =>
+                              silos.find(
+                                (silo: any) => String(silo.id) === String(source.source_silo_id),
+                              )?.name,
+                          )
+                          .filter(Boolean);
+                        const plantBatchAnalysisRecords =
+                          pendingAnalysisByPlantBatchId.get(String(entry.plant_batch_id)) ?? [];
+                        return (
+                          <Card
+                            key={`holding-${entry.id}`}
+                            className="border-blue-200 bg-blue-50 p-4"
+                          >
+                            <div className="flex items-start justify-between border-b border-blue-200 pb-3">
+                              <div>
+                                <div className="text-lg font-semibold">
+                                  PLANT BATCH PB{plantBatch?.plant_batch_number ?? "—"}
+                                </div>
+                                <div className="mt-1 text-xs text-muted-foreground">
+                                  {cooker?.name || w("Cooker")} · Waiting for Transfer Complete
+                                </div>
+                              </div>
+                              <Badge variant="secondary">{ton(entry.quantity)} TOTAL</Badge>
+                            </div>
+                            <div className="mt-3 grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
+                              <div>
+                                <div className="font-semibold text-slate-700">SOURCE</div>
+                                <div>{sourceNames.join(", ") || "Paddy Silo"}</div>
+                                <div className="text-muted-foreground">
+                                  Quantity: {ton(entry.quantity)}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="font-semibold text-slate-700">DESTINATION</div>
+                                <div>{cooker?.name || w("Cooker")}</div>
+                                <div className="text-muted-foreground">
+                                  Entered:{" "}
+                                  {entry.entered_at
+                                    ? new Date(entry.entered_at).toLocaleString(getIntlLocale())
+                                    : "—"}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="mt-3 rounded-md border border-blue-200 bg-white/80 p-3 text-sm">
+                              <div>
+                                <span className="font-semibold text-slate-700">Process:</span>{" "}
+                                {sentenceCaseProcess(plantBatch?.process) || "—"}
+                                <span className="ml-4 font-semibold text-slate-700">
+                                  Variety:
+                                </span>{" "}
+                                {plantBatch?.variety || "—"}
+                              </div>
+                            </div>
+                            <BatchHistory batchId={entry.plant_batch_id} className="mt-3" />
+                            <div className="mt-3 rounded-md border border-blue-200 bg-white/80 p-3 text-sm">
+                              <div className="font-semibold text-slate-700">
+                                {w("COOKING HISTORY")}
+                              </div>
+                              <div className="mt-1 text-muted-foreground">
+                                {w("No cooker run history recorded yet.")}
+                              </div>
+                              <div className="mt-3 flex items-center justify-between gap-2">
+                                <div className="font-semibold text-slate-700">ANALYSIS</div>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  data-no-card-flip="true"
+                                  data-analysis-dialog-trigger="true"
+                                  data-testid="open-plant-batch-analysis"
+                                  onClick={() => {
+                                    setAnalysisBatch({
+                                      plantBatchId: entry.plant_batch_id,
+                                      batchNumber: plantBatch?.plant_batch_number,
+                                      batchType: "plant",
+                                      beforeOnly: true,
+                                    });
+                                  }}
+                                  disabled={isSavingAnalysis}
+                                >
+                                  + ADD ANALYSIS
+                                </Button>
+                              </div>
+                              {plantBatchAnalysisRecords.length > 0 ? (
+                                <div className="mt-1 overflow-x-auto">
+                                  <table className="w-full border-collapse text-xs">
+                                    <thead>
+                                      <tr className="border-b border-blue-200">
+                                        <th className="py-1 text-left">Stage</th>
+                                        <th className="py-1 text-center">Broken (%)</th>
+                                        <th className="py-1 text-center">Rice (%)</th>
+                                        <th className="py-1 text-center">Discolour Grain (%)</th>
+                                        <th className="py-1 text-center">Moisture (%)</th>
+                                        <th className="py-1 text-right">Recorded</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {plantBatchAnalysisRecords.map((record: any) => (
+                                        <tr key={record.id} className="border-b border-blue-100">
+                                          <td className="py-1">
+                                            {record.stage === "before"
+                                              ? w("Before Cooking")
+                                              : record.stage === "during"
+                                                ? w("During Cooking")
+                                                : w("After Cooking")}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.broken != null ? `${record.broken}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.rice != null ? `${record.rice}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.discolour_grain != null
+                                              ? `${record.discolour_grain}%`
+                                              : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.moisture != null ? `${record.moisture}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-right text-muted-foreground">
+                                            {record.created_at
+                                              ? new Date(record.created_at).toLocaleString(
+                                                  getIntlLocale(),
+                                                )
+                                              : "—"}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              ) : (
+                                <div className="mt-1 text-muted-foreground">
+                                  No analysis recorded
+                                </div>
+                              )}
+                            </div>
+                            <div className="mt-3">
+                              <ActiveTransferAdjustments
+                                workflow="issue_to_cooker"
+                                workflowId={entry.id}
+                                sourceTypes={Array.from(
+                                  new Set<string>(
+                                    sources
+                                      .map(
+                                        (source: any) =>
+                                          silos.find(
+                                            (silo: any) =>
+                                              String(silo.id) === String(source.source_silo_id),
+                                          )?.type,
+                                      )
+                                      .filter(Boolean)
+                                      .map(String),
+                                  ),
+                                )}
+                                destinations={[
+                                  {
+                                    id: String(entry.cooker_id),
+                                    name: cooker?.name || w("Cooker"),
+                                    quantity: Number(entry.quantity || 0),
+                                    room: roomLeft(cooker),
+                                  },
+                                ]}
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              className="mt-3 w-full bg-green-600 hover:bg-green-700 thumb-bar"
+                              disabled={isCompletingIssue}
+                              onClick={() => void completeCleanCookerTransfer(entry.id)}
+                            >
+                              {isCompletingIssue ? "Completing…" : "TRANSFER COMPLETE"}
+                            </Button>
+                          </Card>
+                        );
+                      })}
+                      {operations
+                        .filter(
+                          (operation: any) =>
+                            ["issued", "cooking", "completed", "unloading"].includes(
+                              operation.status,
+                            ) && !operation.transfer_completed_at,
                         )
-                        .filter(Boolean);
-                      const plantBatchAnalysisRecords =
-                        pendingAnalysisByPlantBatchId.get(String(entry.plant_batch_id)) ?? [];
-                      return (
-                        <Card
-                          key={`holding-${entry.id}`}
-                          className="border-blue-200 bg-blue-50 p-4"
-                        >
-                          <div className="flex items-start justify-between border-b border-blue-200 pb-3">
-                            <div>
-                              <div className="text-lg font-semibold">
-                                PLANT BATCH PB{plantBatch?.plant_batch_number ?? "—"}
-                              </div>
-                              <div className="mt-1 text-xs text-muted-foreground">
-                                {cooker?.name || w("Cooker")} · Waiting for Transfer Complete
-                              </div>
-                            </div>
-                            <Badge variant="secondary">{ton(entry.quantity)} TOTAL</Badge>
-                          </div>
-                          <div className="mt-3 grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
-                            <div>
-                              <div className="font-semibold text-slate-700">SOURCE</div>
-                              <div>{sourceNames.join(", ") || "Paddy Silo"}</div>
-                              <div className="text-muted-foreground">
-                                Quantity: {ton(entry.quantity)}
-                              </div>
-                            </div>
-                            <div>
-                              <div className="font-semibold text-slate-700">DESTINATION</div>
-                              <div>{cooker?.name || w("Cooker")}</div>
-                              <div className="text-muted-foreground">
-                                Entered:{" "}
-                                {entry.entered_at
-                                  ? new Date(entry.entered_at).toLocaleString(getIntlLocale())
-                                  : "—"}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="mt-3 rounded-md border border-blue-200 bg-white/80 p-3 text-sm">
-                            <div>
-                              <span className="font-semibold text-slate-700">Process:</span>{" "}
-                              {sentenceCaseProcess(plantBatch?.process) || "—"}
-                              <span className="ml-4 font-semibold text-slate-700">Variety:</span>{" "}
-                              {plantBatch?.variety || "—"}
-                            </div>
-                          </div>
-                          <BatchHistory batchId={entry.plant_batch_id} className="mt-3" />
-                          <div className="mt-3 rounded-md border border-blue-200 bg-white/80 p-3 text-sm">
-                            <div className="font-semibold text-slate-700">{w("COOKING HISTORY")}</div>
-                            <div className="mt-1 text-muted-foreground">
-                              {w("No cooker run history recorded yet.")}
-                            </div>
-                            <div className="mt-3 flex items-center justify-between gap-2">
-                              <div className="font-semibold text-slate-700">ANALYSIS</div>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                data-no-card-flip="true"
-                                data-analysis-dialog-trigger="true"
-                                data-testid="open-plant-batch-analysis"
-                                onClick={() => {
-                                  setAnalysisBatch({
-                                    plantBatchId: entry.plant_batch_id,
-                                    batchNumber: plantBatch?.plant_batch_number,
-                                    batchType: "plant",
-                                    beforeOnly: true,
-                                  });
-                                }}
-                                disabled={isSavingAnalysis}
-                              >
-                                + ADD ANALYSIS
-                              </Button>
-                            </div>
-                            {plantBatchAnalysisRecords.length > 0 ? (
-                              <div className="mt-1 overflow-x-auto">
-                                <table className="w-full border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-blue-200">
-                                      <th className="py-1 text-left">Stage</th>
-                                      <th className="py-1 text-center">Broken (%)</th>
-                                      <th className="py-1 text-center">Rice (%)</th>
-                                      <th className="py-1 text-center">Discolour Grain (%)</th>
-                                      <th className="py-1 text-center">Moisture (%)</th>
-                                      <th className="py-1 text-right">Recorded</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {plantBatchAnalysisRecords.map((record: any) => (
-                                      <tr key={record.id} className="border-b border-blue-100">
-                                        <td className="py-1">
-                                          {record.stage === "before"
-                                            ? w("Before Cooking")
-                                            : record.stage === "during"
-                                              ? w("During Cooking")
-                                              : w("After Cooking")}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.broken != null ? `${record.broken}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.rice != null ? `${record.rice}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.discolour_grain != null
-                                            ? `${record.discolour_grain}%`
-                                            : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.moisture != null ? `${record.moisture}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-right text-muted-foreground">
-                                          {record.created_at
-                                            ? new Date(record.created_at).toLocaleString(
+                        .map((operation: any) => {
+                          const cooker = cookers.find(
+                            (item: any) => String(item.id) === String(operation.cooker_id),
+                          );
+                          const sourceBatch = sourceBatchRecord(operation);
+                          const cookedBatch = firstRelation(operation.cooked_plant_batches);
+                          const cookerPlantBatch = firstRelation(operation.cooker_plant_batches);
+                          const analysisBatch =
+                            operation.status === "issued"
+                              ? cookerPlantBatch
+                              : (cookedBatch ?? cookerPlantBatch);
+                          const plantBatchNumber = sourcePlantBatchNumber(operation, plantBatches);
+                          const cookerRunHistory = operation.cooker_runs ?? [];
+                          const sourceRows = cookerSourceRows(operation, silos, plantBatches);
+                          const sourcePlantBatchId =
+                            sourceRows.find((source: any) => source.plantBatchId)?.plantBatchId ??
+                            plantBatches.find(
+                              (batch: any) =>
+                                String(batch.plant_batch_number) === String(plantBatchNumber),
+                            )?.id ??
+                            null;
+                          const operationAnalysisRecords =
+                            operation.status === "issued"
+                              ? (pendingAnalysisByPlantBatchId.get(String(sourcePlantBatchId)) ??
+                                [])
+                              : (analysisBatch?.cooker_analysis_records ?? []).filter(
+                                  (record: any) => record.analysis_scope !== "combined",
+                                );
+                          const sourceProcess =
+                            operation.source_process || operation.process || "—";
+                          const sourceVariety =
+                            sourceBatch?.variety || operation.source_variety || "—";
+                          const cookerHasCurrentBatch = Number(cooker?.quantity || 0) > 0;
+                          const destinationProcess = cookerHasCurrentBatch
+                            ? operation.process || "—"
+                            : "—";
+                          const destinationVariety = cookerHasCurrentBatch ? sourceVariety : "—";
+                          return (
+                            <Card key={operation.id} className="border-blue-200 bg-blue-50 p-4">
+                              <div className="space-y-3">
+                                <div className="flex items-start justify-between border-b border-blue-200 pb-3">
+                                  <div>
+                                    <div className="text-lg font-semibold">
+                                      PLANT BATCH PB{plantBatchNumber ?? "—"}
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      {w("Paddy Silo → Cooker")}
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Plant Batches:{" "}
+                                      {Array.from(
+                                        new Set(
+                                          sourceRows
+                                            .map((source: any) => source.plantBatchNumber)
+                                            .filter(
+                                              (number: number | null | undefined) => number != null,
+                                            ),
+                                        ),
+                                      )
+                                        .map((number) => `PB${number}`)
+                                        .join(", ") || "—"}
+                                    </div>
+                                    <div className="mt-1 text-xs text-muted-foreground">
+                                      Transfer Started:{" "}
+                                      {operation.issued_at
+                                        ? new Date(operation.issued_at).toLocaleString(
+                                            getIntlLocale(),
+                                          )
+                                        : "—"}
+                                    </div>
+                                  </div>
+                                  <Badge variant="secondary">
+                                    {ton(operation.quantity)} → {ton(operation.quantity)} ✓
+                                  </Badge>
+                                </div>
+                                <div className="grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
+                                  <div className="grid gap-3 sm:grid-cols-2">
+                                    <div>
+                                      <div className="font-semibold text-slate-700">SOURCE</div>
+                                      <div>Process: {sourceProcess}</div>
+                                      <div>Variety: {sourceVariety}</div>
+                                    </div>
+                                    <div>
+                                      <div className="font-semibold text-slate-700">
+                                        DESTINATION
+                                      </div>
+                                      <div>Process: {destinationProcess}</div>
+                                      <div>Variety: {destinationVariety}</div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3 text-sm">
+                                  <div>
+                                    <div className="mb-2 text-xs text-muted-foreground">
+                                      From Silos
+                                    </div>
+                                    {sourceRows.map((source: any) => (
+                                      <div key={source.sourceKey} className="mb-2 last:mb-0">
+                                        <Badge variant="outline" className="mb-1">
+                                          {source.label}
+                                        </Badge>
+                                        <div className="font-medium">{source.name}</div>
+                                        <div className="font-medium">
+                                          PLANT BATCH{" "}
+                                          {source.plantBatchNumber != null
+                                            ? `PB${source.plantBatchNumber}`
+                                            : "PB—"}
+                                        </div>
+                                        <div className="text-muted-foreground">
+                                          {ton(source.quantity)}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div>
+                                    <div className="mb-2 text-xs text-muted-foreground">
+                                      {w("To Cookers")}
+                                    </div>
+                                    <Badge variant="outline" className="mb-1">
+                                      {w("Cooker")}
+                                    </Badge>
+                                    <div className="font-medium">{cooker?.name || w("Cooker")}</div>
+                                    <div className="text-muted-foreground">
+                                      {ton(operation.quantity)}
+                                    </div>
+                                  </div>
+                                </div>
+                                {sourceRows.some(
+                                  (source: any) =>
+                                    (
+                                      dryerAnalysisByBatchId.get(
+                                        String(source.driedPlantBatchId),
+                                      ) ?? []
+                                    ).length > 0,
+                                ) && (
+                                  <div className="mt-3 rounded border border-blue-200 bg-white/80 p-3 text-xs">
+                                    <div className="mb-2 text-sm font-semibold">DRYER ANALYSIS</div>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full border-collapse">
+                                        <thead>
+                                          <tr className="border-b border-blue-200">
+                                            <th className="py-1 text-left">Stage</th>
+                                            <th className="py-1 text-center">Broken (%)</th>
+                                            <th className="py-1 text-center">Rice (%)</th>
+                                            <th className="py-1 text-center">
+                                              Discolour Grain (%)
+                                            </th>
+                                            <th className="py-1 text-center">Moisture (%)</th>
+                                            <th className="py-1 text-right">Recorded</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {sourceRows.flatMap(
+                                            (source: any) =>
+                                              dryerAnalysisByBatchId
+                                                .get(String(source.driedPlantBatchId))
+                                                ?.map((record: any) => (
+                                                  <tr
+                                                    key={`${source.driedPlantBatchId}-${record.id}`}
+                                                    className="border-b border-blue-100"
+                                                  >
+                                                    <td className="py-1">
+                                                      {record.stage === "before"
+                                                        ? "Before Drying"
+                                                        : record.stage === "during"
+                                                          ? "During Drying"
+                                                          : "After Drying"}
+                                                    </td>
+                                                    <td className="py-1 text-center">
+                                                      {record.broken != null
+                                                        ? `${record.broken}%`
+                                                        : "—"}
+                                                    </td>
+                                                    <td className="py-1 text-center">
+                                                      {record.rice != null
+                                                        ? `${record.rice}%`
+                                                        : "—"}
+                                                    </td>
+                                                    <td className="py-1 text-center">
+                                                      {record.discolour_grain != null
+                                                        ? `${record.discolour_grain}%`
+                                                        : "—"}
+                                                    </td>
+                                                    <td className="py-1 text-center">
+                                                      {record.moisture != null
+                                                        ? `${record.moisture}%`
+                                                        : "—"}
+                                                    </td>
+                                                    <td className="py-1 text-right text-muted-foreground">
+                                                      {record.created_at
+                                                        ? new Date(
+                                                            record.created_at,
+                                                          ).toLocaleString("en-IN")
+                                                        : "—"}
+                                                    </td>
+                                                  </tr>
+                                                )) ?? [],
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+                                <div className="rounded border border-blue-200 bg-white/80 p-3 text-xs">
+                                  <div className="mb-2 text-sm font-semibold">
+                                    {w("COOKING HISTORY")}
+                                  </div>
+                                  {cookerRunHistory.length === 0 ? (
+                                    <div className="mb-3 text-xs text-muted-foreground">
+                                      {w("No cooker run history recorded yet.")}
+                                    </div>
+                                  ) : (
+                                    <div className="mb-2 space-y-1 text-xs text-muted-foreground">
+                                      {cookerRunHistory.map((run: any, index: number) => (
+                                        <div key={run.id || index}>
+                                          {w("Cook")} {index + 1}:{" "}
+                                          {run.started_at
+                                            ? new Date(run.started_at).toLocaleString(
                                                 getIntlLocale(),
                                               )
                                             : "—"}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            ) : (
-                              <div className="mt-1 text-muted-foreground">No analysis recorded</div>
-                            )}
-                          </div>
-                          <div className="mt-3">
-                            <ActiveTransferAdjustments
-                              workflow="issue_to_cooker"
-                              workflowId={entry.id}
-                              sourceTypes={Array.from(
-                                new Set<string>(
-                                  sources
-                                    .map((source: any) => silos.find((silo: any) => String(silo.id) === String(source.source_silo_id))?.type)
-                                    .filter(Boolean)
-                                    .map(String),
-                                ),
-                              )}
-                              destinations={[
-                                { id: String(entry.cooker_id), name: cooker?.name || w("Cooker"), quantity: Number(entry.quantity || 0), room: roomLeft(cooker) },
-                              ]}
-                            />
-                          </div>
-                          <Button
-                            type="button"
-                            className="mt-3 w-full bg-green-600 hover:bg-green-700 thumb-bar"
-                            disabled={isCompletingIssue}
-                            onClick={() => void completeCleanCookerTransfer(entry.id)}
-                          >
-                            {isCompletingIssue ? "Completing…" : "TRANSFER COMPLETE"}
-                          </Button>
-                        </Card>
-                      );
-                    })}
-                    {operations
-                      .filter(
-                        (operation: any) =>
-                          ["issued", "cooking", "completed", "unloading"].includes(
-                            operation.status,
-                          ) && !operation.transfer_completed_at,
-                      )
-                      .map((operation: any) => {
-                        const cooker = cookers.find(
-                          (item: any) => String(item.id) === String(operation.cooker_id),
-                        );
-                        const sourceBatch = sourceBatchRecord(operation);
-                        const cookedBatch = firstRelation(operation.cooked_plant_batches);
-                        const cookerPlantBatch = firstRelation(operation.cooker_plant_batches);
-                        const analysisBatch =
-                          operation.status === "issued"
-                            ? cookerPlantBatch
-                            : (cookedBatch ?? cookerPlantBatch);
-                        const plantBatchNumber = sourcePlantBatchNumber(operation, plantBatches);
-                        const cookerRunHistory = operation.cooker_runs ?? [];
-                        const sourceRows = cookerSourceRows(operation, silos, plantBatches);
-                        const sourcePlantBatchId =
-                          sourceRows.find((source: any) => source.plantBatchId)?.plantBatchId ??
-                          plantBatches.find(
-                            (batch: any) =>
-                              String(batch.plant_batch_number) === String(plantBatchNumber),
-                          )?.id ??
-                          null;
-                        const operationAnalysisRecords =
-                          operation.status === "issued"
-                            ? (pendingAnalysisByPlantBatchId.get(String(sourcePlantBatchId)) ?? [])
-                            : (analysisBatch?.cooker_analysis_records ?? []).filter(
-                                (record: any) => record.analysis_scope !== "combined",
-                              );
-                        const sourceProcess = operation.source_process || operation.process || "—";
-                        const sourceVariety =
-                          sourceBatch?.variety || operation.source_variety || "—";
-                        const cookerHasCurrentBatch = Number(cooker?.quantity || 0) > 0;
-                        const destinationProcess = cookerHasCurrentBatch
-                          ? operation.process || "—"
-                          : "—";
-                        const destinationVariety = cookerHasCurrentBatch ? sourceVariety : "—";
-                        return (
-                          <Card key={operation.id} className="border-blue-200 bg-blue-50 p-4">
-                            <div className="space-y-3">
-                              <div className="flex items-start justify-between border-b border-blue-200 pb-3">
-                                <div>
-                                  <div className="text-lg font-semibold">
-                                    PLANT BATCH PB{plantBatchNumber ?? "—"}
-                                  </div>
-                                  <div className="mt-1 text-xs text-muted-foreground">
-                                    {w("Paddy Silo → Cooker")}
-                                  </div>
-                                  <div className="mt-1 text-xs text-muted-foreground">
-                                    Plant Batches:{" "}
-                                    {Array.from(
-                                      new Set(
-                                        sourceRows
-                                          .map((source: any) => source.plantBatchNumber)
-                                          .filter(
-                                            (number: number | null | undefined) => number != null,
-                                          ),
-                                      ),
-                                    )
-                                      .map((number) => `PB${number}`)
-                                      .join(", ") || "—"}
-                                  </div>
-                                  <div className="mt-1 text-xs text-muted-foreground">
-                                    Transfer Started:{" "}
-                                    {operation.issued_at
-                                      ? new Date(operation.issued_at).toLocaleString(
-                                          getIntlLocale(),
+                                          {run.ended_at
+                                            ? ` → ${new Date(run.ended_at).toLocaleString(getIntlLocale())}`
+                                            : ""}
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                  <div className="font-semibold">ANALYSIS</div>
+                                  {operationAnalysisRecords.length > 0 ? (
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full border-collapse text-xs">
+                                        <thead>
+                                          <tr className="border-b border-blue-200">
+                                            <th className="py-1 text-left">Stage</th>
+                                            <th className="py-1 text-center">Broken (%)</th>
+                                            <th className="py-1 text-center">Rice (%)</th>
+                                            <th className="py-1 text-center">
+                                              Discolour Grain (%)
+                                            </th>
+                                            <th className="py-1 text-center">Moisture (%)</th>
+                                            <th className="py-1 text-right">Recorded</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {[...operationAnalysisRecords]
+                                            .sort(
+                                              (a: any, b: any) =>
+                                                new Date(a.created_at ?? 0).getTime() -
+                                                new Date(b.created_at ?? 0).getTime(),
+                                            )
+                                            .map((record: any) => (
+                                              <tr
+                                                key={record.id}
+                                                className="border-b border-blue-100"
+                                              >
+                                                <td className="py-1">
+                                                  {record.stage === "before"
+                                                    ? w("Before Cooking")
+                                                    : record.stage === "during"
+                                                      ? w("During Cooking")
+                                                      : w("After Cooking")}
+                                                </td>
+                                                <td className="py-1 text-center">
+                                                  {record.broken != null
+                                                    ? `${record.broken}%`
+                                                    : "—"}
+                                                </td>
+                                                <td className="py-1 text-center">
+                                                  {record.rice != null ? `${record.rice}%` : "—"}
+                                                </td>
+                                                <td className="py-1 text-center">
+                                                  {record.discolour_grain != null
+                                                    ? `${record.discolour_grain}%`
+                                                    : "—"}
+                                                </td>
+                                                <td className="py-1 text-center">
+                                                  {record.moisture != null
+                                                    ? `${record.moisture}%`
+                                                    : "—"}
+                                                </td>
+                                                <td className="py-1 text-right text-muted-foreground">
+                                                  {record.created_at
+                                                    ? new Date(record.created_at).toLocaleString(
+                                                        "en-IN",
+                                                      )
+                                                    : "—"}
+                                                </td>
+                                              </tr>
+                                            ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  ) : (
+                                    <div>No analysis recorded</div>
+                                  )}
+                                  {(analysisBatch?.id || sourcePlantBatchId) && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      className="mt-3 w-full"
+                                      data-no-card-flip="true"
+                                      data-analysis-dialog-trigger="true"
+                                      data-testid="open-plant-batch-analysis"
+                                      onClick={() =>
+                                        setAnalysisBatch(
+                                          operation.status === "issued" &&
+                                            !(operation.cooker_runs ?? []).length
+                                            ? {
+                                                plantBatchId: sourcePlantBatchId,
+                                                batchNumber: plantBatchNumber,
+                                                batchType: "plant",
+                                                beforeOnly: true,
+                                              }
+                                            : {
+                                                id: analysisBatch.id,
+                                                batchNumber: analysisBatch.batch_number,
+                                                batchType:
+                                                  operation.status === "cooking"
+                                                    ? "plant"
+                                                    : cookedBatch
+                                                      ? "cooked"
+                                                      : "plant",
+                                                beforeOnly:
+                                                  operation.status === "issued" &&
+                                                  !(operation.cooker_runs ?? []).length,
+                                                combined:
+                                                  operation.status === "issued" &&
+                                                  !(operation.cooker_runs ?? []).length,
+                                              },
                                         )
-                                      : "—"}
-                                  </div>
+                                      }
+                                      disabled={isSavingAnalysis}
+                                    >
+                                      + ADD ANALYSIS
+                                    </Button>
+                                  )}
                                 </div>
-                                <Badge variant="secondary">
-                                  {ton(operation.quantity)} → {ton(operation.quantity)} ✓
-                                </Badge>
+                                {operation.status === "issued" &&
+                                  !operation.transfer_completed_at && (
+                                    <Button
+                                      type="button"
+                                      className="mt-3 w-full bg-green-600 hover:bg-green-700 thumb-bar"
+                                      disabled={isCompletingIssue}
+                                      onClick={() => void completeIssue(String(operation.id))}
+                                    >
+                                      {isCompletingIssue ? "Completing…" : "TRANSFER COMPLETE"}
+                                    </Button>
+                                  )}
                               </div>
-                              <div className="grid gap-3 rounded-md border border-blue-200 bg-blue-100/70 p-3 text-sm sm:grid-cols-2">
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                  <div>
-                                    <div className="font-semibold text-slate-700">SOURCE</div>
-                                    <div>Process: {sourceProcess}</div>
-                                    <div>Variety: {sourceVariety}</div>
-                                  </div>
-                                  <div>
-                                    <div className="font-semibold text-slate-700">DESTINATION</div>
-                                    <div>Process: {destinationProcess}</div>
-                                    <div>Variety: {destinationVariety}</div>
-                                  </div>
+                            </Card>
+                          );
+                        })}
+                    </>
+                  ) : (
+                    <div className="text-sm text-muted-foreground">No active batches</div>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+            <TabsContent value="transferred-batches" className="space-y-4">
+              <div>
+                <Label className="text-lg font-semibold">TRANSFERRED BATCHES</Label>
+                <div className="mt-3 space-y-4">
+                  {transferredCookerHoldingEntries.map((entry: any) => {
+                    const plantBatch = plantBatches.find(
+                      (batch: any) => String(batch.id) === String(entry.plant_batch_id),
+                    );
+                    const cooker = cookers.find(
+                      (item: any) => String(item.id) === String(entry.cooker_id),
+                    );
+                    const sourceNames = cookerHoldingSources
+                      .filter(
+                        (source: any) =>
+                          String(source.plant_batch_id) === String(entry.plant_batch_id),
+                      )
+                      .map(
+                        (source: any) =>
+                          [...silos, ...destinations].find(
+                            (silo: any) => String(silo.id) === String(source.source_silo_id),
+                          )?.name,
+                      )
+                      .filter(Boolean);
+                    return (
+                      <Card
+                        key={`transferred-holding-${entry.id}`}
+                        className="border-green-200 bg-green-50 p-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-lg font-semibold leading-tight">
+                              PLANT BATCH PB{plantBatch?.plant_batch_number ?? "—"}
+                            </div>
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              {sourceNames.join(", ") || "Paddy Silo"} →{" "}
+                              {cooker?.name || w("Cooker")} ·{w("Waiting for Start Cooking")}
+                            </div>
+                            <div className="mt-1 text-xs font-semibold text-green-700">
+                              Transfer Completed:{" "}
+                              {new Date(entry.transferred_at).toLocaleString(getIntlLocale())}
+                            </div>
+                          </div>
+                          <Badge variant="secondary">{ton(entry.quantity)} TRANSFERRED</Badge>
+                        </div>
+                        <div className="mt-3 rounded-md border border-green-200 bg-green-100/70 px-3 py-2 text-sm">
+                          <span className="font-semibold text-slate-700">PROCESS:</span>{" "}
+                          {sentenceCaseProcess(plantBatch?.process) || "—"}
+                          <span className="ml-6 font-semibold text-slate-700">VARIETY:</span>{" "}
+                          {plantBatch?.variety || "—"}
+                        </div>
+                        <BatchHistory batchId={entry.plant_batch_id} className="mt-3" />
+                      </Card>
+                    );
+                  })}
+                  {operations
+                    .filter((operation: any) => operation.transfer_completed_at)
+                    .map((operation: any) => {
+                      const cooker = cookers.find(
+                        (item: any) => String(item.id) === String(operation.cooker_id),
+                      );
+                      const sourceBatch = sourceBatchRecord(operation);
+                      const cookerBatch = firstRelation(operation.cooker_plant_batches);
+                      const cookerRunHistory = operation.cooker_runs ?? [];
+                      const analysisRecords = [
+                        ...(cookerBatch?.cooker_analysis_records ?? []),
+                      ].sort(
+                        (a: any, b: any) =>
+                          new Date(a.created_at ?? 0).getTime() -
+                          new Date(b.created_at ?? 0).getTime(),
+                      );
+                      const sourceRows = cookerSourceRows(operation, silos, plantBatches);
+                      const plantBatchNumbers = Array.from(
+                        new Set(
+                          sourceRows
+                            .map((source: any) => source.plantBatchNumber)
+                            .filter((number: number | null | undefined) => number != null),
+                        ),
+                      );
+                      return (
+                        <Card
+                          key={`transfer-${operation.id}`}
+                          className="border-green-200 bg-green-50 p-4"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <div className="text-lg font-semibold leading-tight">
+                                  {plantBatchNumbers.length === 1
+                                    ? `PLANT BATCH PB${plantBatchNumbers[0]}`
+                                    : `PLANT BATCHES ${plantBatchNumbers.map((number) => `PB${number}`).join(", ")}`}
+                                </div>
+                                <div className="mt-1 text-xs text-muted-foreground">
+                                  {w("Paddy Silo → Cooker")}
+                                </div>
+                                <div className="mt-1 text-xs text-muted-foreground">
+                                  Transfer Started:{" "}
+                                  {operation.issued_at
+                                    ? new Date(operation.issued_at).toLocaleString(getIntlLocale())
+                                    : "—"}
+                                </div>
+                                <div className="mt-1 text-xs font-semibold text-green-700">
+                                  Transfer Completed:{" "}
+                                  {new Date(operation.transfer_completed_at).toLocaleString(
+                                    getIntlLocale(),
+                                  )}
                                 </div>
                               </div>
-                              <div className="grid grid-cols-2 gap-3 text-sm">
+                              <Badge variant="secondary">TRANSFERRED</Badge>
+                            </div>
+
+                            <div className="rounded-md border border-green-200 bg-green-100/70 px-3 py-2 text-sm">
+                              <div className="flex flex-wrap gap-x-6 gap-y-2">
                                 <div>
-                                  <div className="mb-2 text-xs text-muted-foreground">
-                                    From Silos
+                                  <span className="font-semibold text-slate-700">PROCESS:</span>{" "}
+                                  <span className="text-slate-800">
+                                    {sentenceCaseProcess(operation.process) || "—"}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="font-semibold text-slate-700">VARIETY:</span>{" "}
+                                  <span className="text-slate-800">
+                                    {sourceBatch?.variety || operation.source_variety || "—"}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="grid gap-3 rounded-md border border-green-200 bg-white/70 p-3 text-xs sm:grid-cols-2">
+                              <div>
+                                <div className="font-medium text-slate-700">Source</div>
+                                <div>Process: {sentenceCaseProcess(operation.process)}</div>
+                                <div>
+                                  Variety: {sourceBatch?.variety || operation.source_variety || "—"}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="font-medium text-slate-700">
+                                  Destination at completion
+                                </div>
+                                <div>Process: {sentenceCaseProcess(operation.process)}</div>
+                                <div>
+                                  Variety: {sourceBatch?.variety || operation.source_variety || "—"}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 text-sm">
+                              <div>
+                                <div className="mb-2 text-xs text-muted-foreground">From Silos</div>
+                                {sourceRows.map((source: any) => (
+                                  <div key={source.sourceKey} className="mb-2 last:mb-0">
+                                    <Badge variant="outline" className="mb-1">
+                                      {source.label}
+                                    </Badge>
+                                    <div className="font-medium">{source.name}</div>
+                                    <div className="text-muted-foreground">
+                                      {ton(source.quantity)}
+                                    </div>
                                   </div>
-                                  {sourceRows.map((source: any) => (
-                                    <div key={source.sourceKey} className="mb-2 last:mb-0">
-                                      <Badge variant="outline" className="mb-1">
-                                        {source.label}
-                                      </Badge>
-                                      <div className="font-medium">{source.name}</div>
-                                      <div className="font-medium">
-                                        PLANT BATCH{" "}
-                                        {source.plantBatchNumber != null
-                                          ? `PB${source.plantBatchNumber}`
-                                          : "PB—"}
+                                ))}
+                              </div>
+                              <div>
+                                <div className="mb-2 text-xs text-muted-foreground">
+                                  {w("To Cookers")}
+                                </div>
+                                <Badge variant="outline" className="mb-1">
+                                  {w("Cooker")}
+                                </Badge>
+                                <div className="font-medium">{cooker?.name || w("Cooker")}</div>
+                                <div className="text-muted-foreground">
+                                  {ton(operation.quantity)}
+                                </div>
+                              </div>
+                            </div>
+
+                            <BatchHistory batchId={operation.id} />
+                            <div className="rounded border border-green-200 bg-white/60 p-3 text-xs text-muted-foreground">
+                              <div className="mb-2 font-medium text-slate-700">
+                                {w("COOKING HISTORY")}
+                              </div>
+                              {cookerRunHistory.length === 0 ? (
+                                <div>{w("No cooker run history recorded yet.")}</div>
+                              ) : (
+                                <div className="space-y-2">
+                                  {cookerRunHistory.map((run: any, index: number) => (
+                                    <div key={run.id || index}>
+                                      <div className="font-medium text-slate-700">
+                                        {w("Cook")} {index + 1}
                                       </div>
-                                      <div className="text-muted-foreground">
-                                        {ton(source.quantity)}
+                                      <div>
+                                        Started:{" "}
+                                        {run.started_at
+                                          ? new Date(run.started_at).toLocaleString(getIntlLocale())
+                                          : "—"}
+                                      </div>
+                                      <div>
+                                        Ended:{" "}
+                                        {run.ended_at
+                                          ? new Date(run.ended_at).toLocaleString(getIntlLocale())
+                                          : "—"}
                                       </div>
                                     </div>
                                   ))}
                                 </div>
-                                <div>
-                                  <div className="mb-2 text-xs text-muted-foreground">
-                                    {w("To Cookers")}
-                                  </div>
-                                  <Badge variant="outline" className="mb-1">
-                                    {w("Cooker")}
-                                  </Badge>
-                                  <div className="font-medium">{cooker?.name || w("Cooker")}</div>
-                                  <div className="text-muted-foreground">
-                                    {ton(operation.quantity)}
-                                  </div>
-                                </div>
-                              </div>
-                              {sourceRows.some(
-                                (source: any) =>
-                                  (
-                                    dryerAnalysisByBatchId.get(String(source.driedPlantBatchId)) ??
-                                    []
-                                  ).length > 0,
-                              ) && (
-                                <div className="mt-3 rounded border border-blue-200 bg-white/80 p-3 text-xs">
-                                  <div className="mb-2 text-sm font-semibold">DRYER ANALYSIS</div>
-                                  <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse">
-                                      <thead>
-                                        <tr className="border-b border-blue-200">
-                                          <th className="py-1 text-left">Stage</th>
-                                          <th className="py-1 text-center">Broken (%)</th>
-                                          <th className="py-1 text-center">Rice (%)</th>
-                                          <th className="py-1 text-center">Discolour Grain (%)</th>
-                                          <th className="py-1 text-center">Moisture (%)</th>
-                                          <th className="py-1 text-right">Recorded</th>
+                              )}
+                              <div className="mt-3 mb-2 font-medium text-slate-700">ANALYSIS</div>
+                              {analysisRecords.length === 0 ? (
+                                <div>No analysis recorded</div>
+                              ) : (
+                                <div className="overflow-x-auto">
+                                  <table className="w-full border-collapse text-xs">
+                                    <thead>
+                                      <tr className="border-b border-green-200">
+                                        <th className="py-1 text-left">Stage</th>
+                                        <th className="py-1 text-center">Broken (%)</th>
+                                        <th className="py-1 text-center">Rice (%)</th>
+                                        <th className="py-1 text-center">Discolour Grain (%)</th>
+                                        <th className="py-1 text-center">Moisture (%)</th>
+                                        <th className="py-1 text-right">Recorded</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {analysisRecords.map((record: any) => (
+                                        <tr key={record.id} className="border-b border-green-100">
+                                          <td className="py-1">{record.stage}</td>
+                                          <td className="py-1 text-center">
+                                            {record.broken != null ? `${record.broken}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.rice != null ? `${record.rice}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.discolour_grain != null
+                                              ? `${record.discolour_grain}%`
+                                              : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.moisture != null ? `${record.moisture}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-right">
+                                            {record.created_at
+                                              ? new Date(record.created_at).toLocaleString(
+                                                  getIntlLocale(),
+                                                )
+                                              : "—"}
+                                          </td>
                                         </tr>
-                                      </thead>
-                                      <tbody>
-                                        {sourceRows.flatMap(
-                                          (source: any) =>
-                                            dryerAnalysisByBatchId
-                                              .get(String(source.driedPlantBatchId))
-                                              ?.map((record: any) => (
-                                                <tr
-                                                  key={`${source.driedPlantBatchId}-${record.id}`}
-                                                  className="border-b border-blue-100"
-                                                >
-                                                  <td className="py-1">
-                                                    {record.stage === "before"
-                                                      ? "Before Drying"
-                                                      : record.stage === "during"
-                                                        ? "During Drying"
-                                                        : "After Drying"}
-                                                  </td>
-                                                  <td className="py-1 text-center">
-                                                    {record.broken != null
-                                                      ? `${record.broken}%`
-                                                      : "—"}
-                                                  </td>
-                                                  <td className="py-1 text-center">
-                                                    {record.rice != null ? `${record.rice}%` : "—"}
-                                                  </td>
-                                                  <td className="py-1 text-center">
-                                                    {record.discolour_grain != null
-                                                      ? `${record.discolour_grain}%`
-                                                      : "—"}
-                                                  </td>
-                                                  <td className="py-1 text-center">
-                                                    {record.moisture != null
-                                                      ? `${record.moisture}%`
-                                                      : "—"}
-                                                  </td>
-                                                  <td className="py-1 text-right text-muted-foreground">
-                                                    {record.created_at
-                                                      ? new Date(record.created_at).toLocaleString(
-                                                          "en-IN",
-                                                        )
-                                                      : "—"}
-                                                  </td>
-                                                </tr>
-                                              )) ?? [],
-                                        )}
-                                      </tbody>
-                                    </table>
-                                  </div>
+                                      ))}
+                                    </tbody>
+                                  </table>
                                 </div>
                               )}
-                              <div className="rounded border border-blue-200 bg-white/80 p-3 text-xs">
-                                <div className="mb-2 text-sm font-semibold">{w("COOKING HISTORY")}</div>
-                                {cookerRunHistory.length === 0 ? (
-                                  <div className="mb-3 text-xs text-muted-foreground">
-                                    {w("No cooker run history recorded yet.")}
-                                  </div>
-                                ) : (
-                                  <div className="mb-2 space-y-1 text-xs text-muted-foreground">
-                                    {cookerRunHistory.map((run: any, index: number) => (
-                                      <div key={run.id || index}>
-                                        {w("Cook")} {index + 1}:{" "}
-                                        {run.started_at
-                                          ? new Date(run.started_at).toLocaleString(getIntlLocale())
-                                          : "—"}
-                                        {run.ended_at
-                                          ? ` → ${new Date(run.ended_at).toLocaleString(getIntlLocale())}`
-                                          : ""}
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                                <div className="font-semibold">ANALYSIS</div>
-                                {operationAnalysisRecords.length > 0 ? (
-                                  <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-xs">
-                                      <thead>
-                                        <tr className="border-b border-blue-200">
-                                          <th className="py-1 text-left">Stage</th>
-                                          <th className="py-1 text-center">Broken (%)</th>
-                                          <th className="py-1 text-center">Rice (%)</th>
-                                          <th className="py-1 text-center">Discolour Grain (%)</th>
-                                          <th className="py-1 text-center">Moisture (%)</th>
-                                          <th className="py-1 text-right">Recorded</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {[...operationAnalysisRecords]
-                                          .sort(
-                                            (a: any, b: any) =>
-                                              new Date(a.created_at ?? 0).getTime() -
-                                              new Date(b.created_at ?? 0).getTime(),
-                                          )
-                                          .map((record: any) => (
-                                            <tr
-                                              key={record.id}
-                                              className="border-b border-blue-100"
-                                            >
-                                              <td className="py-1">
-                                                {record.stage === "before"
-                                                  ? w("Before Cooking")
-                                                  : record.stage === "during"
-                                                    ? w("During Cooking")
-                                                    : w("After Cooking")}
-                                              </td>
-                                              <td className="py-1 text-center">
-                                                {record.broken != null ? `${record.broken}%` : "—"}
-                                              </td>
-                                              <td className="py-1 text-center">
-                                                {record.rice != null ? `${record.rice}%` : "—"}
-                                              </td>
-                                              <td className="py-1 text-center">
-                                                {record.discolour_grain != null
-                                                  ? `${record.discolour_grain}%`
-                                                  : "—"}
-                                              </td>
-                                              <td className="py-1 text-center">
-                                                {record.moisture != null
-                                                  ? `${record.moisture}%`
-                                                  : "—"}
-                                              </td>
-                                              <td className="py-1 text-right text-muted-foreground">
-                                                {record.created_at
-                                                  ? new Date(record.created_at).toLocaleString(
-                                                      "en-IN",
-                                                    )
-                                                  : "—"}
-                                              </td>
-                                            </tr>
-                                          ))}
-                                      </tbody>
-                                    </table>
-                                  </div>
-                                ) : (
-                                  <div>No analysis recorded</div>
-                                )}
-                                {(analysisBatch?.id || sourcePlantBatchId) && (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="mt-3 w-full"
-                                    data-no-card-flip="true"
-                                    data-analysis-dialog-trigger="true"
-                                    data-testid="open-plant-batch-analysis"
-                                    onClick={() =>
-                                      setAnalysisBatch(
-                                        operation.status === "issued" &&
-                                          !(operation.cooker_runs ?? []).length
-                                          ? {
-                                              plantBatchId: sourcePlantBatchId,
-                                              batchNumber: plantBatchNumber,
-                                              batchType: "plant",
-                                              beforeOnly: true,
-                                            }
-                                          : {
-                                              id: analysisBatch.id,
-                                              batchNumber: analysisBatch.batch_number,
-                                              batchType:
-                                                operation.status === "cooking"
-                                                  ? "plant"
-                                                  : cookedBatch
-                                                    ? "cooked"
-                                                    : "plant",
-                                              beforeOnly:
-                                                operation.status === "issued" &&
-                                                !(operation.cooker_runs ?? []).length,
-                                              combined:
-                                                operation.status === "issued" &&
-                                                !(operation.cooker_runs ?? []).length,
-                                            },
-                                      )
-                                    }
-                                    disabled={isSavingAnalysis}
-                                  >
-                                    + ADD ANALYSIS
-                                  </Button>
-                                )}
-                              </div>
-                              {operation.status === "issued" &&
-                                !operation.transfer_completed_at && (
-                                  <Button
-                                    type="button"
-                                    className="mt-3 w-full bg-green-600 hover:bg-green-700 thumb-bar"
-                                    disabled={isCompletingIssue}
-                                    onClick={() => void completeIssue(String(operation.id))}
-                                  >
-                                    {isCompletingIssue ? "Completing…" : "TRANSFER COMPLETE"}
-                                  </Button>
-                                )}
                             </div>
-                          </Card>
-                        );
-                      })}
-                  </>
-                ) : (
-                  <div className="text-sm text-muted-foreground">No active batches</div>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-          <TabsContent value="transferred-batches" className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">TRANSFERRED BATCHES</Label>
-              <div className="mt-3 space-y-4">
-                {transferredCookerHoldingEntries.map((entry: any) => {
-                  const plantBatch = plantBatches.find(
-                    (batch: any) => String(batch.id) === String(entry.plant_batch_id),
-                  );
-                  const cooker = cookers.find(
-                    (item: any) => String(item.id) === String(entry.cooker_id),
-                  );
-                  const sourceNames = cookerHoldingSources
-                    .filter(
-                      (source: any) => String(source.plant_batch_id) === String(entry.plant_batch_id),
-                    )
-                    .map(
-                      (source: any) =>
-                        [...silos, ...destinations].find((silo: any) => String(silo.id) === String(source.source_silo_id))
-                          ?.name,
-                    )
-                    .filter(Boolean);
-                  return (
-                    <Card key={`transferred-holding-${entry.id}`} className="border-green-200 bg-green-50 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <div className="text-lg font-semibold leading-tight">
-                            PLANT BATCH PB{plantBatch?.plant_batch_number ?? "—"}
                           </div>
-                          <div className="mt-1 text-xs text-muted-foreground">
-                            {sourceNames.join(", ") || "Paddy Silo"} → {cooker?.name || w("Cooker")} ·
-                            {w("Waiting for Start Cooking")}
-                          </div>
-                          <div className="mt-1 text-xs font-semibold text-green-700">
-                            Transfer Completed:{" "}
-                            {new Date(entry.transferred_at).toLocaleString(getIntlLocale())}
-                          </div>
-                        </div>
-                        <Badge variant="secondary">{ton(entry.quantity)} TRANSFERRED</Badge>
-                      </div>
-                      <div className="mt-3 rounded-md border border-green-200 bg-green-100/70 px-3 py-2 text-sm">
-                        <span className="font-semibold text-slate-700">PROCESS:</span>{" "}
-                        {sentenceCaseProcess(plantBatch?.process) || "—"}
-                        <span className="ml-6 font-semibold text-slate-700">VARIETY:</span>{" "}
-                        {plantBatch?.variety || "—"}
-                      </div>
-                      <BatchHistory batchId={entry.plant_batch_id} className="mt-3" />
-                    </Card>
-                  );
-                })}
-                {operations
-                  .filter((operation: any) => operation.transfer_completed_at)
-                  .map((operation: any) => {
-                    const cooker = cookers.find(
-                      (item: any) => String(item.id) === String(operation.cooker_id),
-                    );
-                    const sourceBatch = sourceBatchRecord(operation);
-                    const cookerBatch = firstRelation(operation.cooker_plant_batches);
-                    const cookerRunHistory = operation.cooker_runs ?? [];
-                    const analysisRecords = [...(cookerBatch?.cooker_analysis_records ?? [])].sort(
-                      (a: any, b: any) =>
-                        new Date(a.created_at ?? 0).getTime() -
-                        new Date(b.created_at ?? 0).getTime(),
-                    );
-                    const sourceRows = cookerSourceRows(operation, silos, plantBatches);
-                    const plantBatchNumbers = Array.from(
-                      new Set(
-                        sourceRows
-                          .map((source: any) => source.plantBatchNumber)
-                          .filter((number: number | null | undefined) => number != null),
-                      ),
-                    );
-                    return (
-                      <Card
-                        key={`transfer-${operation.id}`}
-                        className="border-green-200 bg-green-50 p-4"
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-start justify-between">
+                        </Card>
+                      );
+                    })}
+                  {unloadHistory.filter((entry: any) => entry.status === "completed").length > 0 ? (
+                    unloadHistory
+                      .filter((entry: any) => entry.status === "completed")
+                      .map((entry: any) => (
+                        <Card key={entry.id} className="border-green-200 bg-green-50 p-4">
+                          <div className="flex items-start justify-between gap-3">
                             <div>
-                              <div className="text-lg font-semibold leading-tight">
-                                {plantBatchNumbers.length === 1
-                                  ? `PLANT BATCH PB${plantBatchNumbers[0]}`
-                                  : `PLANT BATCHES ${plantBatchNumbers.map((number) => `PB${number}`).join(", ")}`}
+                              <div className="text-lg font-semibold">
+                                COOKED BATCH {entry.cooked_plant_batches?.batch_number || ""}
                               </div>
                               <div className="mt-1 text-xs text-muted-foreground">
-                                {w("Paddy Silo → Cooker")}
-                              </div>
-                              <div className="mt-1 text-xs text-muted-foreground">
-                                Transfer Started:{" "}
-                                {operation.issued_at
-                                  ? new Date(operation.issued_at).toLocaleString(getIntlLocale())
-                                  : "—"}
-                              </div>
-                              <div className="mt-1 text-xs font-semibold text-green-700">
-                                Transfer Completed:{" "}
-                                {new Date(operation.transfer_completed_at).toLocaleString(
-                                  getIntlLocale(),
-                                )}
+                                Transfer completed:{" "}
+                                {entry.completed_at
+                                  ? new Date(entry.completed_at).toLocaleString()
+                                  : ""}
                               </div>
                             </div>
                             <Badge variant="secondary">TRANSFERRED</Badge>
                           </div>
-
-                          <div className="rounded-md border border-green-200 bg-green-100/70 px-3 py-2 text-sm">
-                            <div className="flex flex-wrap gap-x-6 gap-y-2">
+                          <div className="mt-3 grid gap-3 rounded-md border border-green-200 bg-white/70 p-3 text-sm sm:grid-cols-2">
+                            <div>
+                              <div className="font-semibold">SOURCE</div>
                               <div>
-                                <span className="font-semibold text-slate-700">PROCESS:</span>{" "}
-                                <span className="text-slate-800">{sentenceCaseProcess(operation.process) || "—"}</span>
+                                Process: {sentenceCaseProcess(entry.cooked_plant_batches?.process)}
+                              </div>
+                              <div>Variety: {entry.cooked_plant_batches?.variety || ""}</div>
+                              <div>
+                                {w("Cooker:")}{" "}
+                                {cookers.find(
+                                  (item: any) => String(item.id) === String(entry.cooker_id),
+                                )?.name || ""}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="font-semibold">TRANSFER</div>
+                              <div>Quantity: {ton(entry.unload_quantity)}</div>
+                              <div>
+                                Unloaded: {ton(entry.cooked_plant_batches?.unloaded_quantity)}
                               </div>
                               <div>
-                                <span className="font-semibold text-slate-700">VARIETY:</span>{" "}
-                                <span className="text-slate-800">
-                                  {sourceBatch?.variety || operation.source_variety || "—"}
-                                </span>
+                                Remaining: {ton(entry.cooked_plant_batches?.remaining_quantity)}
                               </div>
                             </div>
                           </div>
-
-                          <div className="grid gap-3 rounded-md border border-green-200 bg-white/70 p-3 text-xs sm:grid-cols-2">
-                            <div>
-                              <div className="font-medium text-slate-700">Source</div>
-                              <div>Process: {sentenceCaseProcess(operation.process)}</div>
-                              <div>
-                                Variety: {sourceBatch?.variety || operation.source_variety || "—"}
+                          <div className="mt-3 space-y-1 text-xs">
+                            {(entry.cooker_unload_destinations ?? []).map((destination: any) => (
+                              <div key={destination.id}>
+                                Destination:{" "}
+                                {destinations.find(
+                                  (item: any) =>
+                                    String(item.id) === String(destination.target_silo_id),
+                                )?.name || ""}{" "}
+                                · {ton(destination.quantity)}
                               </div>
-                            </div>
-                            <div>
-                              <div className="font-medium text-slate-700">
-                                Destination at completion
-                              </div>
-                              <div>Process: {sentenceCaseProcess(operation.process)}</div>
-                              <div>
-                                Variety: {sourceBatch?.variety || operation.source_variety || "—"}
-                              </div>
-                            </div>
+                            ))}
                           </div>
+                        </Card>
+                      ))
+                  ) : operations.some((operation: any) => operation.transfer_completed_at) ||
+                    transferredCookerHoldingEntries.length > 0 ? null : (
+                    <div className="text-sm text-muted-foreground">No transferred batches</div>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        ) : (
+          <>
+            <div className={`space-y-4 ${tab === "cooker" ? "" : "hidden"}`}>
+              {tab === "cooker" && (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {cookersWithCurrentBatches.map((cooker: any) => (
+                    <CookerCard
+                      key={`${cooker.id}-${cooker.operationId}`}
+                      cooker={cooker}
+                      operations={operations}
+                      sourceSilos={silos}
+                      plantBatches={plantBatches}
+                      holdingEntries={cookerHoldingEntries}
+                      dryerRuns={dryerRuns}
+                      operationId={cooker.operationId}
+                      onRefresh={refresh}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className={`space-y-4 ${tab === "unload-to-silo" ? "" : "hidden"}`}>
+              {tab === "unload-to-silo" && (
+                <Tabs value={unloadSubTab} onValueChange={setUnloadSubTab} className="space-y-4">
+                  <TabsList className="w-fit">
+                    <TabsTrigger value="cooked-batches">{w("Cooked Batches")}</TabsTrigger>
+                    <TabsTrigger value="active-unload">Active Batches</TabsTrigger>
+                    <TabsTrigger value="transferred">Transferred Batches</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="cooked-batches">
+                    <Card className="p-4">
+                      <div className="mb-4 space-y-2">
+                        <Label>{w("Cookers")}</Label>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          {cookers.map((cooker: any) => (
+                            <CookerCard
+                              key={cooker.id}
+                              cooker={cooker}
+                              operations={operations}
+                              sourceSilos={silos}
+                              plantBatches={plantBatches}
+                              holdingEntries={cookerHoldingEntries}
+                              dryerRuns={dryerRuns}
+                              onRefresh={refresh}
+                              selectable
+                              selected={String(cooker.id) === selectedUnloadCookerId}
+                              onSelect={() => {
+                                const cookerId = String(cooker.id);
+                                setSelectedUnloadCookerId((current) => {
+                                  const isCurrentlySelected = current === cookerId;
+                                  if (isCurrentlySelected) {
+                                    setUnloadOperationId("");
+                                    return "";
+                                  }
 
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            <div>
-                              <div className="mb-2 text-xs text-muted-foreground">From Silos</div>
-                              {sourceRows.map((source: any) => (
-                                <div key={source.sourceKey} className="mb-2 last:mb-0">
-                                  <Badge variant="outline" className="mb-1">
-                                    {source.label}
-                                  </Badge>
-                                  <div className="font-medium">{source.name}</div>
-                                  <div className="text-muted-foreground">
-                                    {ton(source.quantity)}
+                                  const firstBatch = unloadableOperations
+                                    .filter(
+                                      (operation: any) => String(operation.cooker_id) === cookerId,
+                                    )
+                                    .sort((a: any, b: any) => {
+                                      const statusPriority = (status: string) =>
+                                        status === "completed" ? 0 : status === "unloading" ? 1 : 2;
+                                      return (
+                                        statusPriority(a.status) - statusPriority(b.status) ||
+                                        new Date(b.issued_at || 0).getTime() -
+                                          new Date(a.issued_at || 0).getTime()
+                                      );
+                                    })
+                                    .find((operation: any) => {
+                                      const cookedBatch =
+                                        firstRelation(operation.cooked_plant_batches) ||
+                                        firstRelation(operation.cooker_plant_batches);
+                                      return (
+                                        Number(cookedBatch?.remaining_quantity || 0) > 0 ||
+                                        Number(cooker.quantity || 0) > 0
+                                      );
+                                    });
+                                  setUnloadOperationId(String(firstBatch?.id || ""));
+                                  return cookerId;
+                                });
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div className="rounded-2xl border border-border bg-slate-50 p-4">
+                          <div className="text-xs text-muted-foreground">
+                            {w("Selected cooker")}
+                          </div>
+                          {selectedUnloadCooker ? (
+                            <>
+                              <div className="font-semibold">{selectedUnloadCooker.name}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {w("Current cooked batches:")} {unloadableOperations.length}
+                              </div>
+                              <div className="mt-3 space-y-2 rounded-xl border border-border bg-white p-3">
+                                <div className="flex items-center justify-between text-sm font-medium">
+                                  <span>1. {selectedUnloadCooker.name}</span>
+                                  <span className="text-muted-foreground">
+                                    Available {ton(unloadSourceTotal)}
+                                  </span>
+                                </div>
+                                <QuickFillChips
+                                  value={unloadQuantity}
+                                  max={unloadSourceTotal}
+                                  fills={[
+                                    { label: w("Use Full Cooker"), value: unloadSourceTotal },
+                                  ]}
+                                  onChange={(next) =>
+                                    setUnloadQuantity(next > 0 ? String(next) : "")
+                                  }
+                                />
+                                <Input
+                                  type="number"
+                                  min="0.001"
+                                  step="0.001"
+                                  value={unloadQuantity}
+                                  onChange={(event) => setUnloadQuantity(event.target.value)}
+                                  placeholder="Quantity to unload"
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <div className="text-sm text-muted-foreground">
+                              {w("Select a Cooker to enter its quantity.")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
+                          <Label>{w("Cooked Batches")}</Label>
+                          {selectedUnloadCookerId ? (
+                            unloadableOperations.map((operation: any) => {
+                              const cookedBatch =
+                                firstRelation(operation.cooked_plant_batches) ||
+                                firstRelation(operation.cooker_plant_batches);
+                              const cooker = cookers.find(
+                                (item: any) => String(item.id) === String(operation.cooker_id),
+                              );
+                              return (
+                                <Button
+                                  key={operation.id}
+                                  type="button"
+                                  variant={
+                                    String(unloadOperation?.id) === String(operation.id)
+                                      ? "default"
+                                      : "outline"
+                                  }
+                                  className="w-full justify-between"
+                                  onClick={() => setUnloadOperationId(String(operation.id))}
+                                >
+                                  {cooker?.name || w("Cooker")} · CB-
+                                  {cookedBatch?.batch_number || "—"}
+                                  <span>{ton(cookedBatch?.remaining_quantity)}</span>
+                                </Button>
+                              );
+                            })
+                          ) : (
+                            <div className="rounded-2xl border border-dashed border-border bg-white p-4 text-sm text-muted-foreground">
+                              {w("Select a Cooker above to view its cooked batches.")}
+                            </div>
+                          )}
+                        </div>
+                        {unloadOperation && unloadBatch ? (
+                          <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
+                            <div className="rounded-2xl border border-border bg-white p-4">
+                              <div className="font-semibold text-base">{unloadBatchType}</div>
+                              <div className="text-sm text-muted-foreground">
+                                Batch {unloadBatch.batch_number || "—"} • {ton(unloadSourceTotal)}
+                              </div>
+                            </div>
+                            <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                              <div className="font-medium">{w("Cooker Details")}</div>
+                              <div>
+                                {w("Cooker")}: {selectedUnloadCooker?.name || w("Cooker")}
+                              </div>
+                              <div>Current Quantity: {ton(unloadSourceTotal)}</div>
+                              {unloadMetadata.process && (
+                                <div>Process: {unloadMetadata.process}</div>
+                              )}
+                              {unloadMetadata.variety && (
+                                <div>Variety: {unloadMetadata.variety}</div>
+                              )}
+                            </div>
+                            <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                              <div className="font-medium">Source Plant Batches</div>
+                              {unloadSourceRows.map((source: any, index: number) => (
+                                <div
+                                  key={`${source.name}-${index}`}
+                                  className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
+                                >
+                                  <div className="font-semibold text-slate-700">
+                                    {source.plantBatchNumber != null
+                                      ? `Plant Batch ${source.plantBatchNumber}`
+                                      : source.batchNumber}
                                   </div>
+                                  <div>Qty: {ton(source.quantity)}</div>
+                                  <div>Process: {sentenceCaseProcess(source.process) || "—"}</div>
+                                  <div>Variety: {source.variety || "—"}</div>
                                 </div>
                               ))}
                             </div>
-                            <div>
-                              <div className="mb-2 text-xs text-muted-foreground">{w("To Cookers")}</div>
-                              <Badge variant="outline" className="mb-1">
-                                {w("Cooker")}
-                              </Badge>
-                              <div className="font-medium">{cooker?.name || w("Cooker")}</div>
-                              <div className="text-muted-foreground">{ton(operation.quantity)}</div>
-                            </div>
-                          </div>
-
-                          <BatchHistory batchId={operation.id} />
-                          <div className="rounded border border-green-200 bg-white/60 p-3 text-xs text-muted-foreground">
-                            <div className="mb-2 font-medium text-slate-700">{w("COOKING HISTORY")}</div>
-                            {cookerRunHistory.length === 0 ? (
-                              <div>{w("No cooker run history recorded yet.")}</div>
-                            ) : (
-                              <div className="space-y-2">
-                                {cookerRunHistory.map((run: any, index: number) => (
-                                  <div key={run.id || index}>
-                                    <div className="font-medium text-slate-700">
-                                      {w("Cook")} {index + 1}
+                            <BatchHistory
+                              batchId={unloadOperation?.id}
+                              className="rounded-2xl p-4"
+                            />
+                            <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                              <div className="font-medium">{w("Cooker Run History")}</div>
+                              {unloadRunHistory.length === 0 ? (
+                                <div>{w("No cooker run history recorded yet.")}</div>
+                              ) : (
+                                unloadRunHistory.map((run: any, index: number) => (
+                                  <div
+                                    key={run.id || index}
+                                    className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
+                                  >
+                                    <div className="font-semibold text-slate-700">
+                                      Cycle {index + 1}
                                     </div>
                                     <div>
                                       Started:{" "}
@@ -3871,843 +4346,531 @@ export function CookerWorkflow({
                                         ? new Date(run.ended_at).toLocaleString(getIntlLocale())
                                         : "—"}
                                     </div>
+                                    <div>
+                                      Duration: {formatDurationSeconds(runDurationSeconds(run))}
+                                    </div>
                                   </div>
-                                ))}
-                              </div>
-                            )}
-                            <div className="mt-3 mb-2 font-medium text-slate-700">ANALYSIS</div>
-                            {analysisRecords.length === 0 ? (
-                              <div>No analysis recorded</div>
-                            ) : (
-                              <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-green-200">
-                                      <th className="py-1 text-left">Stage</th>
-                                      <th className="py-1 text-center">Broken (%)</th>
-                                      <th className="py-1 text-center">Rice (%)</th>
-                                      <th className="py-1 text-center">Discolour Grain (%)</th>
-                                      <th className="py-1 text-center">Moisture (%)</th>
-                                      <th className="py-1 text-right">Recorded</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {analysisRecords.map((record: any) => (
-                                      <tr key={record.id} className="border-b border-green-100">
-                                        <td className="py-1">{record.stage}</td>
-                                        <td className="py-1 text-center">
-                                          {record.broken != null ? `${record.broken}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.rice != null ? `${record.rice}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.discolour_grain != null
-                                            ? `${record.discolour_grain}%`
-                                            : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.moisture != null ? `${record.moisture}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-right">
-                                          {record.created_at
-                                            ? new Date(record.created_at).toLocaleString(
-                                                getIntlLocale(),
-                                              )
-                                            : "—"}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                {unloadHistory.filter((entry: any) => entry.status === "completed").length > 0 ? (
-                  unloadHistory
-                    .filter((entry: any) => entry.status === "completed")
-                    .map((entry: any) => (
-                      <Card key={entry.id} className="border-green-200 bg-green-50 p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-lg font-semibold">
-                              COOKED BATCH {entry.cooked_plant_batches?.batch_number || ""}
-                            </div>
-                            <div className="mt-1 text-xs text-muted-foreground">
-                              Transfer completed:{" "}
-                              {entry.completed_at
-                                ? new Date(entry.completed_at).toLocaleString()
-                                : ""}
-                            </div>
-                          </div>
-                          <Badge variant="secondary">TRANSFERRED</Badge>
-                        </div>
-                        <div className="mt-3 grid gap-3 rounded-md border border-green-200 bg-white/70 p-3 text-sm sm:grid-cols-2">
-                          <div>
-                            <div className="font-semibold">SOURCE</div>
-                            <div>
-                              Process: {sentenceCaseProcess(entry.cooked_plant_batches?.process)}
-                            </div>
-                            <div>Variety: {entry.cooked_plant_batches?.variety || ""}</div>
-                            <div>
-                              {w("Cooker:")}{" "}
-                              {cookers.find(
-                                (item: any) => String(item.id) === String(entry.cooker_id),
-                              )?.name || ""}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="font-semibold">TRANSFER</div>
-                            <div>Quantity: {ton(entry.unload_quantity)}</div>
-                            <div>
-                              Unloaded: {ton(entry.cooked_plant_batches?.unloaded_quantity)}
-                            </div>
-                            <div>
-                              Remaining: {ton(entry.cooked_plant_batches?.remaining_quantity)}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="mt-3 space-y-1 text-xs">
-                          {(entry.cooker_unload_destinations ?? []).map((destination: any) => (
-                            <div key={destination.id}>
-                              Destination:{" "}
-                              {destinations.find(
-                                (item: any) =>
-                                  String(item.id) === String(destination.target_silo_id),
-                              )?.name || ""}{" "}
-                              · {ton(destination.quantity)}
-                            </div>
-                          ))}
-                        </div>
-                      </Card>
-                    ))
-                ) : operations.some((operation: any) => operation.transfer_completed_at) ||
-                  transferredCookerHoldingEntries.length > 0 ? null : (
-                  <div className="text-sm text-muted-foreground">No transferred batches</div>
-                )}
-              </div>
-            </div>
-          </TabsContent>
-        </Tabs>
-      ) : (
-        <>
-          <div className={`space-y-4 ${tab === "cooker" ? "" : "hidden"}`}>
-            {tab === "cooker" && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {cookersWithCurrentBatches.map((cooker: any) => (
-                  <CookerCard
-                    key={`${cooker.id}-${cooker.operationId}`}
-                    cooker={cooker}
-                    operations={operations}
-                    sourceSilos={silos}
-                    plantBatches={plantBatches}
-                    holdingEntries={cookerHoldingEntries}
-                    dryerRuns={dryerRuns}
-                    operationId={cooker.operationId}
-                    onRefresh={refresh}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-          <div className={`space-y-4 ${tab === "unload-to-silo" ? "" : "hidden"}`}>
-            {tab === "unload-to-silo" && (
-              <Tabs value={unloadSubTab} onValueChange={setUnloadSubTab} className="space-y-4">
-                <TabsList className="w-fit">
-                  <TabsTrigger value="cooked-batches">{w("Cooked Batches")}</TabsTrigger>
-                  <TabsTrigger value="active-unload">Active Batches</TabsTrigger>
-                  <TabsTrigger value="transferred">Transferred Batches</TabsTrigger>
-                </TabsList>
-                <TabsContent value="cooked-batches">
-                  <Card className="p-4">
-                    <div className="mb-4 space-y-2">
-                      <Label>{w("Cookers")}</Label>
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {cookers.map((cooker: any) => (
-                          <CookerCard
-                            key={cooker.id}
-                            cooker={cooker}
-                            operations={operations}
-                            sourceSilos={silos}
-                            plantBatches={plantBatches}
-                            holdingEntries={cookerHoldingEntries}
-                            dryerRuns={dryerRuns}
-                            onRefresh={refresh}
-                            selectable
-                            selected={String(cooker.id) === selectedUnloadCookerId}
-                            onSelect={() => {
-                              const cookerId = String(cooker.id);
-                              setSelectedUnloadCookerId((current) => {
-                                const isCurrentlySelected = current === cookerId;
-                                if (isCurrentlySelected) {
-                                  setUnloadOperationId("");
-                                  return "";
-                                }
-
-                                const firstBatch = unloadableOperations
-                                  .filter(
-                                    (operation: any) => String(operation.cooker_id) === cookerId,
-                                  )
-                                  .sort((a: any, b: any) => {
-                                    const statusPriority = (status: string) =>
-                                      status === "completed" ? 0 : status === "unloading" ? 1 : 2;
-                                    return (
-                                      statusPriority(a.status) - statusPriority(b.status) ||
-                                      new Date(b.issued_at || 0).getTime() -
-                                        new Date(a.issued_at || 0).getTime()
-                                    );
-                                  })
-                                  .find((operation: any) => {
-                                    const cookedBatch =
-                                      firstRelation(operation.cooked_plant_batches) ||
-                                      firstRelation(operation.cooker_plant_batches);
-                                    return (
-                                      Number(cookedBatch?.remaining_quantity || 0) > 0 ||
-                                      Number(cooker.quantity || 0) > 0
-                                    );
-                                  });
-                                setUnloadOperationId(String(firstBatch?.id || ""));
-                                return cookerId;
-                              });
-                            }}
-                          />
-                        ))}
-                      </div>
-                      <div className="rounded-2xl border border-border bg-slate-50 p-4">
-                        <div className="text-xs text-muted-foreground">{w("Selected cooker")}</div>
-                        {selectedUnloadCooker ? (
-                          <>
-                            <div className="font-semibold">{selectedUnloadCooker.name}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {w("Current cooked batches:")} {unloadableOperations.length}
-                            </div>
-                            <div className="mt-3 space-y-2 rounded-xl border border-border bg-white p-3">
-                              <div className="flex items-center justify-between text-sm font-medium">
-                                <span>1. {selectedUnloadCooker.name}</span>
-                                <span className="text-muted-foreground">
-                                  Available {ton(unloadSourceTotal)}
-                                </span>
-                              </div>
-                              <QuickFillChips
-                                value={unloadQuantity}
-                                max={unloadSourceTotal}
-                                fills={[{ label: w("Use Full Cooker"), value: unloadSourceTotal }]}
-                                onChange={(next) => setUnloadQuantity(next > 0 ? String(next) : "")}
-                              />
-                              <Input
-                                type="number"
-                                min="0.001"
-                                step="0.001"
-                                value={unloadQuantity}
-                                onChange={(event) => setUnloadQuantity(event.target.value)}
-                                placeholder="Quantity to unload"
-                              />
-                            </div>
-                          </>
-                        ) : (
-                          <div className="text-sm text-muted-foreground">
-                            {w("Select a Cooker to enter its quantity.")}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
-                        <Label>{w("Cooked Batches")}</Label>
-                        {selectedUnloadCookerId ? (
-                          unloadableOperations.map((operation: any) => {
-                            const cookedBatch =
-                              firstRelation(operation.cooked_plant_batches) ||
-                              firstRelation(operation.cooker_plant_batches);
-                            const cooker = cookers.find(
-                              (item: any) => String(item.id) === String(operation.cooker_id),
-                            );
-                            return (
-                              <Button
-                                key={operation.id}
-                                type="button"
-                                variant={
-                                  String(unloadOperation?.id) === String(operation.id)
-                                    ? "default"
-                                    : "outline"
-                                }
-                                className="w-full justify-between"
-                                onClick={() => setUnloadOperationId(String(operation.id))}
-                              >
-                                {cooker?.name || w("Cooker")} · CB-{cookedBatch?.batch_number || "—"}
-                                <span>{ton(cookedBatch?.remaining_quantity)}</span>
-                              </Button>
-                            );
-                          })
-                        ) : (
-                          <div className="rounded-2xl border border-dashed border-border bg-white p-4 text-sm text-muted-foreground">
-                            {w("Select a Cooker above to view its cooked batches.")}
-                          </div>
-                        )}
-                      </div>
-                      {unloadOperation && unloadBatch ? (
-                        <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
-                          <div className="rounded-2xl border border-border bg-white p-4">
-                            <div className="font-semibold text-base">{unloadBatchType}</div>
-                            <div className="text-sm text-muted-foreground">
-                              Batch {unloadBatch.batch_number || "—"} • {ton(unloadSourceTotal)}
-                            </div>
-                          </div>
-                          <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
-                            <div className="font-medium">{w("Cooker Details")}</div>
-                            <div>{w("Cooker")}: {selectedUnloadCooker?.name || w("Cooker")}</div>
-                            <div>Current Quantity: {ton(unloadSourceTotal)}</div>
-                            {unloadMetadata.process && <div>Process: {unloadMetadata.process}</div>}
-                            {unloadMetadata.variety && <div>Variety: {unloadMetadata.variety}</div>}
-                          </div>
-                          <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
-                            <div className="font-medium">Source Plant Batches</div>
-                            {unloadSourceRows.map((source: any, index: number) => (
-                              <div
-                                key={`${source.name}-${index}`}
-                                className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
-                              >
-                                <div className="font-semibold text-slate-700">
-                                  {source.plantBatchNumber != null
-                                    ? `Plant Batch ${source.plantBatchNumber}`
-                                    : source.batchNumber}
-                                </div>
-                                <div>Qty: {ton(source.quantity)}</div>
-                                <div>Process: {sentenceCaseProcess(source.process) || "—"}</div>
-                                <div>Variety: {source.variety || "—"}</div>
-                              </div>
-                            ))}
-                          </div>
-                          <BatchHistory batchId={unloadOperation?.id} className="rounded-2xl p-4" />
-                          <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
-                            <div className="font-medium">{w("Cooker Run History")}</div>
-                            {unloadRunHistory.length === 0 ? (
-                              <div>{w("No cooker run history recorded yet.")}</div>
-                            ) : (
-                              unloadRunHistory.map((run: any, index: number) => (
-                                <div
-                                  key={run.id || index}
-                                  className="border-t border-slate-200 pt-2 first:border-t-0 first:pt-0"
-                                >
-                                  <div className="font-semibold text-slate-700">
-                                    Cycle {index + 1}
-                                  </div>
-                                  <div>
-                                    Started:{" "}
-                                    {run.started_at
-                                      ? new Date(run.started_at).toLocaleString(getIntlLocale())
-                                      : "—"}
-                                  </div>
-                                  <div>
-                                    Ended:{" "}
-                                    {run.ended_at
-                                      ? new Date(run.ended_at).toLocaleString(getIntlLocale())
-                                      : "—"}
-                                  </div>
-                                  <div>
-                                    Duration: {formatDurationSeconds(runDurationSeconds(run))}
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                          <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="font-medium">{w("Cooking Batch Analysis")}</div>
-                              {(unloadCookedBatch?.id || unloadCookerPlantBatch?.id) && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() =>
-                                    setAnalysisBatch({
-                                      id: unloadCookedBatch?.id || unloadCookerPlantBatch?.id,
-                                      batchNumber:
-                                        unloadCookedBatch?.batch_number ||
-                                        unloadCookerPlantBatch?.batch_number,
-                                      batchType: unloadCookedBatch ? "cooked" : "plant",
-                                      beforeOnly:
-                                        !unloadCookedBatch &&
-                                        !(unloadOperation?.cooker_runs ?? []).length,
-                                    })
-                                  }
-                                >
-                                  + ADD ANALYSIS
-                                </Button>
+                                ))
                               )}
                             </div>
-                            {unloadAnalysisRecords.length === 0 ? (
-                              <div>No analysis records yet.</div>
-                            ) : (
-                              <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-slate-200">
-                                      <th className="py-1 text-left">Stage</th>
-                                      <th className="py-1 text-center">Broken (%)</th>
-                                      <th className="py-1 text-center">Rice (%)</th>
-                                      <th className="py-1 text-center">Moisture (%)</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {unloadAnalysisRecords.map((record: any) => (
-                                      <tr key={record.id} className="border-b border-slate-100">
-                                        <td className="py-1">
-                                          {record.stage === "before"
-                                            ? w("Before Cooking")
-                                            : record.stage === "during"
-                                              ? w("During Cooking")
-                                              : w("After Cooking")}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.broken != null ? `${record.broken}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.rice != null ? `${record.rice}%` : "—"}
-                                        </td>
-                                        <td className="py-1 text-center">
-                                          {record.moisture != null ? `${record.moisture}%` : "—"}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                            <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="font-medium">{w("Cooking Batch Analysis")}</div>
+                                {(unloadCookedBatch?.id || unloadCookerPlantBatch?.id) && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                      setAnalysisBatch({
+                                        id: unloadCookedBatch?.id || unloadCookerPlantBatch?.id,
+                                        batchNumber:
+                                          unloadCookedBatch?.batch_number ||
+                                          unloadCookerPlantBatch?.batch_number,
+                                        batchType: unloadCookedBatch ? "cooked" : "plant",
+                                        beforeOnly:
+                                          !unloadCookedBatch &&
+                                          !(unloadOperation?.cooker_runs ?? []).length,
+                                      })
+                                    }
+                                  >
+                                    + ADD ANALYSIS
+                                  </Button>
+                                )}
                               </div>
-                            )}
+                              {unloadAnalysisRecords.length === 0 ? (
+                                <div>No analysis records yet.</div>
+                              ) : (
+                                <div className="overflow-x-auto">
+                                  <table className="w-full border-collapse text-xs">
+                                    <thead>
+                                      <tr className="border-b border-slate-200">
+                                        <th className="py-1 text-left">Stage</th>
+                                        <th className="py-1 text-center">Broken (%)</th>
+                                        <th className="py-1 text-center">Rice (%)</th>
+                                        <th className="py-1 text-center">Moisture (%)</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {unloadAnalysisRecords.map((record: any) => (
+                                        <tr key={record.id} className="border-b border-slate-100">
+                                          <td className="py-1">
+                                            {record.stage === "before"
+                                              ? w("Before Cooking")
+                                              : record.stage === "during"
+                                                ? w("During Cooking")
+                                                : w("After Cooking")}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.broken != null ? `${record.broken}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.rice != null ? `${record.rice}%` : "—"}
+                                          </td>
+                                          <td className="py-1 text-center">
+                                            {record.moisture != null ? `${record.moisture}%` : "—"}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ) : null}
-                      <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
-                        <Label>Unload Destination</Label>
-                        <div className="flex flex-wrap gap-2">
-                          {(
-                            [
-                              { key: "paddy", label: "Paddy silos" },
-                              { key: "mill_paddy", label: "Mill paddy silos" },
-                              { key: "godown", label: "Godowns" },
-                              { key: "godown_silo", label: "Godown silos" },
-                              { key: "dryer", label: "Dryers" },
-                              { key: "cooker", label: "Cookers" },
-                              { key: "boiler", label: "Boilers" },
-                              { key: "rice", label: "Rice silos" },
-                              { key: "final_rice", label: "Final rice silos" },
-                            ] as const
-                          ).map((category) => (
-                            <Button
-                              key={category.key}
-                              type="button"
-                              size="sm"
-                              variant={
-                                unloadDestinationCategory === category.key ? "secondary" : "outline"
-                              }
-                              onClick={() => setUnloadDestinationCategory(category.key)}
-                            >
-                              {category.label}
-                            </Button>
-                          ))}
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          {destinations
-                            .filter(
-                              (destination: any) =>
-                                String(destination.id) !== String(unloadOperation?.cooker_id) &&
-                                isDestinationAllowed(transferRules, equipment, destination) &&
-                                ((unloadDestinationCategory === "paddy" &&
-                                  destination.type === "paddy_silo") ||
-                                  (unloadDestinationCategory === "mill_paddy" &&
-                                    destination.type === "mill_paddy_silo") ||
-                                  (unloadDestinationCategory === "godown_silo" &&
-                                    destination.type === "godown_silos") ||
-                                  (unloadDestinationCategory === "dryer" &&
-                                    destination.type === "dryer") ||
-                                  (unloadDestinationCategory === "cooker" &&
-                                    destination.type === "cooker") ||
-                                  (unloadDestinationCategory === "boiler" &&
-                                    destination.type === "boiler") ||
-                                  (unloadDestinationCategory === "godown" &&
-                                    destination.type === "godown") ||
-                                  (unloadDestinationCategory === "rice" &&
-                                    destination.type === "rice_silo") ||
-                                  (unloadDestinationCategory === "final_rice" &&
-                                    destination.type === "final_rice_silo")),
-                            )
-                            .map((destination: any) =>
-                              (() => {
-                                // What the destination holds right now, from the movement record,
-                                // so its card shows its own process and variety.
-                                const destinationInventory =
-                                  Number(destination.quantity || 0) > 0
-                                    ? siloEntries(String(destination.id))
-                                    : [];
-                                return (
-                                  <StorageActivityCard
-                                    key={destination.id}
-                                    id={String(destination.id)}
-                                    name={destination.name}
-                                    type={placeTypeLabel(destination.type)}
-                                    quantity={Number(destination.quantity || 0)}
-                                    capacity={destination.capacity}
-                                    processes={Array.from(
-                                      new Set(
-                                        destinationInventory
-                                          .map((entry: any) => entry.processStage)
-                                          .filter((value: string) => value && value !== "—"),
-                                      ),
-                                    )}
-                                    varieties={Array.from(
-                                      new Set(
-                                        destinationInventory
-                                          .map((entry: any) => entry.variety)
-                                          .filter((value: string) => value && value !== "—"),
-                                      ),
-                                    )}
-                                    inventory={destinationInventory}
-                                    isSelected={allocations.some(
-                                      (allocation) =>
-                                        allocation.destination_silo_id === String(destination.id),
-                                    )}
-                                    onClick={() => {
-                                      if (
-                                        isStorageLocationHolding(
-                                          destination.activity_status,
-                                          destination.drying_status,
-                                        )
-                                      ) {
-                                        const selectedDestinationId = String(destination.id);
-                                        const alreadySelected = allocations.some(
-                                          (allocation) =>
-                                            allocation.destination_silo_id ===
-                                            selectedDestinationId,
-                                        );
-                                        setDestinationId(selectedDestinationId);
-                                        setAllocations((current) => {
-                                          const existing = current.find(
+                        ) : null}
+                        <div className="space-y-3 rounded-2xl border border-border bg-slate-50 p-4">
+                          <Label>Unload Destination</Label>
+                          <div className="flex flex-wrap gap-2">
+                            {(
+                              [
+                                { key: "paddy", label: "Paddy silos" },
+                                { key: "mill_paddy", label: "Mill paddy silos" },
+                                { key: "godown", label: "Godowns" },
+                                { key: "godown_silo", label: "Godown silos" },
+                                { key: "dryer", label: "Dryers" },
+                                { key: "cooker", label: "Cookers" },
+                                { key: "boiler", label: "Boilers" },
+                                { key: "rice", label: "Rice silos" },
+                                { key: "final_rice", label: "Final rice silos" },
+                              ] as const
+                            ).map((category) => (
+                              <Button
+                                key={category.key}
+                                type="button"
+                                size="sm"
+                                variant={
+                                  unloadDestinationCategory === category.key
+                                    ? "secondary"
+                                    : "outline"
+                                }
+                                onClick={() => setUnloadDestinationCategory(category.key)}
+                              >
+                                {category.label}
+                              </Button>
+                            ))}
+                          </div>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {destinations
+                              .filter(
+                                (destination: any) =>
+                                  String(destination.id) !== String(unloadOperation?.cooker_id) &&
+                                  isDestinationAllowed(transferRules, equipment, destination) &&
+                                  ((unloadDestinationCategory === "paddy" &&
+                                    destination.type === "paddy_silo") ||
+                                    (unloadDestinationCategory === "mill_paddy" &&
+                                      destination.type === "mill_paddy_silo") ||
+                                    (unloadDestinationCategory === "godown_silo" &&
+                                      destination.type === "godown_silos") ||
+                                    (unloadDestinationCategory === "dryer" &&
+                                      destination.type === "dryer") ||
+                                    (unloadDestinationCategory === "cooker" &&
+                                      destination.type === "cooker") ||
+                                    (unloadDestinationCategory === "boiler" &&
+                                      destination.type === "boiler") ||
+                                    (unloadDestinationCategory === "godown" &&
+                                      destination.type === "godown") ||
+                                    (unloadDestinationCategory === "rice" &&
+                                      destination.type === "rice_silo") ||
+                                    (unloadDestinationCategory === "final_rice" &&
+                                      destination.type === "final_rice_silo")),
+                              )
+                              .map((destination: any) =>
+                                (() => {
+                                  // What the destination holds right now, from the movement record,
+                                  // so its card shows its own process and variety.
+                                  const destinationInventory =
+                                    Number(destination.quantity || 0) > 0
+                                      ? siloEntries(String(destination.id))
+                                      : [];
+                                  return (
+                                    <StorageActivityCard
+                                      key={destination.id}
+                                      id={String(destination.id)}
+                                      name={destination.name}
+                                      type={placeTypeLabel(destination.type)}
+                                      quantity={Number(destination.quantity || 0)}
+                                      capacity={destination.capacity}
+                                      processes={Array.from(
+                                        new Set(
+                                          destinationInventory
+                                            .map((entry: any) => entry.processStage)
+                                            .filter((value: string) => value && value !== "—"),
+                                        ),
+                                      )}
+                                      varieties={Array.from(
+                                        new Set(
+                                          destinationInventory
+                                            .map((entry: any) => entry.variety)
+                                            .filter((value: string) => value && value !== "—"),
+                                        ),
+                                      )}
+                                      inventory={destinationInventory}
+                                      isSelected={allocations.some(
+                                        (allocation) =>
+                                          allocation.destination_silo_id === String(destination.id),
+                                      )}
+                                      onClick={() => {
+                                        if (
+                                          isStorageLocationHolding(
+                                            destination.activity_status,
+                                            destination.drying_status,
+                                          )
+                                        ) {
+                                          const selectedDestinationId = String(destination.id);
+                                          const alreadySelected = allocations.some(
                                             (allocation) =>
                                               allocation.destination_silo_id ===
                                               selectedDestinationId,
                                           );
-                                          if (existing) {
-                                            return current.filter(
+                                          setDestinationId(selectedDestinationId);
+                                          setAllocations((current) => {
+                                            const existing = current.find(
                                               (allocation) =>
-                                                allocation.destination_silo_id !==
+                                                allocation.destination_silo_id ===
                                                 selectedDestinationId,
                                             );
-                                          }
-                                          return [
-                                            ...current,
-                                            {
-                                              destination_silo_id: selectedDestinationId,
-                                              quantity: String(unloadSourceTotal || 0),
-                                            },
-                                          ];
-                                        });
-                                        if (alreadySelected) setDestinationId("");
-                                      }
-                                    }}
-                                    viewMode="graphics"
-                                    siloGraphicType={destination.type || "paddy_silo"}
-                                    graphicHeight="h-[170px]"
-                                    graphicWidth="w-[100px]"
-                                    activity={destination.activity_status}
-                                    loading_qty_qtl={destination.loading_qty_qtl}
-                                    loading_process={destination.loading_process}
-                                    loading_variety={destination.loading_variety}
-                                    loaded_at={destination.loaded_at}
-                                    movement_source_name={selectedUnloadCooker?.name}
-                                  />
+                                            if (existing) {
+                                              return current.filter(
+                                                (allocation) =>
+                                                  allocation.destination_silo_id !==
+                                                  selectedDestinationId,
+                                              );
+                                            }
+                                            return [
+                                              ...current,
+                                              {
+                                                destination_silo_id: selectedDestinationId,
+                                                quantity: String(unloadSourceTotal || 0),
+                                              },
+                                            ];
+                                          });
+                                          if (alreadySelected) setDestinationId("");
+                                        }
+                                      }}
+                                      viewMode="graphics"
+                                      siloGraphicType={destination.type || "paddy_silo"}
+                                      graphicHeight="h-[170px]"
+                                      graphicWidth="w-[100px]"
+                                      activity={destination.activity_status}
+                                      loading_qty_qtl={destination.loading_qty_qtl}
+                                      loading_process={destination.loading_process}
+                                      loading_variety={destination.loading_variety}
+                                      loaded_at={destination.loaded_at}
+                                      movement_source_name={selectedUnloadCooker?.name}
+                                    />
+                                  );
+                                })(),
+                              )}
+                          </div>
+                          {allocations.length > 0 && (
+                            <div className="space-y-3 rounded-2xl border border-border bg-white p-4">
+                              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                                Selected Unload Destinations
+                              </div>
+                              {allocations.map((allocation, index) => {
+                                const destination = destinations.find(
+                                  (item: any) => String(item.id) === allocation.destination_silo_id,
                                 );
-                              })(),
-                            )}
-                        </div>
-                        {allocations.length > 0 && (
-                          <div className="space-y-3 rounded-2xl border border-border bg-white p-4">
-                            <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                              Selected Unload Destinations
-                            </div>
-                            {allocations.map((allocation, index) => {
-                              const destination = destinations.find(
-                                (item: any) => String(item.id) === allocation.destination_silo_id,
-                              );
-                              return (
-                                <div
-                                  key={`${allocation.destination_silo_id}-${index}`}
-                                  className="space-y-2 rounded-xl border border-border bg-slate-50 p-3"
-                                >
-                                  <div className="flex items-center justify-between text-sm font-medium">
-                                    <span>
-                                      {index + 1}. {destination?.name || "Destination"} (
-                                      {placeTypeLabel(destination?.type) || "Storage"})
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                      Available{" "}
-                                      {ton(
+                                return (
+                                  <div
+                                    key={`${allocation.destination_silo_id}-${index}`}
+                                    className="space-y-2 rounded-xl border border-border bg-slate-50 p-3"
+                                  >
+                                    <div className="flex items-center justify-between text-sm font-medium">
+                                      <span>
+                                        {index + 1}. {destination?.name || "Destination"} (
+                                        {placeTypeLabel(destination?.type) || "Storage"})
+                                      </span>
+                                      <span className="text-muted-foreground">
+                                        Available{" "}
+                                        {ton(
+                                          destination?.capacity == null
+                                            ? 0
+                                            : Math.max(
+                                                0,
+                                                Number(destination.capacity) -
+                                                  Number(destination.quantity || 0),
+                                              ),
+                                        )}
+                                      </span>
+                                    </div>
+                                    <div className="text-sm text-muted-foreground">
+                                      Allocated: {ton(allocation.quantity)}
+                                    </div>
+                                    {isGodown(destination?.type) &&
+                                      godownArrivals.fields(unloadGodownEntry(destination))}
+                                    {(() => {
+                                      const room =
                                         destination?.capacity == null
-                                          ? 0
+                                          ? null
                                           : Math.max(
                                               0,
                                               Number(destination.capacity) -
                                                 Number(destination.quantity || 0),
-                                            ),
-                                      )}
-                                    </span>
-                                  </div>
-                                  <div className="text-sm text-muted-foreground">
-                                    Allocated: {ton(allocation.quantity)}
-                                  </div>
-                                  {isGodown(destination?.type) && godownArrivals.fields(unloadGodownEntry(destination))}
-                                  {(() => {
-                                    const room =
-                                      destination?.capacity == null
-                                        ? null
-                                        : Math.max(
-                                            0,
-                                            Number(destination.capacity) -
-                                              Number(destination.quantity || 0),
-                                          );
-                                    const match = matchSourceQuantity({
-                                      sourceTotal: unloadSourceTotal,
-                                      otherDestinationsTotal: allocations.reduce(
-                                        (sum, item, itemIndex) =>
-                                          itemIndex === index ? sum : sum + Number(item.quantity || 0),
-                                        0,
-                                      ),
-                                      room,
-                                    });
-                                    return (
-                                      <QuickFillChips
-                                        value={allocation.quantity}
-                                        max={room}
-                                        fills={[{ label: `⚡ Match Source: ${ton(match)}`, value: match }]}
-                                        onChange={(next) =>
-                                          setAllocations((current) =>
-                                            current.map((item, itemIndex) =>
-                                              itemIndex === index
-                                                ? { ...item, quantity: String(next) }
-                                                : item,
-                                            ),
-                                          )
-                                        }
-                                      />
-                                    );
-                                  })()}
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    step="0.001"
-                                    value={allocation.quantity}
-                                    placeholder="Qty"
-                                    onChange={(event) =>
-                                      setAllocations((current) =>
-                                        current.map((item, itemIndex) =>
-                                          itemIndex === index
-                                            ? { ...item, quantity: event.target.value }
-                                            : item,
+                                            );
+                                      const match = matchSourceQuantity({
+                                        sourceTotal: unloadSourceTotal,
+                                        otherDestinationsTotal: allocations.reduce(
+                                          (sum, item, itemIndex) =>
+                                            itemIndex === index
+                                              ? sum
+                                              : sum + Number(item.quantity || 0),
+                                          0,
                                         ),
+                                        room,
+                                      });
+                                      return (
+                                        <QuickFillChips
+                                          value={allocation.quantity}
+                                          max={room}
+                                          fills={[
+                                            {
+                                              label: `⚡ Match Source: ${ton(match)}`,
+                                              value: match,
+                                            },
+                                          ]}
+                                          onChange={(next) =>
+                                            setAllocations((current) =>
+                                              current.map((item, itemIndex) =>
+                                                itemIndex === index
+                                                  ? { ...item, quantity: String(next) }
+                                                  : item,
+                                              ),
+                                            )
+                                          }
+                                        />
+                                      );
+                                    })()}
+                                    <Input
+                                      type="number"
+                                      min="0"
+                                      step="0.001"
+                                      value={allocation.quantity}
+                                      placeholder="Qty"
+                                      onChange={(event) =>
+                                        setAllocations((current) =>
+                                          current.map((item, itemIndex) =>
+                                            itemIndex === index
+                                              ? { ...item, quantity: event.target.value }
+                                              : item,
+                                          ),
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                );
+                              })}
+                              <div className="border-t border-border pt-2 font-semibold">
+                                Destination total:{" "}
+                                {ton(
+                                  allocations.reduce(
+                                    (sum, allocation) => sum + Number(allocation.quantity || 0),
+                                    0,
+                                  ),
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          <div className="grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
+                            <div>
+                              <div className="text-xs text-muted-foreground">Source total</div>
+                              <div className="font-semibold">{ton(unloadSourceTotal)}</div>
+                            </div>
+                            <div>
+                              <div className="text-xs text-muted-foreground">Destination total</div>
+                              <div className="font-semibold">{ton(unloadDestinationTotal)}</div>
+                            </div>
+                            <div>
+                              <div className="text-xs text-muted-foreground">Match</div>
+                              <div
+                                className={
+                                  unloadHasMatch
+                                    ? "font-semibold text-green-600"
+                                    : "font-semibold text-red-600"
+                                }
+                              >
+                                {unloadHasMatch ? "✓" : "✕"}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="grid gap-3 border-t border-border pt-3 text-xs sm:grid-cols-2">
+                            <div>
+                              <div className="font-medium text-slate-700">Source</div>
+                              <div>
+                                Process: {sentenceCaseProcess(unloadMetadata.process) || "—"}
+                              </div>
+                              <div>Variety: {unloadMetadata.variety || "—"}</div>
+                            </div>
+                            <div>
+                              <div className="font-medium text-slate-700">Destination current</div>
+                              <div>Process: {unloadDestinationProcesses || "Empty"}</div>
+                              <div>Variety: {unloadDestinationVarieties || "Empty"}</div>
+                            </div>
+                          </div>
+                          {!unloadMetadataMatches && (
+                            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                              Source and destination process or variety do not match. You can
+                              continue after confirming.
+                            </div>
+                          )}
+                          {!unloadHasMatch && unloadDestinationTotal > unloadSourceTotal && (
+                            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                              {w("Destination total cannot exceed the current Cooker quantity.")}
+                            </div>
+                          )}
+                          <div className="flex gap-2">
+                            {unloadOperation && unloadOperation.status !== "unloading" && (
+                              <Button
+                                className="thumb-bar max-sm:w-full"
+                                disabled={isStartingUnload || !unloadHasMatch}
+                                onClick={() => {
+                                  if (!unloadMetadataMatches && !unloadMetadataConfirmed) {
+                                    if (
+                                      !window.confirm(
+                                        "Source and destination process or variety do not match. Do you want to continue this unload?",
                                       )
-                                    }
-                                  />
+                                    )
+                                      return;
+                                    setUnloadMetadataConfirmed(true);
+                                    return;
+                                  }
+                                  void startUnloadChecked();
+                                }}
+                              >
+                                {isStartingUnload ? "Saving…" : "START UNLOAD"}
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        {unloadHistory.length > 0 && (
+                          <div className="rounded-md border border-border bg-slate-50 p-3 text-sm">
+                            <div className="font-semibold uppercase tracking-wide text-muted-foreground">
+                              {w("Cooker Transfer History")}
+                            </div>
+                            <div className="mt-2 space-y-1">
+                              {unloadHistory.slice(0, 5).map((entry: any) => (
+                                <div key={entry.id} className="flex justify-between gap-2">
+                                  <span>
+                                    {entry.status === "completed"
+                                      ? "Completed"
+                                      : "Transfer Pending"}
+                                    · CB-
+                                    {entry.cooked_plant_batches?.batch_number || "—"}
+                                  </span>
+                                  <span>{ton(entry.unload_quantity)}</span>
                                 </div>
-                              );
-                            })}
-                            <div className="border-t border-border pt-2 font-semibold">
-                              Destination total:{" "}
-                              {ton(
-                                allocations.reduce(
-                                  (sum, allocation) => sum + Number(allocation.quantity || 0),
-                                  0,
-                                ),
-                              )}
+                              ))}
                             </div>
                           </div>
                         )}
-                        <div className="grid grid-cols-3 gap-3 rounded-md border border-border bg-slate-50 p-3 text-sm">
-                          <div>
-                            <div className="text-xs text-muted-foreground">Source total</div>
-                            <div className="font-semibold">{ton(unloadSourceTotal)}</div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-muted-foreground">Destination total</div>
-                            <div className="font-semibold">{ton(unloadDestinationTotal)}</div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-muted-foreground">Match</div>
-                            <div
-                              className={
-                                unloadHasMatch
-                                  ? "font-semibold text-green-600"
-                                  : "font-semibold text-red-600"
-                              }
-                            >
-                              {unloadHasMatch ? "✓" : "✕"}
-                            </div>
-                          </div>
-                        </div>
                         <div className="grid gap-3 border-t border-border pt-3 text-xs sm:grid-cols-2">
                           <div>
                             <div className="font-medium text-slate-700">Source</div>
-                            <div>Process: {sentenceCaseProcess(unloadMetadata.process) || "—"}</div>
+                            <div>Process: {sentenceCaseProcess(unloadMetadata.process)}</div>
                             <div>Variety: {unloadMetadata.variety || "—"}</div>
                           </div>
                           <div>
                             <div className="font-medium text-slate-700">Destination current</div>
-                            <div>Process: {unloadDestinationProcesses || "Empty"}</div>
-                            <div>Variety: {unloadDestinationVarieties || "Empty"}</div>
+                            <div>Process: {unloadDestinationProcesses || "—"}</div>
+                            <div>Variety: {unloadDestinationVarieties || "—"}</div>
                           </div>
-                        </div>
-                        {!unloadMetadataMatches && (
-                          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                            Source and destination process or variety do not match. You can continue
-                            after confirming.
-                          </div>
-                        )}
-                        {!unloadHasMatch && unloadDestinationTotal > unloadSourceTotal && (
-                          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                            {w("Destination total cannot exceed the current Cooker quantity.")}
-                          </div>
-                        )}
-                        <div className="flex gap-2">
-                          {unloadOperation && unloadOperation.status !== "unloading" && (
-                            <Button className="thumb-bar max-sm:w-full"
-                              disabled={isStartingUnload || !unloadHasMatch}
-                              onClick={() => {
-                                if (!unloadMetadataMatches && !unloadMetadataConfirmed) {
-                                  if (
-                                    !window.confirm(
-                                      "Source and destination process or variety do not match. Do you want to continue this unload?",
-                                    )
-                                  )
-                                    return;
-                                  setUnloadMetadataConfirmed(true);
-                                  return;
-                                }
-                                void startUnloadChecked();
-                              }}
-                            >
-                              {isStartingUnload ? "Saving…" : "START UNLOAD"}
-                            </Button>
-                          )}
                         </div>
                       </div>
-                      {unloadHistory.length > 0 && (
-                        <div className="rounded-md border border-border bg-slate-50 p-3 text-sm">
-                          <div className="font-semibold uppercase tracking-wide text-muted-foreground">
-                            {w("Cooker Transfer History")}
-                          </div>
-                          <div className="mt-2 space-y-1">
-                            {unloadHistory.slice(0, 5).map((entry: any) => (
-                              <div key={entry.id} className="flex justify-between gap-2">
-                                <span>
-                                  {entry.status === "completed" ? "Completed" : "Transfer Pending"}·
-                                  CB-
-                                  {entry.cooked_plant_batches?.batch_number || "—"}
-                                </span>
-                                <span>{ton(entry.unload_quantity)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid gap-3 border-t border-border pt-3 text-xs sm:grid-cols-2">
-                        <div>
-                          <div className="font-medium text-slate-700">Source</div>
-                          <div>Process: {sentenceCaseProcess(unloadMetadata.process)}</div>
-                          <div>Variety: {unloadMetadata.variety || "—"}</div>
-                        </div>
-                        <div>
-                          <div className="font-medium text-slate-700">Destination current</div>
-                          <div>Process: {unloadDestinationProcesses || "—"}</div>
-                          <div>Variety: {unloadDestinationVarieties || "—"}</div>
-                        </div>
+                    </Card>
+                  </TabsContent>
+                  <TabsContent value="active-unload" className="space-y-4">
+                    <div>
+                      <Label className="text-lg font-semibold">Active Batches</Label>
+                      <div className="mt-3 space-y-4">
+                        {pendingUnloadBatches.length === 0 ? (
+                          <div className="text-sm text-muted-foreground">No active batches</div>
+                        ) : (
+                          pendingUnloadBatches.map((entry: any) =>
+                            renderUnloadBatchCard(entry, false),
+                          )
+                        )}
                       </div>
                     </div>
-                  </Card>
-                </TabsContent>
-                <TabsContent value="active-unload" className="space-y-4">
-                  <div>
-                    <Label className="text-lg font-semibold">Active Batches</Label>
-                    <div className="mt-3 space-y-4">
-                      {pendingUnloadBatches.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No active batches</div>
-                      ) : (
-                        pendingUnloadBatches.map((entry: any) => renderUnloadBatchCard(entry, false))
-                      )}
+                  </TabsContent>
+                  <TabsContent value="transferred" className="space-y-4">
+                    <div>
+                      <Label className="text-lg font-semibold">TRANSFERRED BATCHES</Label>
+                      <div className="mt-3 space-y-4">
+                        {transferredUnloadBatches.length === 0 ? (
+                          <div className="text-sm text-muted-foreground">
+                            No transferred batches
+                          </div>
+                        ) : (
+                          transferredUnloadBatches.map((entry: any) =>
+                            renderUnloadBatchCard(entry, true),
+                          )
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </TabsContent>
-                <TabsContent value="transferred" className="space-y-4">
-                  <div>
-                    <Label className="text-lg font-semibold">TRANSFERRED BATCHES</Label>
-                    <div className="mt-3 space-y-4">
-                      {transferredUnloadBatches.length === 0 ? (
-                        <div className="text-sm text-muted-foreground">No transferred batches</div>
-                      ) : (
-                        transferredUnloadBatches.map((entry: any) => renderUnloadBatchCard(entry, true))
-                      )}
-                    </div>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            )}
-          </div>
-        </>
-      )}
-      {mismatchGuard.dialog}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{w("Confirm Issue to Cooker")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-2 text-sm">
-            <div>Source total: {ton(issueSourceTotal)}</div>
-            <div>Source: {selectedSourceSilos.map((silo: any) => silo.name).join(", ") || "—"}</div>
-            <div>
-              {w("Cooker")}:{" "}
-              {[cookerId, ...Object.keys(extraCookers)]
-                .map((id) => cookers.find((item: any) => String(item.id) === id)?.name || "")
-                .filter(Boolean)
-                .join(", ")}
+                  </TabsContent>
+                </Tabs>
+              )}
             </div>
-            <div>Destination total: {ton(issueDestinationTotal)}</div>
-            <div>Process: {sentenceCaseProcess(selectedSourceBatches[0]?.process)}</div>
-            <RouteNotice messages={routeNotices} />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button className="thumb-bar" onClick={() => void issueChecked()}>
-              {routeNotices.length > 0 ? "Issue anyway" : "Confirm Issue"}
-            </Button>
-            {routeWarning.canMute && (
-              <Button variant="secondary" onClick={() => void issueChecked(true)}>
-                {"Issue & don't warn again for this batch"}
+          </>
+        )}
+        {mismatchGuard.dialog}
+        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{w("Confirm Issue to Cooker")}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2 text-sm">
+              <div>Source total: {ton(issueSourceTotal)}</div>
+              <div>
+                Source: {selectedSourceSilos.map((silo: any) => silo.name).join(", ") || "—"}
+              </div>
+              <div>
+                {w("Cooker")}:{" "}
+                {[cookerId, ...Object.keys(extraCookers)]
+                  .map((id) => cookers.find((item: any) => String(item.id) === id)?.name || "")
+                  .filter(Boolean)
+                  .join(", ")}
+              </div>
+              <div>Destination total: {ton(issueDestinationTotal)}</div>
+              <div>Process: {sentenceCaseProcess(selectedSourceBatches[0]?.process)}</div>
+              <RouteNotice messages={routeNotices} />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+                Cancel
               </Button>
+              <Button className="thumb-bar" onClick={() => void issueChecked()}>
+                {routeNotices.length > 0 ? "Issue anyway" : "Confirm Issue"}
+              </Button>
+              {routeWarning.canMute && (
+                <Button variant="secondary" onClick={() => void issueChecked(true)}>
+                  {"Issue & don't warn again for this batch"}
+                </Button>
+              )}
+            </DialogFooter>
+            {routeWarning.canMute && (
+              <p className="text-xs text-muted-foreground">
+                Turning the warnings off for this batch alerts the Owner.
+              </p>
             )}
-          </DialogFooter>
-          {routeWarning.canMute && (
-            <p className="text-xs text-muted-foreground">
-              Turning the warnings off for this batch alerts the Owner.
-            </p>
-          )}
-        </DialogContent>
-      </Dialog>
-      <CookerAnalysisDialog
-        open={Boolean(analysisBatch)}
-        onOpenChange={(open) => {
-          if (!open) setAnalysisBatch(null);
-        }}
-        cookerBatch={analysisBatch}
-        initialStage={
-          analysisBatch && !analysisBatch.beforeOnly && !analysisBatch.plantBatchId ? "after" : "before"
-        }
-        isSaving={isSavingAnalysis}
-        onSave={saveAnalysis}
-      />
-    </TabsShell>
+          </DialogContent>
+        </Dialog>
+        <CookerAnalysisDialog
+          open={Boolean(analysisBatch)}
+          onOpenChange={(open) => {
+            if (!open) setAnalysisBatch(null);
+          }}
+          cookerBatch={analysisBatch}
+          initialStage={
+            analysisBatch && !analysisBatch.beforeOnly && !analysisBatch.plantBatchId
+              ? "after"
+              : "before"
+          }
+          isSaving={isSavingAnalysis}
+          onSave={saveAnalysis}
+        />
+      </TabsShell>
     </CookerEquipmentContext.Provider>
   );
 }

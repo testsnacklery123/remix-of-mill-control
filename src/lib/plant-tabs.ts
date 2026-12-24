@@ -2,21 +2,33 @@
 // Boilers, each with the same three steps (issue, run, unload).
 
 export const PLANT_SECTIONS = [
-  { id: "dryers", label: "Dryers", steps: [
-    { tab: "issue", label: "Issue" },
-    { tab: "dry", label: "Dry" },
-    { tab: "unload", label: "Unload" },
-  ] },
-  { id: "cookers", label: "Cookers", steps: [
-    { tab: "issue-to-cooker", label: "Issue" },
-    { tab: "cooker", label: "Cooker" },
-    { tab: "cooker-unload", label: "Unload" },
-  ] },
-  { id: "boilers", label: "Boilers", steps: [
-    { tab: "issue-to-boiler", label: "Issue" },
-    { tab: "boiler", label: "Boiler" },
-    { tab: "boiler-unload", label: "Unload" },
-  ] },
+  {
+    id: "dryers",
+    label: "Dryers",
+    steps: [
+      { tab: "issue", label: "Issue" },
+      { tab: "dry", label: "Dry" },
+      { tab: "unload", label: "Unload" },
+    ],
+  },
+  {
+    id: "cookers",
+    label: "Cookers",
+    steps: [
+      { tab: "issue-to-cooker", label: "Issue" },
+      { tab: "cooker", label: "Cooker" },
+      { tab: "cooker-unload", label: "Unload" },
+    ],
+  },
+  {
+    id: "boilers",
+    label: "Boilers",
+    steps: [
+      { tab: "issue-to-boiler", label: "Issue" },
+      { tab: "boiler", label: "Boiler" },
+      { tab: "boiler-unload", label: "Unload" },
+    ],
+  },
 ] as const;
 
 export type PlantSection = (typeof PLANT_SECTIONS)[number];

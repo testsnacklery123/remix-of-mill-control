@@ -101,11 +101,9 @@ export async function encryptPushPayload(target: PushTarget, payload: string) {
     false,
     [],
   );
-  const serverPair = (await crypto.subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveBits"],
-  )) as CryptoKeyPair;
+  const serverPair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveBits",
+  ])) as CryptoKeyPair;
   const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", serverPair.publicKey));
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: clientKey }, serverPair.privateKey, 256),
@@ -118,7 +116,12 @@ export async function encryptPushPayload(target: PushTarget, payload: string) {
     32,
   );
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const contentKey = await hkdf(salt, keyMaterial, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
+  const contentKey = await hkdf(
+    salt,
+    keyMaterial,
+    encoder.encode("Content-Encoding: aes128gcm\0"),
+    16,
+  );
   const nonce = await hkdf(salt, keyMaterial, encoder.encode("Content-Encoding: nonce\0"), 12);
 
   const aesKey = await crypto.subtle.importKey("raw", contentKey, "AES-GCM", false, ["encrypt"]);

@@ -28,7 +28,9 @@ export async function routeNoticesFor(
   const messages: string[] = [];
   const noticed: RouteSource[] = [];
   let muted: string[] = [];
-  const ids = routeBatchIds(sources.filter((source) => processPlan(source.process).route.length > 0));
+  const ids = routeBatchIds(
+    sources.filter((source) => processPlan(source.process).route.length > 0),
+  );
   if (ids.length > 0) {
     try {
       const { data, error } = await supabase.rpc("route_muted_batches", { p_batch_ids: ids });

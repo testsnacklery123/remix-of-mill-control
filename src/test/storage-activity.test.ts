@@ -23,9 +23,9 @@ describe("dryer activity display status", () => {
   });
 
   it("shows Unloading while an unload is pending", () => {
-    expect(
-      getDryerActivityDisplayStatus({ ...base, activityStatus: "unloading" }).status,
-    ).toBe("Unloading");
+    expect(getDryerActivityDisplayStatus({ ...base, activityStatus: "unloading" }).status).toBe(
+      "Unloading",
+    );
   });
 
   it("keeps a running dryer labeled Drying", () => {
@@ -54,7 +54,9 @@ describe("what a storage card says about a place", () => {
     expect(isStorageLocationHolding("Drying", null)).toBe(false);
     expect(busyReason({ activity: "Empty" })).toBeNull();
     expect(busyReason({ activity: "drying" })).toBe("Drying");
-    expect(busyReason({ activity: "holding", lockWorkflow: "issue_to_dryer" })).toBe("Issue to dryer");
+    expect(busyReason({ activity: "holding", lockWorkflow: "issue_to_dryer" })).toBe(
+      "Issue to dryer",
+    );
   });
 
   it("works out the room left in a place", () => {

@@ -17,7 +17,7 @@ export interface SearchConfig {
  */
 export function filterBySearch<T extends Record<string, any>>(
   data: T[],
-  search: SearchConfig
+  search: SearchConfig,
 ): T[] {
   if (!search.query) return data;
 
@@ -26,17 +26,14 @@ export function filterBySearch<T extends Record<string, any>>(
     search.fields.some((field) => {
       const value = getNestedValue(item, field);
       return String(value).toLowerCase().includes(q);
-    })
+    }),
   );
 }
 
 /**
  * Sort data by a specific key
  */
-export function sortByKey<T extends Record<string, any>>(
-  data: T[],
-  sort: SortConfig
-): T[] {
+export function sortByKey<T extends Record<string, any>>(data: T[], sort: SortConfig): T[] {
   if (!sort.key || !sort.direction) return data;
 
   return [...data].sort((a, b) => {
@@ -78,7 +75,7 @@ export function getNestedValue(obj: any, path: string): any {
 export function paginate<T>(
   data: T[],
   page: number,
-  pageSize: number
+  pageSize: number,
 ): { items: T[]; total: number; totalPages: number } {
   const total = data.length;
   const totalPages = Math.ceil(total / pageSize);

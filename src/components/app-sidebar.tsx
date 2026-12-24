@@ -1,17 +1,46 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { ManageAccountButton, SignOutButton } from "@lovable.dev/lovable-auth-js";
+import { toast } from "sonner";
+import { lovable } from "@/integrations/lovable-client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  LayoutDashboard, Truck, Package, ShoppingCart, Factory, Boxes,
-  Send, IndianRupee, Wallet, Landmark, Receipt, FileBarChart,
-  Building2, Users, UserCog, LogOut, Wheat, ChevronRight, BellRing,
-  Warehouse, UserCheck, Settings,
+  LayoutDashboard,
+  Truck,
+  Package,
+  ShoppingCart,
+  Factory,
+  Boxes,
+  Send,
+  IndianRupee,
+  Wallet,
+  Landmark,
+  Receipt,
+  FileBarChart,
+  Building2,
+  Users,
+  UserCog,
+  LogOut,
+  Wheat,
+  ChevronRight,
+  BellRing,
+  Warehouse,
+  UserCheck,
+  Settings,
 } from "lucide-react";
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/lib/db";
 import type { AppRole } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/format";
 import { usePendingCounts } from "@/lib/pending-counts";
@@ -22,47 +51,64 @@ type Item = { title: string; to: string; icon: any; external?: boolean };
 type Group = { label: string; items: Item[] };
 
 const groups: Group[] = [
-  { label: "Overview", items: [
-    { title: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
-    { title: "All Transactions", to: "/transactions", icon: Wallet },
-    { title: "Inventory", to: "/inventory", icon: Boxes },
-  ]},
-  { label: "Operations", items: [    { title: "Paddy Intake", to: "/intake", icon: Truck },
-    { title: "Paddy Batches", to: "/batches", icon: Package },
-    { title: "Production", to: "/production", icon: Factory },
-    { title: "Plant", to: "/plant", icon: Building2 },
-    { title: "Mill", to: "/mill", icon: Factory },
-    { title: "Production Output", to: "/production-output", icon: Factory },
-    { title: "Sales & Dispatch", to: "/sales", icon: Send },
-  ]},
-  { label: "Information", items: [
-    { title: "Input Batches", to: "/input-batches", icon: Boxes },
-    { title: "Silos", to: "/silos", icon: Warehouse },
-  ]},
-  { label: "Finance", items: [
-    { title: "Pending Amounts", to: "/pending-amounts", icon: BellRing },
-    { title: "Batch Payments", to: "/accountant-batches", icon: IndianRupee },
-    { title: "Expenses", to: "/expenses", icon: Receipt },
-    { title: "Collections", to: "/collections", icon: IndianRupee },
-    { title: "Cashbook", to: "/cashbook", icon: Wallet },
-    { title: "Bankbook", to: "/bankbook", icon: Landmark },
-    { title: "Loans", to: "/loans", icon: IndianRupee },
-  ]},
-  { label: "Master & Govt", items: [
-    { title: "Suppliers", to: "/suppliers", icon: Building2 },
-    { title: "Customers", to: "/customers", icon: Users },
-    { title: "Parties", to: "/parties", icon: Users },
-    { title: "Government", to: "/govt-obligations", icon: Landmark },
-  ]},
-  { label: "Reports", items: [
-    { title: "Reports", to: "/reports", icon: FileBarChart },
-  ]},
-  { label: "Admin", items: [
-    { title: "Users & Roles", to: "/users", icon: UserCog },
-    { title: "Attendance", to: "/attendance", icon: UserCheck },
-    { title: "Storage", to: "/storage", icon: Building2 },
-    { title: "Settings", to: "/settings", icon: Settings },
-  ]},
+  {
+    label: "Overview",
+    items: [
+      { title: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+      { title: "All Transactions", to: "/transactions", icon: Wallet },
+      { title: "Inventory", to: "/inventory", icon: Boxes },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { title: "Paddy Intake", to: "/intake", icon: Truck },
+      { title: "Paddy Batches", to: "/batches", icon: Package },
+      { title: "Production", to: "/production", icon: Factory },
+      { title: "Plant", to: "/plant", icon: Building2 },
+      { title: "Mill", to: "/mill", icon: Factory },
+      { title: "Production Output", to: "/production-output", icon: Factory },
+      { title: "Sales & Dispatch", to: "/sales", icon: Send },
+    ],
+  },
+  {
+    label: "Information",
+    items: [
+      { title: "Input Batches", to: "/input-batches", icon: Boxes },
+      { title: "Silos", to: "/silos", icon: Warehouse },
+    ],
+  },
+  {
+    label: "Finance",
+    items: [
+      { title: "Pending Amounts", to: "/pending-amounts", icon: BellRing },
+      { title: "Batch Payments", to: "/accountant-batches", icon: IndianRupee },
+      { title: "Expenses", to: "/expenses", icon: Receipt },
+      { title: "Collections", to: "/collections", icon: IndianRupee },
+      { title: "Cashbook", to: "/cashbook", icon: Wallet },
+      { title: "Bankbook", to: "/bankbook", icon: Landmark },
+      { title: "Loans", to: "/loans", icon: IndianRupee },
+    ],
+  },
+  {
+    label: "Master & Govt",
+    items: [
+      { title: "Suppliers", to: "/suppliers", icon: Building2 },
+      { title: "Customers", to: "/customers", icon: Users },
+      { title: "Parties", to: "/parties", icon: Users },
+      { title: "Government", to: "/govt-obligations", icon: Landmark },
+    ],
+  },
+  { label: "Reports", items: [{ title: "Reports", to: "/reports", icon: FileBarChart }] },
+  {
+    label: "Admin",
+    items: [
+      { title: "Users & Roles", to: "/users", icon: UserCog },
+      { title: "Attendance", to: "/attendance", icon: UserCheck },
+      { title: "Storage", to: "/storage", icon: Building2 },
+      { title: "Settings", to: "/settings", icon: Settings },
+    ],
+  },
 ];
 
 export function AppSidebar({
@@ -72,9 +118,8 @@ export function AppSidebar({
   roles: AppRole[];
   allowedTabs: AppTabPath[];
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
@@ -84,12 +129,14 @@ export function AppSidebar({
   const pending = usePendingCounts();
   const pendingTotal = showPending ? (pending.data?.total ?? 0) : 0;
 
-  async function signOut() {
+  const router = useRouter();
+  const { data: session } = lovable.auth.useSession();
+  const signedInAs = session?.user.name || session?.user.email || "";
+
+  function afterSignOut() {
     localStorage.removeItem("mill.activeRole");
-    await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
-    await navigate({ to: "/auth", replace: true });
+    void router.invalidate();
   }
 
   return (
@@ -136,19 +183,30 @@ export function AppSidebar({
                       <SidebarMenuItem key={it.to}>
                         <SidebarMenuButton asChild isActive={active}>
                           {it.external ? (
-                            <a href={it.to} target="_blank" rel="noopener noreferrer" {...commonProps}>
+                            <a
+                              href={it.to}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              {...commonProps}
+                            >
                               <it.icon className="h-4 w-4 shrink-0" />
                               <span className="truncate">{t(it.title)}</span>
-                              {active && !collapsed && it.to !== "/pending-amounts" && <ChevronRight className="ml-auto h-3 w-3 opacity-50" />}
+                              {active && !collapsed && it.to !== "/pending-amounts" && (
+                                <ChevronRight className="ml-auto h-3 w-3 opacity-50" />
+                              )}
                             </a>
                           ) : (
                             <Link to={it.to as any} {...commonProps}>
                               <it.icon className="h-4 w-4 shrink-0" />
                               <span className="truncate">{t(it.title)}</span>
                               {it.to === "/pending-amounts" && pendingTotal > 0 && !collapsed && (
-                                <Badge variant="destructive" className="ml-auto h-5 px-1.5">{pendingTotal}</Badge>
+                                <Badge variant="destructive" className="ml-auto h-5 px-1.5">
+                                  {pendingTotal}
+                                </Badge>
                               )}
-                              {active && !collapsed && it.to !== "/pending-amounts" && <ChevronRight className="ml-auto h-3 w-3 opacity-50" />}
+                              {active && !collapsed && it.to !== "/pending-amounts" && (
+                                <ChevronRight className="ml-auto h-3 w-3 opacity-50" />
+                              )}
                             </Link>
                           )}
                         </SidebarMenuButton>
@@ -163,11 +221,37 @@ export function AppSidebar({
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>
+          {signedInAs ? (
+            <SidebarMenuItem>
+              <div className="truncate px-2 py-1 text-xs text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
+                {signedInAs}
+              </div>
+            </SidebarMenuItem>
+          ) : null}
           <SidebarMenuItem>
-            <SidebarMenuButton onClick={signOut}>
-              <LogOut className="h-4 w-4" />
-              <span>{t("Sign out")}</span>
-            </SidebarMenuButton>
+            <ManageAccountButton
+              client={lovable.auth}
+              locale={language}
+              onError={(error) => toast.error(error.message)}
+            >
+              <SidebarMenuButton>
+                <UserCog className="h-4 w-4" />
+                <span>{t("Manage account")}</span>
+              </SidebarMenuButton>
+            </ManageAccountButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SignOutButton
+              client={lovable.auth}
+              callbackURL="/"
+              onSignedOut={afterSignOut}
+              onError={(error) => toast.error(error.message)}
+            >
+              <SidebarMenuButton>
+                <LogOut className="h-4 w-4" />
+                <span>{t("Sign out")}</span>
+              </SidebarMenuButton>
+            </SignOutButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

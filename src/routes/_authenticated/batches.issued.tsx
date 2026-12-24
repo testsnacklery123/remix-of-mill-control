@@ -5,8 +5,21 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ton, fmtDateTime, sentenceCaseProcess } from "@/lib/format";
 import { Card } from "@/components/ui/card";
@@ -36,7 +49,9 @@ function IssuedBatchesPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("paddy_issued_for_production")
-        .select("*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(created_at)")
+        .select(
+          "*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(created_at)",
+        )
         .order("issued_at", { ascending: false });
       return data ?? [];
     },
@@ -83,7 +98,10 @@ function IssuedBatchesPage() {
       productionRuns.forEach((run: any) => {
         const runCreatedAt = run?.created_at;
         if (runCreatedAt) {
-          if (!existing.productionIssuedAt || new Date(runCreatedAt) < new Date(existing.productionIssuedAt)) {
+          if (
+            !existing.productionIssuedAt ||
+            new Date(runCreatedAt) < new Date(existing.productionIssuedAt)
+          ) {
             existing.productionIssuedAt = runCreatedAt;
           }
         }
@@ -104,7 +122,9 @@ function IssuedBatchesPage() {
     <div className="max-w-7xl mx-auto">
       <PageHeader
         title={t("Issued Batches")}
-        description={t("View input batches issued to the production manager. Click the info icon to inspect batch details.")}
+        description={t(
+          "View input batches issued to the production manager. Click the info icon to inspect batch details.",
+        )}
       />
 
       <Card className="overflow-x-auto">
@@ -124,7 +144,9 @@ function IssuedBatchesPage() {
               <TableRow key={`${item.issueName}-${item.process}`} className="hover:bg-muted/40">
                 <TableCell className="font-medium flex flex-col gap-1">
                   <div>{item.issueName}</div>
-                  <div className="text-xs text-muted-foreground">{t("Process:")}{' '}{item.process ? sentenceCaseProcess(item.process) : "—"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Process:")} {item.process ? sentenceCaseProcess(item.process) : "—"}
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
@@ -146,22 +168,34 @@ function IssuedBatchesPage() {
                   {item.lots && item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground space-y-1">
-                  {item.issuedAt ? <div>{`Issued to production manager: ${fmtDateTime(new Date(item.issuedAt))}`}</div> : "—"}
-                  {item.productionIssuedAt ? <div>{`Issued to production: ${fmtDateTime(new Date(item.productionIssuedAt))}`}</div> : null}
+                  {item.issuedAt ? (
+                    <div>{`Issued to production manager: ${fmtDateTime(new Date(item.issuedAt))}`}</div>
+                  ) : (
+                    "—"
+                  )}
+                  {item.productionIssuedAt ? (
+                    <div>{`Issued to production: ${fmtDateTime(new Date(item.productionIssuedAt))}`}</div>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}
             {groupedInputBatches.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="text-center text-muted-foreground py-6 text-sm">
-                  {t("No input batches have been issued to the production manager yet.")}</TableCell>
+                  {t("No input batches have been issued to the production manager yet.")}
+                </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </Card>
 
-      <Dialog open={Boolean(selectedBatchInfo)} onOpenChange={(open) => { if (!open) setSelectedBatchInfo(null); }}>
+      <Dialog
+        open={Boolean(selectedBatchInfo)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedBatchInfo(null);
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("Input Batch Info")}</DialogTitle>
@@ -170,10 +204,21 @@ function IssuedBatchesPage() {
             <div className="space-y-4">
               <div className="rounded-lg border border-border bg-muted/30 p-4">
                 <div className="text-sm font-semibold">{selectedBatchInfo.issueName}</div>
-                <div className="text-xs text-muted-foreground">{selectedBatchInfo.batchCount} {' '}{t("paddy batch")}{selectedBatchInfo.batchCount === 1 ? "" : "es"} {' '}{t("issued")}</div>
-                <div className="text-xs text-muted-foreground">{t("Issued to production manager:")}{' '}{selectedBatchInfo.issuedAt ? fmtDateTime(new Date(selectedBatchInfo.issuedAt)) : "—"}</div>
+                <div className="text-xs text-muted-foreground">
+                  {selectedBatchInfo.batchCount} {t("paddy batch")}
+                  {selectedBatchInfo.batchCount === 1 ? "" : "es"} {t("issued")}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {t("Issued to production manager:")}{" "}
+                  {selectedBatchInfo.issuedAt
+                    ? fmtDateTime(new Date(selectedBatchInfo.issuedAt))
+                    : "—"}
+                </div>
                 {selectedBatchInfo.productionIssuedAt && (
-                  <div className="text-xs text-muted-foreground">{t("Issued to production:")}{' '}{fmtDateTime(new Date(selectedBatchInfo.productionIssuedAt))}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Issued to production:")}{" "}
+                    {fmtDateTime(new Date(selectedBatchInfo.productionIssuedAt))}
+                  </div>
                 )}
               </div>
               <div className="space-y-3">
@@ -187,12 +232,20 @@ function IssuedBatchesPage() {
                       onClick={() => {
                         if (batchId) {
                           setSelectedBatchInfo(null);
-                          navigate({ to: "/batches/$batchId", params: { batchId: String(batchId) } });
+                          navigate({
+                            to: "/batches/$batchId",
+                            params: { batchId: String(batchId) },
+                          });
                         }
                       }}
                     >
-                      <div className="text-sm font-medium">{t("Batch:")}{' '}{item.paddy_batches?.batch_number || "—"}{item.paddy_batches ? ` (Lot No. ${formatLot(item)})` : ""}</div>
-                      <div className="text-sm text-muted-foreground">{t("Quantity issued:")}{' '}{ton(Number(item.issued_qty || 0))}</div>
+                      <div className="text-sm font-medium">
+                        {t("Batch:")} {item.paddy_batches?.batch_number || "—"}
+                        {item.paddy_batches ? ` (Lot No. ${formatLot(item)})` : ""}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {t("Quantity issued:")} {ton(Number(item.issued_qty || 0))}
+                      </div>
                     </button>
                   );
                 })}
@@ -202,7 +255,9 @@ function IssuedBatchesPage() {
             <div className="text-sm text-muted-foreground">{t("No input batch selected.")}</div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedBatchInfo(null)}>{t("Close")}</Button>
+            <Button variant="outline" onClick={() => setSelectedBatchInfo(null)}>
+              {t("Close")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

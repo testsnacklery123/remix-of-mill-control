@@ -36,7 +36,10 @@ describe("one source split over several destinations", () => {
       [50, 50],
     );
     expect(parts.map((rows) => rows.map((row) => [row.source_batch_id, row.quantity]))).toEqual([
-      [["a", 40], ["b", 10]],
+      [
+        ["a", 40],
+        ["b", 10],
+      ],
       [["b", 50]],
     ]);
   });

@@ -8,13 +8,16 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/lib/language";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable-client";
+import { loadSession } from "@/integrations/auth/session";
 
 const APP_NAME = "Rice Mill Operations";
 const APP_DESCRIPTION =
@@ -98,6 +101,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async () => ({ session: await loadSession() }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -107,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
       { name: "description", content: APP_DESCRIPTION },
-            { property: "og:title", content: APP_NAME },
+      { property: "og:title", content: APP_NAME },
       { property: "og:description", content: APP_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -160,17 +165,18 @@ function RootComponent() {
     return () => document.removeEventListener("wheel", onWheel, { capture: true });
   }, []);
 
+  const session = Route.useRouteContext().session;
+  const { data: liveSession } = lovable.auth.useSession();
+  const userId = liveSession?.user.id ?? null;
+
   // Sign-in and sign-out change what every screen may show.
+  const previousUserId = useRef(userId);
   useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      void router.invalidate();
-      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
-    });
-    return () => subscription.unsubscribe();
-  }, [queryClient, router]);
+    if (previousUserId.current === userId) return;
+    previousUserId.current = userId;
+    void router.invalidate();
+    if (userId) void queryClient.invalidateQueries();
+  }, [queryClient, router, userId]);
 
   // Live silo, dryer and cooker status for signed-in staff.
   useEffect(() => {
@@ -199,24 +205,20 @@ function RootComponent() {
         )
         .subscribe();
     };
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) start();
-      else stop();
-    });
+    if (userId) start();
     return () => {
-      subscription.unsubscribe();
       clearTimeout(timer);
       stop();
     };
-  }, [queryClient]);
+  }, [queryClient, userId]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+        <AuthSessionProvider client={lovable.auth} session={session}>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </AuthSessionProvider>
         <Toaster richColors position="top-right" />
       </LanguageProvider>
     </QueryClientProvider>

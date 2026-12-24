@@ -22,7 +22,9 @@ export function getDryerActivityDisplayStatus(input: {
 }): DryerActivityDisplayStatus {
   if (input.isRunning) return { status: "Drying", color: "text-emerald-700" };
 
-  const activityStatus = String(input.activityStatus ?? "").trim().toLowerCase();
+  const activityStatus = String(input.activityStatus ?? "")
+    .trim()
+    .toLowerCase();
   if (activityStatus === "loading") return { status: "Loading", color: "text-blue-700" };
   if (activityStatus === "unloading" || input.hasActiveUnload) {
     return { status: "Unloading", color: "text-orange-700" };

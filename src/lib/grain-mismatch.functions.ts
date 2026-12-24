@@ -8,7 +8,9 @@ const lotSchema = z.object({
   variety: z.string().max(80),
   process: z.string().max(80),
   done: z
-    .array(z.object({ step: z.enum(["dry", "boil", "steam"]), seconds: z.number().min(0).max(1e8) }))
+    .array(
+      z.object({ step: z.enum(["dry", "boil", "steam"]), seconds: z.number().min(0).max(1e8) }),
+    )
     .max(40)
     .nullable(),
 });
@@ -17,7 +19,10 @@ const reportSchema = z.object({
   movement: z.string().min(1).max(60),
   destinationId: z.string().uuid().nullable(),
   destinationName: z.string().min(1).max(80),
-  kinds: z.array(z.enum(["variety", "process", "process_done"])).min(1).max(3),
+  kinds: z
+    .array(z.enum(["variety", "process", "process_done"]))
+    .min(1)
+    .max(3),
   inside: z.array(lotSchema).min(1).max(20),
   incoming: z.array(lotSchema).min(1).max(20),
 });

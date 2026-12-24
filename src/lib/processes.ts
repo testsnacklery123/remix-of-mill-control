@@ -57,11 +57,56 @@ export const PROCESS_LIMIT = 12;
 export const PROCESS_NAME_MAX = 30;
 
 export const DEFAULT_PROCESSES: MillProcess[] = [
-  { key: "raw rice", name: "Raw rice", sortOrder: 1, active: true, aliases: ["raw"], route: [], routeTimes: [], firstDryOptional: false },
-  { key: "steam rice", name: "Steam rice", sortOrder: 2, active: true, aliases: ["steam"], route: [], routeTimes: [], firstDryOptional: false },
-  { key: "boiled", name: "Boiled", sortOrder: 3, active: true, aliases: ["full boiled"], route: [], routeTimes: [], firstDryOptional: false },
-  { key: "half boiled", name: "Half boiled", sortOrder: 4, active: true, aliases: [], route: [], routeTimes: [], firstDryOptional: false },
-  { key: "double boiled", name: "Double boiled", sortOrder: 5, active: true, aliases: [], route: [], routeTimes: [], firstDryOptional: false },
+  {
+    key: "raw rice",
+    name: "Raw rice",
+    sortOrder: 1,
+    active: true,
+    aliases: ["raw"],
+    route: [],
+    routeTimes: [],
+    firstDryOptional: false,
+  },
+  {
+    key: "steam rice",
+    name: "Steam rice",
+    sortOrder: 2,
+    active: true,
+    aliases: ["steam"],
+    route: [],
+    routeTimes: [],
+    firstDryOptional: false,
+  },
+  {
+    key: "boiled",
+    name: "Boiled",
+    sortOrder: 3,
+    active: true,
+    aliases: ["full boiled"],
+    route: [],
+    routeTimes: [],
+    firstDryOptional: false,
+  },
+  {
+    key: "half boiled",
+    name: "Half boiled",
+    sortOrder: 4,
+    active: true,
+    aliases: [],
+    route: [],
+    routeTimes: [],
+    firstDryOptional: false,
+  },
+  {
+    key: "double boiled",
+    name: "Double boiled",
+    sortOrder: 5,
+    active: true,
+    aliases: [],
+    route: [],
+    routeTimes: [],
+    firstDryOptional: false,
+  },
 ];
 
 /** "Half-Boiled", "half_boiled" and " half  boiled " are the same text. */
@@ -121,7 +166,9 @@ export function activeProcesses(list: MillProcess[] = current.list): MillProcess
   return active.length > 0 ? active : list.slice(0, 1);
 }
 
-export function processOptions(list: MillProcess[] = current.list): Array<{ value: string; label: string }> {
+export function processOptions(
+  list: MillProcess[] = current.list,
+): Array<{ value: string; label: string }> {
   return activeProcesses(list).map((process) => ({ value: process.key, label: process.name }));
 }
 
@@ -161,7 +208,11 @@ export function processRoute(value: unknown): ProcessStep[] {
 export function processPlan(value: unknown): RoutePlan {
   const process = findProcess(current.list, value);
   if (!process || process.route.length === 0) return NO_PLAN;
-  return { route: process.route, times: process.routeTimes, firstDryOptional: process.firstDryOptional };
+  return {
+    route: process.route,
+    times: process.routeTimes,
+    firstDryOptional: process.firstDryOptional,
+  };
 }
 
 /**
@@ -200,7 +251,9 @@ export function minutesText(minutes: number): string {
 
 /** "45m ± 15m"; just "45m" when no difference is allowed. */
 export function stepTimeText(time: StepTime): string {
-  return time.tolerance > 0 ? `${minutesText(time.minutes)} ± ${minutesText(time.tolerance)}` : minutesText(time.minutes);
+  return time.tolerance > 0
+    ? `${minutesText(time.minutes)} ± ${minutesText(time.tolerance)}`
+    : minutesText(time.minutes);
 }
 
 /** "Cooker (45m ± 15m) → Dryer": the planned route with the times the mill set. */
@@ -217,7 +270,11 @@ export function planText(plan: RoutePlan): string {
  * How many of the steps done so far are the optional first drying: the dryings at
  * the very start, when the mill allows them and the route starts somewhere else.
  */
-export function firstDryCount(route: ProcessStep[], done: ProcessStep[], firstDryOptional: boolean): number {
+export function firstDryCount(
+  route: ProcessStep[],
+  done: ProcessStep[],
+  firstDryOptional: boolean,
+): number {
   if (!firstDryOptional || route.length === 0 || route[0] === "dry") return 0;
   let count = 0;
   while (done[count] === "dry") count += 1;
@@ -295,7 +352,11 @@ export function routeNotice(
 }
 
 /** The notice as a sentence for the person about to issue the batch. */
-export function routeNoticeText(processName: string, notice: RouteNotice, next: ProcessStep): string {
+export function routeNoticeText(
+  processName: string,
+  notice: RouteNotice,
+  next: ProcessStep,
+): string {
   const equipment = STEP_EQUIPMENT[next];
   if (notice.kind === "not-planned")
     return `The planned route for ${processName} has no ${equipment} step.`;
@@ -340,17 +401,25 @@ export function routeReview(plan: RoutePlan, runs: DoneStepRun[]): RouteReviewIt
   const matched = matchRoute(plan.route, steps.slice(early));
   return runs.map((run, index) => {
     const firstDry = index < early;
-    const extra = !firstDry && routeNotice(plan.route, steps.slice(0, index), run.step, plan.firstDryOptional) !== null;
+    const extra =
+      !firstDry &&
+      routeNotice(plan.route, steps.slice(0, index), run.step, plan.firstDryOptional) !== null;
     const at = firstDry || extra ? null : (matched[index - early] ?? null);
     const planned = at === null ? null : (plan.times[at] ?? null);
     const offTime =
-      planned !== null && run.finished && Math.abs(run.seconds - planned.minutes * 60) > planned.tolerance * 60;
+      planned !== null &&
+      run.finished &&
+      Math.abs(run.seconds - planned.minutes * 60) > planned.tolerance * 60;
     return { step: run.step, seconds: run.seconds, firstDry, extra, planned, offTime };
   });
 }
 
 /** One sentence for each finished step that ran outside its planned time. */
-export function routeTimeNotes(processName: string, plan: RoutePlan, runs: DoneStepRun[]): string[] {
+export function routeTimeNotes(
+  processName: string,
+  plan: RoutePlan,
+  runs: DoneStepRun[],
+): string[] {
   return routeReview(plan, runs)
     .filter((item) => item.offTime && item.planned)
     .map(
@@ -394,9 +463,7 @@ export function doneRuns(stages: DoneStage[]): DoneStepRun[] {
     });
 }
 
-export type ProcessEditResult =
-  | { ok: true; process: MillProcess }
-  | { ok: false; error: string };
+export type ProcessEditResult = { ok: true; process: MillProcess } | { ok: false; error: string };
 
 function cleanName(input: string): string {
   return input.trim().replace(/\s+/g, " ");
@@ -406,17 +473,30 @@ function cleanName(input: string): string {
 export function addProcess(list: MillProcess[], input: string): ProcessEditResult {
   const name = cleanName(input);
   if (!name) return { ok: false, error: "Type a name for the process." };
-  if (name.length > PROCESS_NAME_MAX) return { ok: false, error: "Use a shorter name (30 letters at most)." };
-  if (list.length >= PROCESS_LIMIT) return { ok: false, error: "Only 12 processes fit. Rename one you no longer use." };
-  if (findProcess(list, name)) return { ok: false, error: "A process with this name already exists." };
+  if (name.length > PROCESS_NAME_MAX)
+    return { ok: false, error: "Use a shorter name (30 letters at most)." };
+  if (list.length >= PROCESS_LIMIT)
+    return { ok: false, error: "Only 12 processes fit. Rename one you no longer use." };
+  if (findProcess(list, name))
+    return { ok: false, error: "A process with this name already exists." };
   const sortOrder = list.reduce((max, process) => Math.max(max, process.sortOrder), 0) + 1;
   return {
     ok: true,
-    process: { key: processToken(name), name, sortOrder, active: true, aliases: [], route: [], routeTimes: [], firstDryOptional: false },
+    process: {
+      key: processToken(name),
+      name,
+      sortOrder,
+      active: true,
+      aliases: [],
+      route: [],
+      routeTimes: [],
+      firstDryOptional: false,
+    },
   };
 }
 
-export const PROCESS_LOCKED = "This process has records against it, so it cannot be renamed or deleted.";
+export const PROCESS_LOCKED =
+  "This process has records against it, so it cannot be renamed or deleted.";
 
 /**
  * Renames a process; its saved value stays, and the old name still finds it.
@@ -433,12 +513,16 @@ export function renameProcess(
   if (records > 0) return { ok: false, error: PROCESS_LOCKED };
   const name = cleanName(input);
   if (!name) return { ok: false, error: "Type a name for the process." };
-  if (name.length > PROCESS_NAME_MAX) return { ok: false, error: "Use a shorter name (30 letters at most)." };
+  if (name.length > PROCESS_NAME_MAX)
+    return { ok: false, error: "Use a shorter name (30 letters at most)." };
   const clash = findProcess(list, name);
-  if (clash && clash.key !== key) return { ok: false, error: "A process with this name already exists." };
+  if (clash && clash.key !== key)
+    return { ok: false, error: "A process with this name already exists." };
   const oldToken = processToken(process.name);
   const aliases =
-    oldToken === processToken(name) || oldToken === process.key || process.aliases.includes(oldToken)
+    oldToken === processToken(name) ||
+    oldToken === process.key ||
+    process.aliases.includes(oldToken)
       ? process.aliases
       : [...process.aliases, oldToken];
   return { ok: true, process: { ...process, name, aliases } };
@@ -448,7 +532,11 @@ export function renameProcess(
  * Whether a process may be deleted: only when nothing is recorded against it, and
  * never the last one. A process with records is switched off instead.
  */
-export function deleteProcess(list: MillProcess[], key: string, records: number): ProcessEditResult {
+export function deleteProcess(
+  list: MillProcess[],
+  key: string,
+  records: number,
+): ProcessEditResult {
   const process = list.find((entry) => entry.key === key);
   if (!process) return { ok: false, error: "This process no longer exists." };
   if (records > 0) return { ok: false, error: PROCESS_LOCKED };

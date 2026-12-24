@@ -53,8 +53,8 @@
 :root {
   --radius: 0.625rem;
 
-  --background: oklch(0.98 0.012 95);          /* warm cream #F5F1E8 */
-  --foreground: oklch(0.22 0.03 150);          /* near-black green */
+  --background: oklch(0.98 0.012 95); /* warm cream #F5F1E8 */
+  --foreground: oklch(0.22 0.03 150); /* near-black green */
 
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.22 0.03 150);
@@ -62,17 +62,17 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.03 150);
 
-  --primary: oklch(0.36 0.06 155);             /* deep field green #1B3A2A */
+  --primary: oklch(0.36 0.06 155); /* deep field green #1B3A2A */
   --primary-foreground: oklch(0.98 0.012 95);
 
-  --secondary: oklch(0.93 0.02 95);            /* warm beige */
-  --secondary-foreground: oklch(0.30 0.05 155);
+  --secondary: oklch(0.93 0.02 95); /* warm beige */
+  --secondary-foreground: oklch(0.3 0.05 155);
 
   --muted: oklch(0.94 0.015 95);
   --muted-foreground: oklch(0.48 0.02 150);
 
-  --accent: oklch(0.74 0.13 75);               /* amber #D4A24C */
-  --accent-foreground: oklch(0.20 0.04 150);
+  --accent: oklch(0.74 0.13 75); /* amber #D4A24C */
+  --accent-foreground: oklch(0.2 0.04 150);
 
   --destructive: oklch(0.58 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
@@ -81,7 +81,7 @@
   --success-foreground: oklch(0.98 0 0);
 
   --warning: oklch(0.74 0.13 75);
-  --warning-foreground: oklch(0.20 0.04 150);
+  --warning-foreground: oklch(0.2 0.04 150);
 
   --border: oklch(0.88 0.018 95);
   --input: oklch(0.92 0.015 95);
@@ -107,14 +107,14 @@
 
   --chart-1: oklch(0.36 0.06 155);
   --chart-2: oklch(0.74 0.13 75);
-  --chart-3: oklch(0.55 0.10 155);
+  --chart-3: oklch(0.55 0.1 155);
   --chart-4: oklch(0.62 0.14 150);
   --chart-5: oklch(0.65 0.08 60);
 
-  --sidebar: oklch(0.20 0.03 150);             /* deepest field green #0F1B12 */
+  --sidebar: oklch(0.2 0.03 150); /* deepest field green #0F1B12 */
   --sidebar-foreground: oklch(0.92 0.015 95);
   --sidebar-primary: oklch(0.74 0.13 75);
-  --sidebar-primary-foreground: oklch(0.20 0.04 150);
+  --sidebar-primary-foreground: oklch(0.2 0.04 150);
   --sidebar-accent: oklch(0.28 0.04 150);
   --sidebar-accent-foreground: oklch(0.98 0.012 95);
   --sidebar-border: oklch(0.28 0.04 150);
@@ -138,12 +138,12 @@
   --accent-foreground: oklch(0.18 0.03 150);
   --destructive: oklch(0.65 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.70 0.15 150);
+  --success: oklch(0.7 0.15 150);
   --success-foreground: oklch(0.15 0.03 150);
   --warning: oklch(0.78 0.13 75);
   --warning-foreground: oklch(0.18 0.03 150);
-  --border: oklch(0.30 0.03 150);
-  --input: oklch(0.30 0.03 150);
+  --border: oklch(0.3 0.03 150);
+  --input: oklch(0.3 0.03 150);
   --ring: oklch(0.74 0.13 75);
 
   /* plant + equipment palette */
@@ -175,17 +175,35 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html, body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-display); }
-  .font-mono, code, kbd, .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-  h1,h2,h3,h4 { letter-spacing: -0.01em; }
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-display);
+  }
+  .font-mono,
+  code,
+  kbd,
+  .tabular-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.01em;
+  }
 
-  input[type=number] {
+  input[type="number"] {
     -moz-appearance: textfield;
   }
 
-  input[type=number]::-webkit-outer-spin-button,
-  input[type=number]::-webkit-inner-spin-button {
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
@@ -196,8 +214,10 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
-  transition: border-color .15s ease;
-  &:hover { border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-border)); }
+  transition: border-color 0.15s ease;
+  &:hover {
+    border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-border));
+  }
 }
 
 /* Primary actions on the mill floor: a thumb-sized bar on phones, unchanged on larger screens. */

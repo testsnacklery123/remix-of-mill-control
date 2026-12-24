@@ -16,7 +16,11 @@ export function sellableRiceLots(entries: readonly InventoryEntry[]): InventoryE
 /** The name a lot is listed and filtered under in Sales. */
 export function saleLotLabel(entry: InventoryEntry): string {
   const label = String(entry.sourceLabel || "").trim();
-  if (label && !["Polishing batch", "Production run", "Drying batch", "Current drying batch"].includes(label)) return label;
+  if (
+    label &&
+    !["Polishing batch", "Production run", "Drying batch", "Current drying batch"].includes(label)
+  )
+    return label;
   const lot = String(entry.lotNumber || "").trim();
   return lot && lot !== "—" ? lot : "—";
 }

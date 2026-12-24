@@ -46,7 +46,9 @@ export function defaultPlacePick(key: PlacePickKey): TransferRule {
 }
 
 export function defaultPlacePicks(): PlacePicks {
-  return Object.fromEntries(PLACE_PICKS.map((entry) => [entry.key, defaultPlacePick(entry.key)])) as PlacePicks;
+  return Object.fromEntries(
+    PLACE_PICKS.map((entry) => [entry.key, defaultPlacePick(entry.key)]),
+  ) as PlacePicks;
 }
 
 /** The saved lists over the defaults; a kind the list cannot use is dropped. */
@@ -56,7 +58,9 @@ export function resolvePlacePicks(rows: readonly TransferRuleRow[] | null | unde
     const pick = pickOf(row.source_type);
     if (!pick) continue;
     picks[pick.key] = {
-      types: placePickKinds(pick.key).filter((type) => (row.destination_types ?? []).includes(type)),
+      types: placePickKinds(pick.key).filter((type) =>
+        (row.destination_types ?? []).includes(type),
+      ),
       excluded: Array.from(new Set((row.excluded_ids ?? []).map(String))),
     };
   }
@@ -69,7 +73,10 @@ export function isPlacePicked(rule: TransferRule, place: Place | null | undefine
   return rule.types.includes(String(place.type ?? "")) && !rule.excluded.includes(String(place.id));
 }
 
-export function pickedPlaces<T extends Place>(rule: TransferRule, places: readonly T[] | null | undefined): T[] {
+export function pickedPlaces<T extends Place>(
+  rule: TransferRule,
+  places: readonly T[] | null | undefined,
+): T[] {
   return (places ?? []).filter((place) => isPlacePicked(rule, place));
 }
 

@@ -47,15 +47,20 @@ export function TransferSideBox({
   const distinct = rows.filter(
     (row, index) =>
       rows.findIndex(
-        (other) => other.variety === row.variety && other.process === row.process && other.done === row.done,
+        (other) =>
+          other.variety === row.variety && other.process === row.process && other.done === row.done,
       ) === index,
   );
 
   return (
     <section className="min-w-0 rounded-md border border-border bg-muted/40 p-3 text-sm">
-      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</div>
+      <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {heading}
+      </div>
       {name === null ? (
-        <p className="mt-1 text-muted-foreground">{t("Choose a destination to see what it holds.")}</p>
+        <p className="mt-1 text-muted-foreground">
+          {t("Choose a destination to see what it holds.")}
+        </p>
       ) : (
         <>
           <div className="mt-1 truncate font-semibold">{name}</div>
@@ -71,7 +76,10 @@ export function TransferSideBox({
           ) : (
             <ul className="mt-2 grid gap-2">
               {distinct.map((row) => (
-                <li key={`${row.variety}|${row.process}|${row.done}`} className="grid gap-0.5 border-t border-border pt-2">
+                <li
+                  key={`${row.variety}|${row.process}|${row.done}`}
+                  className="grid gap-0.5 border-t border-border pt-2"
+                >
                   <div>
                     <span className="text-muted-foreground">{t("Variety")}: </span>
                     {row.variety}

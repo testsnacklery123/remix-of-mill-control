@@ -40,13 +40,27 @@ export const TRANSFER_SOURCES = [
     key: "cooker",
     title: "Cookers",
     where: "Plant — Unload Cooker, and Silos — Unload / Transfer",
-    destinations: ["paddy_silo", "mill_paddy_silo", "godown_silos", "cooker", "rice_silo", "final_rice_silo"],
+    destinations: [
+      "paddy_silo",
+      "mill_paddy_silo",
+      "godown_silos",
+      "cooker",
+      "rice_silo",
+      "final_rice_silo",
+    ],
   },
   {
     key: "boiler",
     title: "Boilers",
     where: "Plant — Unload Boiler, and Silos — Unload / Transfer",
-    destinations: ["paddy_silo", "mill_paddy_silo", "godown_silos", "cooker", "rice_silo", "final_rice_silo"],
+    destinations: [
+      "paddy_silo",
+      "mill_paddy_silo",
+      "godown_silos",
+      "cooker",
+      "rice_silo",
+      "final_rice_silo",
+    ],
   },
   {
     key: "rice_silo",
@@ -115,7 +129,9 @@ export function defaultTransferRules(): TransferRules {
 }
 
 /** The saved lists over the defaults; anything that is not a kind of container is dropped. */
-export function resolveTransferRules(rows: readonly TransferRuleRow[] | null | undefined): TransferRules {
+export function resolveTransferRules(
+  rows: readonly TransferRuleRow[] | null | undefined,
+): TransferRules {
   const rules = defaultTransferRules();
   for (const row of rows ?? []) {
     const source = sourceOf(row.source_type);
@@ -138,7 +154,10 @@ export function isDestinationAllowed(
   // A kind of container Settings has no list for is never narrowed.
   if (!isTransferSource(sourceType)) return true;
   const rule = rules[sourceType];
-  return rule.types.includes(String(destination.type ?? "")) && !rule.excluded.includes(String(destination.id));
+  return (
+    rule.types.includes(String(destination.type ?? "")) &&
+    !rule.excluded.includes(String(destination.id))
+  );
 }
 
 export function allowedDestinations<T extends Place>(
@@ -165,7 +184,9 @@ export function sourcesIntoAny<T extends Place>(
   destinations: readonly Place[] | null | undefined,
 ): T[] {
   return (sources ?? []).filter((source) =>
-    (destinations ?? []).some((destination) => isDestinationAllowed(rules, source.type, destination)),
+    (destinations ?? []).some((destination) =>
+      isDestinationAllowed(rules, source.type, destination),
+    ),
   );
 }
 

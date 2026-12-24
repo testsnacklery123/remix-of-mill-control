@@ -3,7 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 async function handle(request: Request) {
   const { lovable } = await import("@/integrations/lovable.server");
   const routes = lovable.auth.routes();
-  const handler = request.method === "GET" ? routes.server.handlers.GET : routes.server.handlers.POST;
+  const handler =
+    request.method === "GET" ? routes.server.handlers.GET : routes.server.handlers.POST;
   return handler({ request });
 }
 

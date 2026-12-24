@@ -4,7 +4,14 @@ import { planUnload, settleUnload } from "@/lib/direct-to-plant";
 const places = [
   { id: "silo", name: "Silo 1", quantity: 40, capacity: 50 },
   { id: "dryer", name: "Dryer 1", quantity: 0, capacity: 30 },
-  { id: "busy", name: "Silo 2", quantity: 10, capacity: 50, activity_status: "loading", loading_qty_qtl: 40 },
+  {
+    id: "busy",
+    name: "Silo 2",
+    quantity: 10,
+    capacity: 50,
+    activity_status: "loading",
+    loading_qty_qtl: 40,
+  },
 ];
 
 describe("Direct to Plant unloading into several places", () => {

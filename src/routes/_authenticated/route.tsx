@@ -25,10 +25,9 @@ import { useProcesses } from "@/lib/use-processes";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+  beforeLoad: ({ context }) => {
+    if (!context.session) throw redirect({ to: "/auth" });
+    return { user: context.session.user };
   },
   component: AuthedLayout,
 });

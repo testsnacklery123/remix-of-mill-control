@@ -58,7 +58,9 @@ describe("mill processes", () => {
   });
 
   it("hides a switched-off process from pickers but still names old records", () => {
-    setProcesses(DEFAULT_PROCESSES.map((p) => (p.key === "raw rice" ? { ...p, active: false } : p)));
+    setProcesses(
+      DEFAULT_PROCESSES.map((p) => (p.key === "raw rice" ? { ...p, active: false } : p)),
+    );
     expect(processOptions().some((o) => o.value === "raw rice")).toBe(false);
     expect(defaultProcessKey()).toBe("steam rice");
     expect(processLabel("raw rice")).toBe("Raw rice");
@@ -93,11 +95,16 @@ describe("mill processes", () => {
       done: 1,
       planned: 1,
     });
-    expect(routeNotice([...route], ["dry"], "steam")).toEqual({ kind: "out-of-order", expected: "boil" });
+    expect(routeNotice([...route], ["dry"], "steam")).toEqual({
+      kind: "out-of-order",
+      expected: "boil",
+    });
   });
 
   it("marks only the steps outside the plan when comparing planned with done", () => {
-    expect(routeProgress(["dry", "boil", "steam", "dry"], ["dry", "boil", "steam", "steam", "dry"])).toEqual([
+    expect(
+      routeProgress(["dry", "boil", "steam", "dry"], ["dry", "boil", "steam", "steam", "dry"]),
+    ).toEqual([
       { step: "dry", extra: false },
       { step: "boil", extra: false },
       { step: "steam", extra: false },
@@ -110,7 +117,11 @@ describe("mill processes", () => {
     const route = ["steam", "dry"] as const;
     // Without the switch, drying first is out of order and uses up the planned drying.
     expect(routeNotice([...route], [], "dry")).toEqual({ kind: "out-of-order", expected: "steam" });
-    expect(routeNotice([...route], ["dry", "steam"], "dry")).toEqual({ kind: "extra", done: 1, planned: 1 });
+    expect(routeNotice([...route], ["dry", "steam"], "dry")).toEqual({
+      kind: "extra",
+      done: 1,
+      planned: 1,
+    });
     // With it, the first drying raises nothing and the route still runs in full.
     expect(routeNotice([...route], [], "dry", true)).toBeNull();
     expect(routeNotice([...route], ["dry"], "dry", true)).toBeNull();
@@ -129,7 +140,11 @@ describe("mill processes", () => {
       expected: "boil",
     });
     // A route that itself starts with the dryer is not changed by the switch.
-    expect(routeNotice(["dry", "steam"], ["dry"], "dry", true)).toEqual({ kind: "extra", done: 1, planned: 1 });
+    expect(routeNotice(["dry", "steam"], ["dry"], "dry", true)).toEqual({
+      kind: "extra",
+      done: 1,
+      planned: 1,
+    });
   });
 
   it("keeps a planned time only when minutes are given", () => {
@@ -155,7 +170,11 @@ describe("mill processes", () => {
   });
 
   it("raises a time notice only past the allowed difference, and never for a step with no time", () => {
-    const run = (step: "dry" | "steam", minutes: number, finished = true) => ({ step, seconds: minutes * 60, finished });
+    const run = (step: "dry" | "steam", minutes: number, finished = true) => ({
+      step,
+      seconds: minutes * 60,
+      finished,
+    });
     expect(routeTimeNotes("Steam rice", timed, [run("steam", 60), run("dry", 500)])).toEqual([]);
     expect(routeTimeNotes("Steam rice", timed, [run("steam", 30)])).toEqual([]);
     expect(routeTimeNotes("Steam rice", timed, [run("steam", 20)])).toEqual([
@@ -165,7 +184,9 @@ describe("mill processes", () => {
     // Still running: nothing to compare yet.
     expect(routeTimeNotes("Steam rice", timed, [run("steam", 5, false)])).toEqual([]);
     // No times set: the route alone decides.
-    expect(routeTimeNotes("Steam rice", { ...timed, times: [null, null] }, [run("steam", 5)])).toEqual([]);
+    expect(
+      routeTimeNotes("Steam rice", { ...timed, times: [null, null] }, [run("steam", 5)]),
+    ).toEqual([]);
   });
 
   it("does not time the optional first drying against the route's own drying", () => {

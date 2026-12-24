@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { filterLotSuggestions, lotSuggestionLabel, lotSuggestions, type LotRow } from "@/lib/lot-suggestions";
+import {
+  filterLotSuggestions,
+  lotSuggestionLabel,
+  lotSuggestions,
+  type LotRow,
+} from "@/lib/lot-suggestions";
 
 const row = (over: Partial<LotRow>): LotRow => ({
   intakeId: "i",
@@ -32,7 +37,9 @@ describe("lot suggestions for a variety", () => {
       row({ intakeId: "b", lotNumber: " " }),
       row({ intakeId: "c", lotNumber: "4", remainingQtl: 0, unloadCompleted: false }),
     ];
-    expect(lotSuggestions(rows, "Sona", { excludeIntakeId: "self" }).map((s) => s.lot)).toEqual(["4"]);
+    expect(lotSuggestions(rows, "Sona", { excludeIntakeId: "self" }).map((s) => s.lot)).toEqual([
+      "4",
+    ]);
   });
 
   it("returns nothing without a variety", () => {

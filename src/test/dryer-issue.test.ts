@@ -12,15 +12,33 @@ describe("issue from a paddy silo to a dryer", () => {
       70,
     );
     expect(rows).toEqual([
-      { source_silo_id: "silo-1", source_type: "paddy_batch", source_batch_id: "a", source_issue_id: "issue-a", quantity: 40 },
-      { source_silo_id: "silo-1", source_type: "dried_plant_batch", source_batch_id: "dried-b", source_issue_id: null, quantity: 30 },
+      {
+        source_silo_id: "silo-1",
+        source_type: "paddy_batch",
+        source_batch_id: "a",
+        source_issue_id: "issue-a",
+        quantity: 40,
+      },
+      {
+        source_silo_id: "silo-1",
+        source_type: "dried_plant_batch",
+        source_batch_id: "dried-b",
+        source_issue_id: null,
+        quantity: 30,
+      },
     ]);
   });
 
   it("moves stock the batch records do not cover with the last batch", () => {
     expect(dryerSourceAllocations([{ batchId: "a", quantity: 40 }], "s", 50)[0]?.quantity).toBe(50);
     expect(dryerSourceAllocations([], "s", 5)).toEqual([
-      { source_silo_id: "s", source_type: "silo_allocation", source_batch_id: null, source_issue_id: null, quantity: 5 },
+      {
+        source_silo_id: "s",
+        source_type: "silo_allocation",
+        source_batch_id: null,
+        source_issue_id: null,
+        quantity: 5,
+      },
     ]);
   });
 });
@@ -31,7 +49,9 @@ describe("unloading a dryer from the Silos screen", () => {
       { id: "a", remaining_quantity: 30 },
       { id: "b", total_quantity: 50, unloaded_quantity: 10, remaining_quantity: null },
     ];
-    expect(planDryerUnload(dried, [{ dried_plant_batch_id: "a", unload_quantity: 20 }], 25)).toEqual([
+    expect(
+      planDryerUnload(dried, [{ dried_plant_batch_id: "a", unload_quantity: 20 }], 25),
+    ).toEqual([
       { driedBatchId: "a", quantity: 10 },
       { driedBatchId: "b", quantity: 15 },
     ]);

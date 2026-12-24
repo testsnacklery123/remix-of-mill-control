@@ -6,13 +6,32 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ton, fmtDateTime } from "@/lib/format";
 import { Info } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +115,9 @@ function InputBatchesPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("paddy_issued_for_production")
-        .select("*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(id, created_at)")
+        .select(
+          "*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(id, created_at)",
+        )
         .or("is_deleted.eq.false,is_deleted.is.null")
         .not("issue_name", "ilike", "MILL BATCH %")
         .order("issued_at", { ascending: false });
@@ -109,7 +130,9 @@ function InputBatchesPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("paddy_issued_for_production_delete_actions")
-        .select("*, paddy_issued_for_production(*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(id, created_at))")
+        .select(
+          "*, paddy_issued_for_production(*, paddy_batches(id, batch_number, owner_name, owner_type, paddy_intakes(lot_number)), production_runs!paddy_issued_for_production_id(id, created_at))",
+        )
         .in("action", ["delete_without_restore", "delete_and_restore_paddy"])
         .order("deleted_at", { ascending: false });
       const rows = data ?? [];
@@ -120,7 +143,8 @@ function InputBatchesPage() {
         if (latestByIssue.has(issue.id)) return;
         latestByIssue.set(issue.id, {
           ...issue,
-          deletedByEmail: row.deleted_by_email || row.deleted_by?.email || issue.deleted_by_email || null,
+          deletedByEmail:
+            row.deleted_by_email || row.deleted_by?.email || issue.deleted_by_email || null,
           deletedAt: row.deleted_at || issue.deleted_at || null,
           deletedAction: row.action,
         });
@@ -134,26 +158,44 @@ function InputBatchesPage() {
     queryFn: async () => {
       const { data } = await supabase
         .from("production_runs")
-        .select("*, paddy_issued_for_production!paddy_issued_for_production_id(id, issue_name, issued_at, issued_qty, process), paddy_batches(batch_number, owner_name, paddy_intakes(lot_number))")
+        .select(
+          "*, paddy_issued_for_production!paddy_issued_for_production_id(id, issue_name, issued_at, issued_qty, process), paddy_batches(batch_number, owner_name, paddy_intakes(lot_number))",
+        )
         .order("created_at", { ascending: false });
       return data ?? [];
     },
   });
 
   const managerRecords = useMemo(() => buildIssueGroups(managerIssued ?? []), [managerIssued]);
-  const deletedRecords = useMemo(() => buildIssueGroups(deletedManagerIssued ?? []), [deletedManagerIssued]);
+  const deletedRecords = useMemo(
+    () => buildIssueGroups(deletedManagerIssued ?? []),
+    [deletedManagerIssued],
+  );
 
   const renameInputBatch = useMutation({
-    mutationFn: async ({ item, newName, newQty, newLot }: { item: any; newName: string; newQty: number; newLot: string }) => {
+    mutationFn: async ({
+      item,
+      newName,
+      newQty,
+      newLot,
+    }: {
+      item: any;
+      newName: string;
+      newQty: number;
+      newLot: string;
+    }) => {
       const items = item.items as any[];
       const ids = items.map((record) => record.id);
       const oldTotalQty = items.reduce((sum, record) => sum + Number(record.issued_qty || 0), 0);
       const updatedQuantities = [] as number[];
 
       if (items.length === 0) throw new Error(t("No input batch records found"));
-      if (!Number.isFinite(newQty) || newQty <= 0) throw new Error(t("Issued quantity must be a positive number"));
+      if (!Number.isFinite(newQty) || newQty <= 0)
+        throw new Error(t("Issued quantity must be a positive number"));
       if (items.some((record) => Number(record.used_qty || 0) > 0)) {
-        throw new Error(t("Cannot edit an input batch once some paddy has been used in production."));
+        throw new Error(
+          t("Cannot edit an input batch once some paddy has been used in production."),
+        );
       }
 
       if (items.length === 1) {
@@ -166,7 +208,10 @@ function InputBatchesPage() {
             return;
           }
           const oldQty = Number(record.issued_qty || 0);
-          const nextQty = oldTotalQty > 0 ? Math.round((newQty * oldQty / oldTotalQty) * 1000) / 1000 : Math.round((newQty / items.length) * 1000) / 1000;
+          const nextQty =
+            oldTotalQty > 0
+              ? Math.round(((newQty * oldQty) / oldTotalQty) * 1000) / 1000
+              : Math.round((newQty / items.length) * 1000) / 1000;
           updatedQuantities.push(nextQty);
           remainder -= nextQty;
         });
@@ -186,29 +231,40 @@ function InputBatchesPage() {
           batchUpdates.set(record.batch_id, (batchUpdates.get(record.batch_id) || 0) + delta);
         }
 
-        const { error: updateIssueError } = await supabase.from("paddy_issued_for_production").update({
-          issued_qty: newIssuedQty,
-          issue_name: newName.trim(),
-          issued_at: now,
-        }).eq("id", record.id);
+        const { error: updateIssueError } = await supabase
+          .from("paddy_issued_for_production")
+          .update({
+            issued_qty: newIssuedQty,
+            issue_name: newName.trim(),
+            issued_at: now,
+          })
+          .eq("id", record.id);
         if (updateIssueError) throw updateIssueError;
       }
 
       for (const [batchId, delta] of batchUpdates.entries()) {
-        const batchResult = await supabase.from("paddy_batches").select("id, remaining_qtl, status").eq("id", batchId).maybeSingle();
+        const batchResult = await supabase
+          .from("paddy_batches")
+          .select("id, remaining_qtl, status")
+          .eq("id", batchId)
+          .maybeSingle();
         if (batchResult.error) throw batchResult.error;
         const batch = batchResult.data;
         if (!batch) throw new Error(t("Source batch not found"));
 
         const currentRemaining = Number(batch.remaining_qtl || 0);
         const newRemaining = currentRemaining + delta;
-        if (newRemaining < 0) throw new Error(t("Issued quantity cannot exceed available batch quantity"));
+        if (newRemaining < 0)
+          throw new Error(t("Issued quantity cannot exceed available batch quantity"));
 
         const updatePayload: any = { remaining_qtl: newRemaining };
         if (batch.status === "in_production" && newRemaining > 0) {
           updatePayload.status = "available";
         }
-        const { error: updateBatchError } = await supabase.from("paddy_batches").update(updatePayload).eq("id", batchId);
+        const { error: updateBatchError } = await supabase
+          .from("paddy_batches")
+          .update(updatePayload)
+          .eq("id", batchId);
         if (updateBatchError) throw updateBatchError;
       }
 
@@ -225,7 +281,10 @@ function InputBatchesPage() {
       });
 
       if (intakeIds.size > 0) {
-        const { error: updateLotError } = await supabase.from("paddy_intakes").update({ lot_number: newLot.trim() || null }).in("id", Array.from(intakeIds));
+        const { error: updateLotError } = await supabase
+          .from("paddy_intakes")
+          .update({ lot_number: newLot.trim() || null })
+          .in("id", Array.from(intakeIds));
         if (updateLotError) throw updateLotError;
       }
     },
@@ -245,13 +304,19 @@ function InputBatchesPage() {
   const deleteInputBatch = useMutation({
     mutationFn: async ({ item, restore }: { item: any; restore: boolean }) => {
       if (item.items.some((record: any) => Number(record.used_qty || 0) > 0)) {
-        throw new Error(t("Cannot delete an input batch once some paddy has been used in production."));
+        throw new Error(
+          t("Cannot delete an input batch once some paddy has been used in production."),
+        );
       }
 
       const { data: authUser, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       const currentUserId = authUser?.data?.user?.id ?? null;
-      const currentEmail = authUser?.data?.user?.email ?? authUser?.data?.user?.user_metadata?.email ?? authUser?.data?.user?.id ?? null;
+      const currentEmail =
+        authUser?.data?.user?.email ??
+        authUser?.data?.user?.user_metadata?.email ??
+        authUser?.data?.user?.id ??
+        null;
 
       if (restore) {
         for (const record of item.items) {
@@ -299,23 +364,19 @@ function InputBatchesPage() {
         .in("id", ids);
       if (deleteResult.error) throw deleteResult.error;
 
-      const actionResult = await supabase
-        .from("paddy_issued_for_production_delete_actions")
-        .insert(
-          ids.map((issueId: string) => ({
-            paddy_issued_for_production_id: issueId,
-            action: restore ? "delete_and_restore_paddy" : "delete_without_restore",
-            deleted_by: currentUserId,
-            deleted_by_email: currentEmail,
-            deleted_at: new Date().toISOString(),
-          }))
-        );
+      const actionResult = await supabase.from("paddy_issued_for_production_delete_actions").insert(
+        ids.map((issueId: string) => ({
+          paddy_issued_for_production_id: issueId,
+          action: restore ? "delete_and_restore_paddy" : "delete_without_restore",
+          deleted_by: currentUserId,
+          deleted_by_email: currentEmail,
+          deleted_at: new Date().toISOString(),
+        })),
+      );
       if (actionResult.error) throw actionResult.error;
     },
     onSuccess: (_data, variables) => {
-      const ids = (variables.item.items as any[])
-        .map((record) => record.id)
-        .filter((id) => !!id);
+      const ids = (variables.item.items as any[]).map((record) => record.id).filter((id) => !!id);
 
       const removeDeletedIds = (oldData: any) => {
         if (!Array.isArray(oldData)) return oldData;
@@ -361,7 +422,10 @@ function InputBatchesPage() {
       if (lot && lot !== "—") existing.lots.add(lot);
       existing.totalPaddyUsed += Number(run.paddy_used_qtl || 0);
       existing.runCount += 1;
-      if (!existing.productionIssuedAt || new Date(run.created_at) < new Date(existing.productionIssuedAt)) {
+      if (
+        !existing.productionIssuedAt ||
+        new Date(run.created_at) < new Date(existing.productionIssuedAt)
+      ) {
         existing.productionIssuedAt = run.created_at;
       }
       map.set(key, existing);
@@ -384,24 +448,33 @@ function InputBatchesPage() {
     <div className="max-w-7xl mx-auto">
       <PageHeader
         title={t("Input Batches")}
-        description={t("Review batches issued to the production manager and batches issued onward to production.")}
+        description={t(
+          "Review batches issued to the production manager and batches issued onward to production.",
+        )}
       />
 
       <div className="sm:hidden">
         <div className="mb-4 rounded-2xl border border-border bg-muted/30 p-3">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">{t("Process")}</div>
-          <Select value={processTab} onValueChange={(value) => {
-            setProcessTab(value);
-            if (typeof window !== "undefined") {
-              window.localStorage.setItem("input-batches:selected-process", value);
-            }
-          }}>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            {t("Process")}
+          </div>
+          <Select
+            value={processTab}
+            onValueChange={(value) => {
+              setProcessTab(value);
+              if (typeof window !== "undefined") {
+                window.localStorage.setItem("input-batches:selected-process", value);
+              }
+            }}
+          >
             <SelectTrigger className="w-full">
               <SelectValue placeholder={t("Process")} />
             </SelectTrigger>
             <SelectContent>
               {processTabs.map((process) => (
-                <SelectItem key={process.value} value={process.value}>{process.label}</SelectItem>
+                <SelectItem key={process.value} value={process.value}>
+                  {process.label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -409,9 +482,15 @@ function InputBatchesPage() {
 
         <Tabs value={subTab} onValueChange={setSubTab} className="w-full">
           <TabsList className="flex h-auto min-h-[auto] w-full flex-col items-stretch gap-2 overflow-visible rounded-lg bg-muted p-2">
-            <TabsTrigger value="issued-manager" className="h-11 w-full justify-center">{t("Issued to Production Manager")}</TabsTrigger>
-            <TabsTrigger value="issued-production" className="h-11 w-full justify-center">{t("Issued to Production")}</TabsTrigger>
-            <TabsTrigger value="deleted-manager" className="h-11 w-full justify-center">{t("Deleted")}</TabsTrigger>
+            <TabsTrigger value="issued-manager" className="h-11 w-full justify-center">
+              {t("Issued to Production Manager")}
+            </TabsTrigger>
+            <TabsTrigger value="issued-production" className="h-11 w-full justify-center">
+              {t("Issued to Production")}
+            </TabsTrigger>
+            <TabsTrigger value="deleted-manager" className="h-11 w-full justify-center">
+              {t("Deleted")}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="issued-manager" className="mt-4 w-full space-y-4">
@@ -419,17 +498,25 @@ function InputBatchesPage() {
               {managerRecords.filter((item: any) => item.process === processTab).length === 0 && (
                 <Card className="rounded-xl border border-border bg-white p-4 shadow-sm">
                   <div className="text-center text-muted-foreground py-6 text-sm">
-                    {t("No input batches have been issued to the production manager yet.")}</div>
+                    {t("No input batches have been issued to the production manager yet.")}
+                  </div>
                 </Card>
               )}
               {managerRecords
                 .filter((item: any) => item.process === processTab)
                 .map((item: any) => (
-                  <Card key={`${item.process}-${item.issueName}`} className="rounded-xl border border-border bg-white p-4 shadow-sm">
+                  <Card
+                    key={`${item.process}-${item.issueName}`}
+                    className="rounded-xl border border-border bg-white p-4 shadow-sm"
+                  >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Input Batch")}</div>
-                        <div className="mt-1 text-base font-semibold text-foreground">{item.issueName}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Input Batch")}
+                        </div>
+                        <div className="mt-1 text-base font-semibold text-foreground">
+                          {item.issueName}
+                        </div>
                       </div>
                       <Button
                         type="button"
@@ -448,24 +535,44 @@ function InputBatchesPage() {
 
                     <div className="grid grid-cols-1 gap-2">
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Lot")}</div>
-                        <div className="mt-1 text-sm font-medium text-foreground">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Lot")}
+                        </div>
+                        <div className="mt-1 text-sm font-medium text-foreground">
+                          {item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.issuedQty)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Issued")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(item.issuedQty)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.usedQty)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Used")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(item.usedQty)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Remaining")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.remainingQty)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Remaining")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(item.remainingQty)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued at")}</div>
-                        <div className="mt-1 text-xs text-foreground">{item.issuedAt ? fmtDateTime(item.issuedAt) : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Issued at")}
+                        </div>
+                        <div className="mt-1 text-xs text-foreground">
+                          {item.issuedAt ? fmtDateTime(item.issuedAt) : "—"}
+                        </div>
                       </div>
                     </div>
 
@@ -478,11 +585,14 @@ function InputBatchesPage() {
                           setEditingBatch(item);
                           setEditIssueName(item.issueName);
                           setEditIssuedQty(String(item.issuedQty || 0));
-                          setEditLotNumber(item.lots.size > 0 ? Array.from(item.lots).join(", ") : "");
+                          setEditLotNumber(
+                            item.lots.size > 0 ? Array.from(item.lots).join(", ") : "",
+                          );
                           setEditDialogOpen(true);
                         }}
                       >
-                        {t("Edit")}</Button>
+                        {t("Edit")}
+                      </Button>
                       <Button
                         size="sm"
                         variant="destructive"
@@ -492,7 +602,8 @@ function InputBatchesPage() {
                           setDeleteDialogOpen(true);
                         }}
                       >
-                        {t("Delete")}</Button>
+                        {t("Delete")}
+                      </Button>
                     </div>
                   </Card>
                 ))}
@@ -501,40 +612,69 @@ function InputBatchesPage() {
 
           <TabsContent value="issued-production" className="mt-4 w-full space-y-4">
             <div className="space-y-3">
-              {productionGroups.filter((group: any) => group.process === processTab).length === 0 && (
+              {productionGroups.filter((group: any) => group.process === processTab).length ===
+                0 && (
                 <Card className="rounded-xl border border-border bg-white p-4 shadow-sm">
                   <div className="text-center text-muted-foreground py-6 text-sm">
-                    {t("No input batches have been issued to production yet.")}</div>
+                    {t("No input batches have been issued to production yet.")}
+                  </div>
                 </Card>
               )}
               {productionGroups
                 .filter((group: any) => group.process === processTab)
                 .map((group: any) => (
-                  <Card key={`${group.process}-${group.issuedId}`} className="rounded-xl border border-border bg-white p-4 shadow-sm">
+                  <Card
+                    key={`${group.process}-${group.issuedId}`}
+                    className="rounded-xl border border-border bg-white p-4 shadow-sm"
+                  >
                     <div className="mb-3">
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Input Batch")}</div>
-                      <div className="mt-1 text-base font-semibold text-foreground">{group.issueName}</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        {t("Input Batch")}
+                      </div>
+                      <div className="mt-1 text-base font-semibold text-foreground">
+                        {group.issueName}
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 gap-2">
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Lot")}</div>
-                        <div className="mt-1 text-sm font-mono text-foreground">{group.lots.size > 0 ? Array.from(group.lots).join(", ") : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Lot")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono text-foreground">
+                          {group.lots.size > 0 ? Array.from(group.lots).join(", ") : "—"}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Owner")}</div>
-                        <div className="mt-1 text-sm font-medium text-foreground">{group.ownerName}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Owner")}
+                        </div>
+                        <div className="mt-1 text-sm font-medium text-foreground">
+                          {group.ownerName}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Paddy used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(group.totalPaddyUsed)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Paddy used")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(group.totalPaddyUsed)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Runs")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{group.runCount}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Runs")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {group.runCount}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued to production")}</div>
-                        <div className="mt-1 text-xs text-foreground">{group.productionIssuedAt ? fmtDateTime(group.productionIssuedAt) : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Issued to production")}
+                        </div>
+                        <div className="mt-1 text-xs text-foreground">
+                          {group.productionIssuedAt ? fmtDateTime(group.productionIssuedAt) : "—"}
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -547,41 +687,75 @@ function InputBatchesPage() {
               {deletedRecords.filter((item: any) => item.process === processTab).length === 0 && (
                 <Card className="rounded-xl border border-border bg-white p-4 shadow-sm">
                   <div className="text-center text-muted-foreground py-6 text-sm">
-                    {t("No deleted input batches yet.")}</div>
+                    {t("No deleted input batches yet.")}
+                  </div>
                 </Card>
               )}
               {deletedRecords
                 .filter((item: any) => item.process === processTab)
                 .map((item: any) => (
-                  <Card key={`${item.process}-${item.issueName}-deleted`} className="rounded-xl border border-border bg-white p-4 shadow-sm">
+                  <Card
+                    key={`${item.process}-${item.issueName}-deleted`}
+                    className="rounded-xl border border-border bg-white p-4 shadow-sm"
+                  >
                     <div className="mb-3">
-                      <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Input Batch")}</div>
-                      <div className="mt-1 text-base font-semibold text-foreground">{item.issueName}</div>
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        {t("Input Batch")}
+                      </div>
+                      <div className="mt-1 text-base font-semibold text-foreground">
+                        {item.issueName}
+                      </div>
                     </div>
                     <div className="grid grid-cols-1 gap-2">
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Lot")}</div>
-                        <div className="mt-1 text-sm font-mono text-foreground">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Lot")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono text-foreground">
+                          {item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Issued")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.issuedQty)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Issued")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(item.issuedQty)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Used")}</div>
-                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">{ton(item.usedQty)}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Used")}
+                        </div>
+                        <div className="mt-1 text-sm font-mono font-semibold text-foreground">
+                          {ton(item.usedQty)}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Deleted by")}</div>
-                        <div className="mt-1 text-sm text-foreground">{item.deletedByEmail || "Unknown user"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Deleted by")}
+                        </div>
+                        <div className="mt-1 text-sm text-foreground">
+                          {item.deletedByEmail || "Unknown user"}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Action")}</div>
-                        <div className="mt-1 text-sm text-foreground">{item.deletedAction === "delete_and_restore_paddy" ? "Delete + restore paddy" : "Delete without restore"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Action")}
+                        </div>
+                        <div className="mt-1 text-sm text-foreground">
+                          {item.deletedAction === "delete_and_restore_paddy"
+                            ? "Delete + restore paddy"
+                            : "Delete without restore"}
+                        </div>
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{t("Deleted at")}</div>
-                        <div className="mt-1 text-xs text-foreground">{item.deletedAt ? fmtDateTime(item.deletedAt) : "—"}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                          {t("Deleted at")}
+                        </div>
+                        <div className="mt-1 text-xs text-foreground">
+                          {item.deletedAt ? fmtDateTime(item.deletedAt) : "—"}
+                        </div>
                       </div>
                     </div>
                   </Card>
@@ -596,17 +770,35 @@ function InputBatchesPage() {
               <div className="mb-3 flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-semibold">{t("Input batch info")}</div>
-                  <div className="text-sm font-semibold text-foreground">{selectedBatchInfo.issueName}</div>
+                  <div className="text-sm font-semibold text-foreground">
+                    {selectedBatchInfo.issueName}
+                  </div>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setSelectedBatchInfo(null)}>{t("Close")}</Button>
+                <Button variant="outline" size="sm" onClick={() => setSelectedBatchInfo(null)}>
+                  {t("Close")}
+                </Button>
               </div>
               <div className="space-y-3">
                 <div className="rounded-lg border border-border bg-muted/30 p-4">
-                  <div className="text-xs text-muted-foreground">{t("Lots:")}{' '}{selectedBatchInfo.lots.size > 0 ? Array.from(selectedBatchInfo.lots).join(", ") : "—"}</div>
-                  <div className="text-xs text-muted-foreground">{t("Issued:")}{' '}{ton(selectedBatchInfo.issuedQty)}</div>
-                  <div className="text-xs text-muted-foreground">{t("Used:")}{' '}{ton(selectedBatchInfo.usedQty)}</div>
-                  <div className="text-xs text-muted-foreground">{t("Remaining:")}{' '}{ton(selectedBatchInfo.remainingQty)}</div>
-                  <div className="text-xs text-muted-foreground">{t("Issued at:")}{' '}{selectedBatchInfo.issuedAt ? fmtDateTime(selectedBatchInfo.issuedAt) : "—"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Lots:")}{" "}
+                    {selectedBatchInfo.lots.size > 0
+                      ? Array.from(selectedBatchInfo.lots).join(", ")
+                      : "—"}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Issued:")} {ton(selectedBatchInfo.issuedQty)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Used:")} {ton(selectedBatchInfo.usedQty)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Remaining:")} {ton(selectedBatchInfo.remainingQty)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {t("Issued at:")}{" "}
+                    {selectedBatchInfo.issuedAt ? fmtDateTime(selectedBatchInfo.issuedAt) : "—"}
+                  </div>
                 </div>
                 <div className="space-y-2">
                   {selectedBatchInfo.items.map((item: any) => (
@@ -618,7 +810,10 @@ function InputBatchesPage() {
                       onClick={() => {
                         setSelectedBatchInfo(null);
                         if (item.paddy_batches?.id) {
-                          navigate({ to: "/batches/$batchId", params: { batchId: String(item.paddy_batches.id) } });
+                          navigate({
+                            to: "/batches/$batchId",
+                            params: { batchId: String(item.paddy_batches.id) },
+                          });
                         }
                       }}
                     >
@@ -637,19 +832,29 @@ function InputBatchesPage() {
         <Tabs value={processTab} onValueChange={setProcessTab} className="w-full">
           <TabsList className="flex h-auto w-full flex-wrap">
             {processTabs.map((process) => (
-              <TabsTrigger key={process.value} value={process.value} className="flex-1">{process.label}</TabsTrigger>
+              <TabsTrigger key={process.value} value={process.value} className="flex-1">
+                {process.label}
+              </TabsTrigger>
             ))}
           </TabsList>
 
-            {processTabs.map((process) => {
-            const filteredManagerRecords = managerRecords.filter((item: any) => item.process === process.value);
-            const filteredProductionGroups = productionGroups.filter((group: any) => group.process === process.value);
-            const filteredDeletedRecords = deletedRecords.filter((item: any) => item.process === process.value);
+          {processTabs.map((process) => {
+            const filteredManagerRecords = managerRecords.filter(
+              (item: any) => item.process === process.value,
+            );
+            const filteredProductionGroups = productionGroups.filter(
+              (group: any) => group.process === process.value,
+            );
+            const filteredDeletedRecords = deletedRecords.filter(
+              (item: any) => item.process === process.value,
+            );
             return (
               <TabsContent key={process.value} value={process.value} className="space-y-4">
                 <Tabs value={subTab} onValueChange={setSubTab} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="issued-manager">{t("Issued to Production Manager")}</TabsTrigger>
+                    <TabsTrigger value="issued-manager">
+                      {t("Issued to Production Manager")}
+                    </TabsTrigger>
                     <TabsTrigger value="issued-production">{t("Issued to Production")}</TabsTrigger>
                     <TabsTrigger value="deleted-manager">{t("Deleted")}</TabsTrigger>
                   </TabsList>
@@ -670,7 +875,10 @@ function InputBatchesPage() {
                         </TableHeader>
                         <TableBody>
                           {filteredManagerRecords.map((item: any) => (
-                            <TableRow key={`${item.process}-${item.issueName}`} className="hover:bg-muted/40">
+                            <TableRow
+                              key={`${item.process}-${item.issueName}`}
+                              className="hover:bg-muted/40"
+                            >
                               <TableCell className="font-medium flex items-center gap-2">
                                 {item.issueName}
                                 <Button
@@ -687,11 +895,21 @@ function InputBatchesPage() {
                                   <Info className="h-4 w-4" />
                                 </Button>
                               </TableCell>
-                              <TableCell className="font-mono">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(item.issuedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(item.usedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(item.remainingQty)}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground">{item.issuedAt ? fmtDateTime(item.issuedAt) : "—"}</TableCell>
+                              <TableCell className="font-mono">
+                                {item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(item.issuedQty)}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(item.usedQty)}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(item.remainingQty)}
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {item.issuedAt ? fmtDateTime(item.issuedAt) : "—"}
+                              </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-2">
                                   <Button
@@ -702,11 +920,14 @@ function InputBatchesPage() {
                                       setEditingBatch(item);
                                       setEditIssueName(item.issueName);
                                       setEditIssuedQty(String(item.issuedQty || 0));
-                                      setEditLotNumber(item.lots.size > 0 ? Array.from(item.lots).join(", ") : "");
+                                      setEditLotNumber(
+                                        item.lots.size > 0 ? Array.from(item.lots).join(", ") : "",
+                                      );
                                       setEditDialogOpen(true);
                                     }}
                                   >
-                                    {t("Edit")}</Button>
+                                    {t("Edit")}
+                                  </Button>
                                   <Button
                                     size="sm"
                                     variant="destructive"
@@ -716,15 +937,22 @@ function InputBatchesPage() {
                                       setDeleteDialogOpen(true);
                                     }}
                                   >
-                                    {t("Delete")}</Button>
+                                    {t("Delete")}
+                                  </Button>
                                 </div>
                               </TableCell>
                             </TableRow>
                           ))}
                           {filteredManagerRecords.length === 0 && (
                             <TableRow>
-                              <TableCell colSpan={7} className="text-center text-muted-foreground py-6 text-sm">
-                                {t("No input batches have been issued to the production manager yet.")}</TableCell>
+                              <TableCell
+                                colSpan={7}
+                                className="text-center text-muted-foreground py-6 text-sm"
+                              >
+                                {t(
+                                  "No input batches have been issued to the production manager yet.",
+                                )}
+                              </TableCell>
                             </TableRow>
                           )}
                         </TableBody>
@@ -747,19 +975,36 @@ function InputBatchesPage() {
                         </TableHeader>
                         <TableBody>
                           {filteredProductionGroups.map((group: any) => (
-                            <TableRow key={`${group.process}-${group.issuedId}`} className="hover:bg-muted/40">
+                            <TableRow
+                              key={`${group.process}-${group.issuedId}`}
+                              className="hover:bg-muted/40"
+                            >
                               <TableCell>{group.issueName}</TableCell>
-                              <TableCell className="font-mono">{group.lots.size > 0 ? Array.from(group.lots).join(", ") : "—"}</TableCell>
+                              <TableCell className="font-mono">
+                                {group.lots.size > 0 ? Array.from(group.lots).join(", ") : "—"}
+                              </TableCell>
                               <TableCell>{group.ownerName}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(group.totalPaddyUsed)}</TableCell>
-                              <TableCell className="text-right font-mono">{group.runCount}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground">{group.productionIssuedAt ? fmtDateTime(group.productionIssuedAt) : "—"}</TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(group.totalPaddyUsed)}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {group.runCount}
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {group.productionIssuedAt
+                                  ? fmtDateTime(group.productionIssuedAt)
+                                  : "—"}
+                              </TableCell>
                             </TableRow>
                           ))}
                           {filteredProductionGroups.length === 0 && (
                             <TableRow>
-                              <TableCell colSpan={6} className="text-center text-muted-foreground py-6 text-sm">
-                                {t("No input batches have been issued to production yet.")}</TableCell>
+                              <TableCell
+                                colSpan={6}
+                                className="text-center text-muted-foreground py-6 text-sm"
+                              >
+                                {t("No input batches have been issued to production yet.")}
+                              </TableCell>
                             </TableRow>
                           )}
                         </TableBody>
@@ -783,20 +1028,41 @@ function InputBatchesPage() {
                         </TableHeader>
                         <TableBody>
                           {filteredDeletedRecords.map((item: any) => (
-                            <TableRow key={`${item.process}-${item.issueName}-deleted`} className="hover:bg-muted/40">
+                            <TableRow
+                              key={`${item.process}-${item.issueName}-deleted`}
+                              className="hover:bg-muted/40"
+                            >
                               <TableCell className="font-medium">{item.issueName}</TableCell>
-                              <TableCell className="font-mono">{item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(item.issuedQty)}</TableCell>
-                              <TableCell className="text-right font-mono">{ton(item.usedQty)}</TableCell>
-                              <TableCell className="text-sm text-muted-foreground">{item.deletedByEmail || "Unknown user"}</TableCell>
-                              <TableCell className="text-sm text-muted-foreground">{item.deletedAction === "delete_and_restore_paddy" ? "Delete + restore paddy" : "Delete without restore"}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground">{item.deletedAt ? fmtDateTime(item.deletedAt) : "—"}</TableCell>
+                              <TableCell className="font-mono">
+                                {item.lots.size > 0 ? Array.from(item.lots).join(", ") : "—"}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(item.issuedQty)}
+                              </TableCell>
+                              <TableCell className="text-right font-mono">
+                                {ton(item.usedQty)}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {item.deletedByEmail || "Unknown user"}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {item.deletedAction === "delete_and_restore_paddy"
+                                  ? "Delete + restore paddy"
+                                  : "Delete without restore"}
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {item.deletedAt ? fmtDateTime(item.deletedAt) : "—"}
+                              </TableCell>
                             </TableRow>
                           ))}
                           {filteredDeletedRecords.length === 0 && (
                             <TableRow>
-                              <TableCell colSpan={6} className="text-center text-muted-foreground py-6 text-sm">
-                                {t("No deleted input batches yet.")}</TableCell>
+                              <TableCell
+                                colSpan={6}
+                                className="text-center text-muted-foreground py-6 text-sm"
+                              >
+                                {t("No deleted input batches yet.")}
+                              </TableCell>
                             </TableRow>
                           )}
                         </TableBody>
@@ -810,7 +1076,13 @@ function InputBatchesPage() {
         </Tabs>
       </div>
 
-      <Dialog open={editDialogOpen} onOpenChange={(open) => { if (!open) setEditingBatch(null); setEditDialogOpen(open); }}>
+      <Dialog
+        open={editDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setEditingBatch(null);
+          setEditDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("Edit input batch")}</DialogTitle>
@@ -847,8 +1119,15 @@ function InputBatchesPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setEditingBatch(null); setEditDialogOpen(false); }}>
-              {t("Cancel")}</Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditingBatch(null);
+                setEditDialogOpen(false);
+              }}
+            >
+              {t("Cancel")}
+            </Button>
             <Button
               onClick={() => {
                 if (!editingBatch) return;
@@ -865,12 +1144,19 @@ function InputBatchesPage() {
                 });
               }}
             >
-              {t("Save")}</Button>
+              {t("Save")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={(open) => { if (!open) setDeleteTarget(null); setDeleteDialogOpen(open); }}>
+      <Dialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+          setDeleteDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("Delete input batch")}</DialogTitle>
@@ -878,14 +1164,24 @@ function InputBatchesPage() {
           {deleteTarget ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                {t("This will delete the input batch record for")}{' '}<strong>{deleteTarget.issueName}</strong>.
+                {t("This will delete the input batch record for")}{" "}
+                <strong>{deleteTarget.issueName}</strong>.
               </p>
               <div className="rounded-lg border border-border bg-muted/30 p-4">
-                <div className="text-sm font-semibold">{t("Issued:")}{' '}{ton(deleteTarget.issuedQty)}</div>
-                <div className="text-sm">{t("Remaining:")}{' '}{ton(deleteTarget.remainingQty)}</div>
-                <div className="text-sm">{t("Used:")}{' '}{ton(deleteTarget.usedQty)}</div>
+                <div className="text-sm font-semibold">
+                  {t("Issued:")} {ton(deleteTarget.issuedQty)}
+                </div>
+                <div className="text-sm">
+                  {t("Remaining:")} {ton(deleteTarget.remainingQty)}
+                </div>
+                <div className="text-sm">
+                  {t("Used:")} {ton(deleteTarget.usedQty)}
+                </div>
                 <div className="text-sm text-muted-foreground mt-3">
-                  {t("Choose whether to keep the issued quantity removed from inventory, or restore it back to the source batch.")}</div>
+                  {t(
+                    "Choose whether to keep the issued quantity removed from inventory, or restore it back to the source batch.",
+                  )}
+                </div>
               </div>
               <div className="grid gap-2">
                 <Button
@@ -895,7 +1191,8 @@ function InputBatchesPage() {
                     setDeleteDialogOpen(false);
                   }}
                 >
-                  {t("Delete without restoring paddy")}</Button>
+                  {t("Delete without restoring paddy")}
+                </Button>
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -903,7 +1200,8 @@ function InputBatchesPage() {
                     setDeleteDialogOpen(false);
                   }}
                 >
-                  {t("Delete and restore issued paddy to inventory")}</Button>
+                  {t("Delete and restore issued paddy to inventory")}
+                </Button>
               </div>
             </div>
           ) : (
@@ -911,11 +1209,11 @@ function InputBatchesPage() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-              {t("Cancel")}</Button>
+              {t("Cancel")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

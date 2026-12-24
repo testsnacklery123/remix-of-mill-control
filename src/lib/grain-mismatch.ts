@@ -19,7 +19,11 @@ const STEP_DONE: Record<ProcessStep, string> = { dry: "Dried", boil: "Boiled", s
 type HistoryStage = {
   depth: number;
   started_at: string | null;
-  runs: Array<{ process_done: string; started_at?: string | null; seconds?: number | string | null }>;
+  runs: Array<{
+    process_done: string;
+    started_at?: string | null;
+    seconds?: number | string | null;
+  }>;
 };
 
 /**
@@ -59,7 +63,9 @@ export function shortDuration(seconds: number): string {
 /** "Dried (1h 30m) → Cooked (45m)"; "Fresh" when nothing has been done yet. */
 export function doneText(sequence: DoneRun[]): string {
   if (sequence.length === 0) return "Fresh";
-  return sequence.map((run) => `${STEP_DONE[run.step]} (${shortDuration(run.seconds)})`).join(" → ");
+  return sequence
+    .map((run) => `${STEP_DONE[run.step]} (${shortDuration(run.seconds)})`)
+    .join(" → ");
 }
 
 /** The short form for a long history: "Dried 2x (3h), Cooked 1x (45m)". */
@@ -106,7 +112,8 @@ export const STEP_TIME_LABELS: Record<ProcessStep, string> = {
 /** A whole number of minutes from 0 to a day; anything else falls back to the default. */
 export function toleranceMinutes(value: unknown): number {
   const minutes = Math.round(Number(value));
-  if (value === null || value === undefined || value === "" || !Number.isFinite(minutes)) return DEFAULT_TIME_TOLERANCE;
+  if (value === null || value === undefined || value === "" || !Number.isFinite(minutes))
+    return DEFAULT_TIME_TOLERANCE;
   return Math.min(MAX_TIME_TOLERANCE, Math.max(0, minutes));
 }
 
@@ -129,7 +136,11 @@ export function timeRulesFromSettings(row: Record<string, unknown> | null | unde
  * only one batch starts with a drying, that drying is left out, unless the other
  * batch has had nothing done to it: fresh grain and dried grain stay different.
  */
-export function comparableDone(a: DoneRun[], b: DoneRun[], rules: TimeRules): [DoneRun[], DoneRun[]] {
+export function comparableDone(
+  a: DoneRun[],
+  b: DoneRun[],
+  rules: TimeRules,
+): [DoneRun[], DoneRun[]] {
   if (rules.firstDryMatters) return [a, b];
   const startsDry = (sequence: DoneRun[]) => sequence[0]?.step === "dry";
   if (startsDry(a) && !startsDry(b) && b.length > 0) return [a.slice(1), b];
@@ -137,7 +148,13 @@ export function comparableDone(a: DoneRun[], b: DoneRun[], rules: TimeRules): [D
   return [a, b];
 }
 
-export type TimeGap = { step: ProcessStep; stage: number; stages: number; seconds: number; allowed: number };
+export type TimeGap = {
+  step: ProcessStep;
+  stage: number;
+  stages: number;
+  seconds: number;
+  allowed: number;
+};
 
 /**
  * For two batches that went through the same steps in the same order: the steps whose
@@ -178,7 +195,10 @@ export type GrainLot = {
 };
 
 function varietyToken(value: unknown): string {
-  const text = String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  const text = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
   return text === "—" || text === "-" ? "" : text;
 }
 
@@ -208,13 +228,20 @@ export function findMismatches(
 ): MismatchKind[] {
   if (inside.length === 0 || incoming.length === 0) return [];
   const kinds: MismatchKind[] = [];
-  const varieties = (lots: GrainLot[]) => distinct(lots.map((lot) => varietyToken(lot.variety)).filter(Boolean));
+  const varieties = (lots: GrainLot[]) =>
+    distinct(lots.map((lot) => varietyToken(lot.variety)).filter(Boolean));
   const processes = (lots: GrainLot[]) =>
-    distinct(lots.map((lot) => processValue(lot.process)).filter(Boolean).map((value) => processKey(value)));
+    distinct(
+      lots
+        .map((lot) => processValue(lot.process))
+        .filter(Boolean)
+        .map((value) => processKey(value)),
+    );
   const done = (lots: GrainLot[]) => lots.flatMap((lot) => (lot.done === null ? [] : [lot.done]));
   if (differs(varieties(inside), varieties(incoming))) kinds.push("variety");
   if (differs(processes(inside), processes(incoming))) kinds.push("process");
-  if (done(inside).some((a) => done(incoming).some((b) => doneDiffers(a, b, rules)))) kinds.push("process_done");
+  if (done(inside).some((a) => done(incoming).some((b) => doneDiffers(a, b, rules))))
+    kinds.push("process_done");
   return kinds;
 }
 
@@ -251,9 +278,13 @@ export function describeLots(lots: GrainLot[]): string[] {
 function sideValues(lots: GrainLot[], kind: MismatchKind, short: boolean): string {
   const values =
     kind === "variety"
-      ? distinct(lots.filter((lot) => varietyToken(lot.variety)).map((lot) => String(lot.variety).trim()))
+      ? distinct(
+          lots.filter((lot) => varietyToken(lot.variety)).map((lot) => String(lot.variety).trim()),
+        )
       : kind === "process"
-        ? distinct(lots.filter((lot) => processValue(lot.process)).map((lot) => processLabel(lot.process)))
+        ? distinct(
+            lots.filter((lot) => processValue(lot.process)).map((lot) => processLabel(lot.process)),
+          )
         : distinct(
             lots
               .filter((lot) => lot.done !== null)

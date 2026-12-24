@@ -59,7 +59,8 @@ export function DryAnalysisDialog({
   const validationMessage = useMemo(() => {
     const broken = formData.broken === "" ? null : Number(formData.broken);
     const rice = formData.rice === "" ? null : Number(formData.rice);
-    const discolourGrain = formData.discolour_grain === "" ? null : Number(formData.discolour_grain);
+    const discolourGrain =
+      formData.discolour_grain === "" ? null : Number(formData.discolour_grain);
     const moisture = formData.moisture === "" ? null : Number(formData.moisture);
 
     const hasAnyValue = [broken, rice, discolourGrain, moisture].some(
@@ -118,8 +119,12 @@ export function DryAnalysisDialog({
           <div>
             <div className="text-2xl font-semibold">{t("DRY ANALYSIS")}</div>
             <div className="mt-2 text-sm text-muted-foreground">
-              {t("Batch:")} {driedPlantBatch?.driedPlantBatchId
-                ? t("DRIED PLANT BATCH {batchNumber}", { batchNumber: driedPlantBatch.driedBatchNumber ?? driedPlantBatch.driedPlantBatchId })
+              {t("Batch:")}{" "}
+              {driedPlantBatch?.driedPlantBatchId
+                ? t("DRIED PLANT BATCH {batchNumber}", {
+                    batchNumber:
+                      driedPlantBatch.driedBatchNumber ?? driedPlantBatch.driedPlantBatchId,
+                  })
                 : "—"}
             </div>
           </div>
@@ -137,8 +142,16 @@ export function DryAnalysisDialog({
                     disabled={stage !== resolvedStage}
                   />
                   <span className={stage !== resolvedStage ? "text-muted-foreground" : ""}>
-                    {stage === "before" ? t("Before Drying") : stage === "during" ? t("During Drying") : t("After Drying")}
-                    {stage === resolvedStage && <span className="text-xs text-blue-600 ml-1">{t("(based on dryer state)")}</span>}
+                    {stage === "before"
+                      ? t("Before Drying")
+                      : stage === "during"
+                        ? t("During Drying")
+                        : t("After Drying")}
+                    {stage === resolvedStage && (
+                      <span className="text-xs text-blue-600 ml-1">
+                        {t("(based on dryer state)")}
+                      </span>
+                    )}
                   </span>
                 </label>
               ))}
@@ -181,7 +194,9 @@ export function DryAnalysisDialog({
               min="0"
               max="100"
               value={formData.discolour_grain}
-              onChange={(e) => setFormData((prev) => ({ ...prev, discolour_grain: e.target.value }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, discolour_grain: e.target.value }))
+              }
               className="h-8 text-sm"
               placeholder="0"
             />

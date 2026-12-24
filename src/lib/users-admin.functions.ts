@@ -8,25 +8,19 @@ import { normalizeAllowedTabs } from "./tab-access";
 import {
   buildMasterResetBackup,
   createAccount,
-  createFirstOwner,
   deleteAccount,
   grantRole,
   revokeRole,
   runMasterReset,
-  setAccountPassword,
 } from "./users-admin.server";
 
 const emailSchema = z
   .string()
   .trim()
-  .min(1, "Username or email required")
+  .min(1, "Email required")
   .max(254)
-  .transform((raw) => (raw.includes("@") ? raw.toLowerCase() : `${raw.toLowerCase()}@mill.local`))
-  .refine((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "Invalid username/email");
-const passwordSchema = z
-  .string()
-  .min(6, "Password must be at least 6 characters")
-  .max(72, "Password must be 72 characters or fewer");
+  .transform((raw) => raw.toLowerCase())
+  .refine((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "Enter a valid email address");
 const fullNameSchema = z.string().trim().min(1, "Full name required").max(120);
 const roleSchema = z.enum(ALL_ROLES, { message: "Invalid role" });
 const idSchema = z.string().uuid();
@@ -55,7 +49,6 @@ async function assertOwner(supabase: OwnerCheckClient, userId: string) {
 
 const createUserSchema = z.object({
   email: emailSchema,
-  password: passwordSchema,
   full_name: fullNameSchema,
   role: roleSchema,
   role_name: z.string().trim().max(80, "Role name must be 80 characters or fewer").optional(),
@@ -69,7 +62,6 @@ export const ownerCreateUser = createServerFn({ method: "POST" })
     await assertOwner(context.supabase, context.userId);
     return createAccount({
       email: data.email,
-      password: data.password,
       full_name: data.full_name,
       role: data.role,
       role_name: data.role_name || ROLE_LABELS[data.role] || data.role,
@@ -84,17 +76,6 @@ export const ownerDeleteUser = createServerFn({ method: "POST" })
     await assertOwner(context.supabase, context.userId);
     if (data.user_id === context.userId) throw new Error("You cannot delete your own account.");
     await deleteAccount(data.user_id);
-    return { ok: true };
-  });
-
-export const ownerSetUserPassword = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
-    parse(z.object({ user_id: idSchema, password: passwordSchema }), data),
-  )
-  .handler(async ({ data, context }) => {
-    await assertOwner(context.supabase, context.userId);
-    await setAccountPassword(data.user_id, data.password);
     return { ok: true };
   });
 
@@ -114,19 +95,6 @@ export const ownerRevokeRole = createServerFn({ method: "POST" })
     await assertOwner(context.supabase, context.userId);
     await revokeRole(data.id);
     return { ok: true };
-  });
-
-/**
- * First-time setup. Public on purpose: nobody can be signed in before the first
- * account exists. The server refuses once the mill has an Owner or any account.
- */
-export const setupFirstOwner = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    parse(z.object({ email: emailSchema, password: passwordSchema, full_name: fullNameSchema }), data),
-  )
-  .handler(async ({ data }) => {
-    const account = await createFirstOwner(data);
-    return { email: account.email };
   });
 
 export const ownerMasterReset = createServerFn({ method: "POST" })

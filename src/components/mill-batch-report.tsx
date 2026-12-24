@@ -4,7 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { BatchHistory } from "@/components/batch-history";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { fmtDateTime } from "@/lib/format";
 import { useLanguage } from "@/lib/language";
 import { isMillBatchName, millProcessParts } from "@/lib/mill-batches";
@@ -12,7 +18,11 @@ import { processLabel } from "@/lib/processes";
 import { useProcesses } from "@/lib/use-processes";
 import { PLACE_KIND_LABELS } from "@/lib/storage-moves";
 
-const ANALYSIS_STAGES: Record<string, string> = { before: "Before milling", during: "During milling", after: "After milling" };
+const ANALYSIS_STAGES: Record<string, string> = {
+  before: "Before milling",
+  during: "During milling",
+  after: "After milling",
+};
 
 /** "Raw Rice + Steam Rice" for a Mill Batch that mixed processes. */
 export function millProcessText(process: unknown): string {
@@ -25,7 +35,13 @@ export function millProcessText(process: unknown): string {
  * batch that went into it, each with its drying, boiling and steaming times and analysis.
  * Renders nothing for stock that is not a Mill Batch.
  */
-export function MillBatchReportLink({ name, className = "" }: { name: unknown; className?: string }) {
+export function MillBatchReportLink({
+  name,
+  className = "",
+}: {
+  name: unknown;
+  className?: string;
+}) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   if (!isMillBatchName(name)) return null;
@@ -61,7 +77,11 @@ export function MillBatchReportLink({ name, className = "" }: { name: unknown; c
 function MillBatchReport({ name }: { name: string }) {
   const { t } = useLanguage();
   useProcesses();
-  const { data: batch, isPending, isError } = useQuery({
+  const {
+    data: batch,
+    isPending,
+    isError,
+  } = useQuery({
     queryKey: ["mill-batch-report", name],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -77,10 +97,18 @@ function MillBatchReport({ name }: { name: string }) {
   });
 
   if (isPending) return <p className="text-sm text-muted-foreground">{t("Loading…")}</p>;
-  if (isError) return <p className="text-sm text-destructive">{t("The report could not be loaded.")}</p>;
-  if (!batch) return <p className="text-sm text-muted-foreground">{t("No record of this Mill Batch was found.")}</p>;
+  if (isError)
+    return <p className="text-sm text-destructive">{t("The report could not be loaded.")}</p>;
+  if (!batch)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("No record of this Mill Batch was found.")}
+      </p>
+    );
 
-  const sources = [...(batch.mill_batch_sources ?? [])].sort((a, b) => Number(b.quantity) - Number(a.quantity));
+  const sources = [...(batch.mill_batch_sources ?? [])].sort(
+    (a, b) => Number(b.quantity) - Number(a.quantity),
+  );
   const destinations = batch.mill_batch_destinations ?? [];
   const analyses = [...(batch.mill_analysis_records ?? [])].sort(
     (a, b) => new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime(),
@@ -149,9 +177,10 @@ function MillBatchReport({ name }: { name: string }) {
           <ul className="mt-1 space-y-1 text-muted-foreground">
             {analyses.map((record) => (
               <li key={record.id}>
-                {t(ANALYSIS_STAGES[String(record.stage)] ?? String(record.stage ?? "—"))}: {t("Broken")}{" "}
-                {record.broken ?? "—"}% · {t("Rice")} {record.rice ?? "—"}% · {t("Discolour")}{" "}
-                {record.discolour_grain ?? "—"}% · {t("Moisture")} {record.moisture ?? "—"}%
+                {t(ANALYSIS_STAGES[String(record.stage)] ?? String(record.stage ?? "—"))}:{" "}
+                {t("Broken")} {record.broken ?? "—"}% · {t("Rice")} {record.rice ?? "—"}% ·{" "}
+                {t("Discolour")} {record.discolour_grain ?? "—"}% · {t("Moisture")}{" "}
+                {record.moisture ?? "—"}%
               </li>
             ))}
           </ul>
@@ -163,9 +192,14 @@ function MillBatchReport({ name }: { name: string }) {
           {t("Paddy batches inside")} ({sources.length})
         </div>
         {sources.map((source) => {
-          const historyId = source.cooked_plant_batch_id ?? source.dried_plant_batch_id ?? source.plant_batch_id;
+          const historyId =
+            source.cooked_plant_batch_id ?? source.dried_plant_batch_id ?? source.plant_batch_id;
           return (
-            <section key={source.id} className="rounded-md border border-border p-3" data-testid="mill-batch-source">
+            <section
+              key={source.id}
+              className="rounded-md border border-border p-3"
+              data-testid="mill-batch-source"
+            >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="font-semibold">
                   {source.paddy_batches?.batch_number ?? t("Paddy batch")}
@@ -190,7 +224,11 @@ function MillBatchReport({ name }: { name: string }) {
                 </div>
                 <div>
                   <dt className="text-muted-foreground">{t("Owner / Lot")}</dt>
-                  <dd>{[source.paddy_batches?.owner_name, source.lot_number].filter(Boolean).join(" · ") || "—"}</dd>
+                  <dd>
+                    {[source.paddy_batches?.owner_name, source.lot_number]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </dd>
                 </div>
               </dl>
               {historyId ? (

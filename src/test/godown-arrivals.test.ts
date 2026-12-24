@@ -40,9 +40,15 @@ describe("godown arrivals", () => {
   });
 
   it("the same variety, a new lot or an emptied lot gives no warning", () => {
-    expect(lotVarietyMismatch(lots, "g1", { product: "paddy", lot: "A1", variety: "hmt" })).toBeNull();
-    expect(lotVarietyMismatch(lots, "g1", { product: "paddy", lot: "New", variety: "BPT" })).toBeNull();
-    expect(lotVarietyMismatch(lots, "g1", { product: "rice", lot: "Empty", variety: "BPT" })).toBeNull();
+    expect(
+      lotVarietyMismatch(lots, "g1", { product: "paddy", lot: "A1", variety: "hmt" }),
+    ).toBeNull();
+    expect(
+      lotVarietyMismatch(lots, "g1", { product: "paddy", lot: "New", variety: "BPT" }),
+    ).toBeNull();
+    expect(
+      lotVarietyMismatch(lots, "g1", { product: "rice", lot: "Empty", variety: "BPT" }),
+    ).toBeNull();
   });
 
   it("a lot number another product uses in this godown must be changed", () => {

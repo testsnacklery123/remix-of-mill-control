@@ -72,9 +72,16 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
  * Adds trucks and truck owners typed into New Paddy Intake boxes that are still drafts, so they are
  * suggested before the truck is issued. A truck the mill already knows keeps its saved record.
  */
-export function addDraftTrucks(directory: TruckEntry[], boxes: ReadonlyArray<DraftBox>): TruckEntry[] {
-  const seenTrucks = new Set(directory.map((entry) => normalizeTruckNumber(entry.truck_number)).filter(Boolean));
-  const seenOwners = new Set(directory.map((entry) => entry.owner_name.trim().toLowerCase()).filter(Boolean));
+export function addDraftTrucks(
+  directory: TruckEntry[],
+  boxes: ReadonlyArray<DraftBox>,
+): TruckEntry[] {
+  const seenTrucks = new Set(
+    directory.map((entry) => normalizeTruckNumber(entry.truck_number)).filter(Boolean),
+  );
+  const seenOwners = new Set(
+    directory.map((entry) => entry.owner_name.trim().toLowerCase()).filter(Boolean),
+  );
   const drafts: TruckEntry[] = [];
   for (const box of boxes) {
     const truckNumber = text(box["truck_number"]);
@@ -96,14 +103,21 @@ export function addDraftTrucks(directory: TruckEntry[], boxes: ReadonlyArray<Dra
   return [...drafts, ...directory];
 }
 
-export type OwnerEntry = { id: string; name: string; phone: string | null; party_category?: string | null };
+export type OwnerEntry = {
+  id: string;
+  name: string;
+  phone: string | null;
+  party_category?: string | null;
+};
 
 /** Adds paddy owners typed into draft boxes to the saved people, so they are suggested too. */
 export function addDraftOwners<T extends { name?: string | null }>(
   parties: ReadonlyArray<T>,
   boxes: ReadonlyArray<DraftBox>,
 ): Array<T | OwnerEntry> {
-  const seen = new Set(parties.map((party) => (party.name ?? "").trim().toLowerCase()).filter(Boolean));
+  const seen = new Set(
+    parties.map((party) => (party.name ?? "").trim().toLowerCase()).filter(Boolean),
+  );
   const drafts: OwnerEntry[] = [];
   for (const box of boxes) {
     const name = text(box["owner_name"]);

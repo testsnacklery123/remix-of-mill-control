@@ -15,7 +15,15 @@ import { addDraftOwners, addDraftTrucks, buildTruckDirectory } from "@/lib/truck
 describe("truck suggestions", () => {
   it("suggests a truck whose owner is saved as a supplier", () => {
     const list = buildTruckDirectory(
-      [{ id: "p1", name: "Jagan", phone: "7702077020", truck_number: "TS08EW8399", party_category: "supplier" }],
+      [
+        {
+          id: "p1",
+          name: "Jagan",
+          phone: "7702077020",
+          truck_number: "TS08EW8399",
+          party_category: "supplier",
+        },
+      ],
       [],
     );
     expect(list).toEqual([
@@ -25,7 +33,15 @@ describe("truck suggestions", () => {
 
   it("remembers every truck used on an earlier intake, once each", () => {
     const list = buildTruckDirectory(
-      [{ id: "p1", name: "Jagan", phone: "", truck_number: "TS08EW8399", party_category: "supplier" }],
+      [
+        {
+          id: "p1",
+          name: "Jagan",
+          phone: "",
+          truck_number: "TS08EW8399",
+          party_category: "supplier",
+        },
+      ],
       [
         { truck_number: "AP 09 AB 1111", truck_owner_party_id: "p1" },
         { truck_number: "ts08-ew-8399", truck_owner_party_id: "p1" },
@@ -41,20 +57,37 @@ describe("truck suggestions", () => {
 
 describe("intake drafts", () => {
   it("treats an untouched box as nothing to save", () => {
-    expect(isBlankIntakeBox({ id: "x", intake_date: "2026-12-20", owner_type: "private", gross: "" })).toBe(true);
+    expect(
+      isBlankIntakeBox({ id: "x", intake_date: "2026-12-20", owner_type: "private", gross: "" }),
+    ).toBe(true);
     expect(hasIntakeDraftContent([{ gross: "" }, { truck_number: "TS08" }])).toBe(true);
   });
 
   it("keeps what was typed when a pending unload is hidden and opened again", () => {
     const prefill = { lot_number: "", bag_size: "", paddy_silo_id: "" };
-    const picked = pickUnloadForm(prefill, { form: { lot_number: "12", bag_size: "50 kg" }, at: 5 });
+    const picked = pickUnloadForm(prefill, {
+      form: { lot_number: "12", bag_size: "50 kg" },
+      at: 5,
+    });
     expect(picked.form).toEqual({ lot_number: "12", bag_size: "50 kg", paddy_silo_id: "" });
   });
 
   it("uses the newer of the device draft and the saved draft", () => {
     const prefill = { lot_number: "1" };
-    expect(pickUnloadForm(prefill, { form: { lot_number: "2" }, at: 10 }, { form: { lot_number: "3" }, at: 20 }).form.lot_number).toBe("3");
-    expect(pickUnloadForm(prefill, { form: { lot_number: "2" }, at: 30 }, { form: { lot_number: "3" }, at: 20 }).form.lot_number).toBe("2");
+    expect(
+      pickUnloadForm(
+        prefill,
+        { form: { lot_number: "2" }, at: 10 },
+        { form: { lot_number: "3" }, at: 20 },
+      ).form.lot_number,
+    ).toBe("3");
+    expect(
+      pickUnloadForm(
+        prefill,
+        { form: { lot_number: "2" }, at: 30 },
+        { form: { lot_number: "3" }, at: 20 },
+      ).form.lot_number,
+    ).toBe("2");
     expect(pickUnloadForm(prefill).form.lot_number).toBe("1");
   });
 
@@ -87,12 +120,18 @@ describe("New Paddy Intake drafts shared across logins and devices", () => {
   });
 
   it("drops a box that was issued or removed on another device", () => {
-    const known = new Map([["a", boxSignature(a)], ["b", boxSignature(b)]]);
+    const known = new Map([
+      ["a", boxSignature(a)],
+      ["b", boxSignature(b)],
+    ]);
     expect(syncIntakeBoxes([a, b], [b], known).boxes).toEqual([b]);
   });
 
   it("keeps what this device is still typing and takes changes to untouched boxes", () => {
-    const known = new Map([["a", boxSignature(a)], ["b", boxSignature(b)]]);
+    const known = new Map([
+      ["a", boxSignature(a)],
+      ["b", boxSignature(b)],
+    ]);
     const typing = { ...a, variety: "BPT" };
     const changed = { variety: "RNR", truck_number: b.truck_number, id: "b" };
     const unsaved = { id: "c", truck_number: "AP01" };
@@ -111,35 +150,71 @@ describe("New Paddy Intake drafts shared across logins and devices", () => {
 });
 
 describe("suggestions from drafts", () => {
-  const known = [{ id: "p1", truck_number: "TS08EW8399", owner_name: "Jagan", owner_number: "7702077020" }];
+  const known = [
+    { id: "p1", truck_number: "TS08EW8399", owner_name: "Jagan", owner_number: "7702077020" },
+  ];
 
   it("suggests a truck and truck owner that are only in a draft", () => {
     const list = addDraftTrucks(known, [
-      { id: "b1", truck_number: "AP09AB1111", truck_owner_name: "Ravi", truck_owner_number: "9000000000" },
+      {
+        id: "b1",
+        truck_number: "AP09AB1111",
+        truck_owner_name: "Ravi",
+        truck_owner_number: "9000000000",
+      },
     ]);
-    expect(list[0]).toEqual({ id: "", truck_number: "AP09AB1111", owner_name: "Ravi", owner_number: "9000000000" });
+    expect(list[0]).toEqual({
+      id: "",
+      truck_number: "AP09AB1111",
+      owner_name: "Ravi",
+      owner_number: "9000000000",
+    });
     expect(list).toHaveLength(2);
   });
 
   it("does not repeat a truck the mill already knows", () => {
-    expect(addDraftTrucks(known, [{ id: "b1", truck_number: "ts08 ew 8399", truck_owner_name: "jagan" }])).toEqual(known);
+    expect(
+      addDraftTrucks(known, [
+        { id: "b1", truck_number: "ts08 ew 8399", truck_owner_name: "jagan" },
+      ]),
+    ).toEqual(known);
   });
 
   it("suggests a paddy owner that is only in a draft", () => {
-    const list = addDraftOwners([{ id: "p1", name: "Jagan" }], [
-      { id: "b1", owner_name: "Suresh", owner_contact_no: "9111111111" },
-      { id: "b2", owner_name: "jagan" },
-    ]);
+    const list = addDraftOwners(
+      [{ id: "p1", name: "Jagan" }],
+      [
+        { id: "b1", owner_name: "Suresh", owner_contact_no: "9111111111" },
+        { id: "b2", owner_name: "jagan" },
+      ],
+    );
     expect(list.map((row) => row.name)).toEqual(["Suresh", "Jagan"]);
   });
 });
 
 describe("who first saved a draft", () => {
   it("marks a box on its first save and never changes the mark later", () => {
-    const first = stampDraftBoxes([{ id: "b1", truck_number: "TS1" }], [], "Ravi", "2026-12-21T10:00:00Z");
-    expect(first[0]).toMatchObject({ draft_saved_by: "Ravi", draft_saved_at: "2026-12-21T10:00:00Z" });
-    const again = stampDraftBoxes([{ id: "b1", truck_number: "TS2" }], first, "Suresh", "2026-12-21T11:00:00Z");
-    expect(again[0]).toMatchObject({ truck_number: "TS2", draft_saved_by: "Ravi", draft_saved_at: "2026-12-21T10:00:00Z" });
+    const first = stampDraftBoxes(
+      [{ id: "b1", truck_number: "TS1" }],
+      [],
+      "Ravi",
+      "2026-12-21T10:00:00Z",
+    );
+    expect(first[0]).toMatchObject({
+      draft_saved_by: "Ravi",
+      draft_saved_at: "2026-12-21T10:00:00Z",
+    });
+    const again = stampDraftBoxes(
+      [{ id: "b1", truck_number: "TS2" }],
+      first,
+      "Suresh",
+      "2026-12-21T11:00:00Z",
+    );
+    expect(again[0]).toMatchObject({
+      truck_number: "TS2",
+      draft_saved_by: "Ravi",
+      draft_saved_at: "2026-12-21T10:00:00Z",
+    });
   });
 });
 
@@ -174,14 +249,30 @@ describe("Issue to Unload number", () => {
   it("renumbers a box whose number a truck has already used", () => {
     // Truck 1 is pending unload, so the next truck is 2: an open box still marked 1 becomes 2.
     expect(assignIssueNumbers([{ id: "a", issue_no: 1 }], 2)).toEqual([{ id: "a", issue_no: 2 }]);
-    expect(assignIssueNumbers([{ id: "a", issue_no: 1 }, { id: "b", issue_no: 2 }], 2)).toEqual([
+    expect(
+      assignIssueNumbers(
+        [
+          { id: "a", issue_no: 1 },
+          { id: "b", issue_no: 2 },
+        ],
+        2,
+      ),
+    ).toEqual([
       { id: "a", issue_no: 3 },
       { id: "b", issue_no: 2 },
     ]);
   });
 
   it("never leaves two boxes with the same number", () => {
-    expect(assignIssueNumbers([{ id: "a", issue_no: 4 }, { id: "b", issue_no: 4 }], 4)).toEqual([
+    expect(
+      assignIssueNumbers(
+        [
+          { id: "a", issue_no: 4 },
+          { id: "b", issue_no: 4 },
+        ],
+        4,
+      ),
+    ).toEqual([
       { id: "a", issue_no: 4 },
       { id: "b", issue_no: 5 },
     ]);

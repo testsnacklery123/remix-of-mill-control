@@ -37,7 +37,11 @@ export function asGodownProduct(value: unknown): GodownProduct {
   return GODOWN_PRODUCTS.find((item) => item.value === value)?.value ?? "paddy";
 }
 
-const token = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+const token = (value: unknown) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
 const holds = (lot: GodownLot) => Number(lot.quantity_qtl ?? 0) > 0.0001;
 
 /** Lots recorded before products were kept are paddy. */
@@ -52,7 +56,8 @@ export function lotsOfProduct(
   product: GodownProduct,
 ): GodownLot[] {
   return lots.filter(
-    (lot) => String(lot.godown_id) === String(godownId) && holds(lot) && lotProduct(lot) === product,
+    (lot) =>
+      String(lot.godown_id) === String(godownId) && holds(lot) && lotProduct(lot) === product,
   );
 }
 
@@ -65,12 +70,17 @@ export function findLot(
   const wanted = token(lotNumber);
   if (!wanted) return undefined;
   return lots.find(
-    (lot) => String(lot.godown_id) === String(godownId) && holds(lot) && token(lot.lot_number) === wanted,
+    (lot) =>
+      String(lot.godown_id) === String(godownId) && holds(lot) && token(lot.lot_number) === wanted,
   );
 }
 
 /** The lot number as it is already written in the godown, so "a1" joins lot "A1". */
-export function resolveLot(lots: readonly GodownLot[], godownId: string, lotNumber: string): string {
+export function resolveLot(
+  lots: readonly GodownLot[],
+  godownId: string,
+  lotNumber: string,
+): string {
   return findLot(lots, godownId, lotNumber)?.lot_number ?? lotNumber.trim();
 }
 
@@ -103,6 +113,7 @@ export function lotVarietyMismatch(
   if (!lot || lotProduct(lot) !== arrival.product) return null;
   const inside = token(lot.variety);
   const incoming = token(arrival.variety);
-  if (!inside || !incoming || inside === "—" || incoming === "—" || inside === incoming) return null;
+  if (!inside || !incoming || inside === "—" || incoming === "—" || inside === incoming)
+    return null;
   return String(lot.variety).trim();
 }

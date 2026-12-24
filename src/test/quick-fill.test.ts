@@ -7,7 +7,9 @@ describe("Match Source", () => {
     expect(matchSourceQuantity({ sourceTotal: 70, room: 100 })).toBe(70);
   });
   it("gives a second machine only what the first has not taken", () => {
-    expect(matchSourceQuantity({ sourceTotal: 70, otherDestinationsTotal: 50, room: 100 })).toBe(20);
+    expect(matchSourceQuantity({ sourceTotal: 70, otherDestinationsTotal: 50, room: 100 })).toBe(
+      20,
+    );
   });
   it("never fills past the room left in the machine", () => {
     expect(matchSourceQuantity({ sourceTotal: 70, room: 40 })).toBe(40);
@@ -34,14 +36,22 @@ describe("card status colour", () => {
     }
   });
   it("is blue while loading or unloading", () => {
-    expect(getStatusTone({ activity: "Loading", quantity: 0, placeType: "dryer" })).toBe("transferring");
-    expect(getStatusTone({ activity: "unloading", quantity: 70, placeType: "paddy_silo" })).toBe("transferring");
+    expect(getStatusTone({ activity: "Loading", quantity: 0, placeType: "dryer" })).toBe(
+      "transferring",
+    );
+    expect(getStatusTone({ activity: "unloading", quantity: 70, placeType: "paddy_silo" })).toBe(
+      "transferring",
+    );
   });
   it("is green for an empty machine ready for paddy and for a silo with stock", () => {
     expect(getStatusTone({ activity: "Holding", quantity: 0, placeType: "boiler" })).toBe("ready");
-    expect(getStatusTone({ activity: "Holding", quantity: 70, placeType: "paddy_silo" })).toBe("ready");
+    expect(getStatusTone({ activity: "Holding", quantity: 70, placeType: "paddy_silo" })).toBe(
+      "ready",
+    );
   });
   it("is grey for an empty silo", () => {
-    expect(getStatusTone({ activity: "Holding", quantity: 0, placeType: "paddy_silo" })).toBe("idle");
+    expect(getStatusTone({ activity: "Holding", quantity: 0, placeType: "paddy_silo" })).toBe(
+      "idle",
+    );
   });
 });

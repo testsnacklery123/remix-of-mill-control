@@ -59,7 +59,15 @@ export function Seams({
   for (let y = from; y < to; y += step) {
     rows.push(
       <g key={y}>
-        <line x1={x1} x2={x2} y1={y} y2={y} stroke="var(--metal-edge)" strokeWidth="1.1" opacity="0.5" />
+        <line
+          x1={x1}
+          x2={x2}
+          y1={y}
+          y2={y}
+          stroke="var(--metal-edge)"
+          strokeWidth="1.1"
+          opacity="0.5"
+        />
         <line
           x1={x1}
           x2={x2}
@@ -93,7 +101,15 @@ export function LevelTicks({ x, top, bottom }: { x: number; top: number; bottom:
           />
         );
       })}
-      <line x1={x} x2={x} y1={top} y2={bottom} stroke="var(--metal-mid)" strokeWidth="1" opacity="0.4" />
+      <line
+        x1={x}
+        x2={x}
+        y1={top}
+        y2={bottom}
+        stroke="var(--metal-mid)"
+        strokeWidth="1"
+        opacity="0.4"
+      />
     </g>
   );
 }

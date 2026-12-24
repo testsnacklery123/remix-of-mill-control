@@ -25,9 +25,8 @@ export function getLatestIssueToDryerActivity(
 
   const completed = event.status === "unloaded";
   return {
-    label: side === "source"
-      ? (completed ? "Unloaded" : "Unloading")
-      : (completed ? "Loaded" : "Loading"),
+    label:
+      side === "source" ? (completed ? "Unloaded" : "Unloading") : completed ? "Loaded" : "Loading",
     timestamp: event.unloaded_at || event.created_at || null,
   };
 }

@@ -1,30 +1,16 @@
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
-import type { Session, User } from "@supabase/supabase-js";
+import { lovable } from "@/integrations/lovable-client";
 import type { AppRole } from "./format";
 import { isAppAccessPermission, type AppAccessPermission } from "./tab-access";
 export type { AppRole };
 
+export type User = { id: string; email?: string | null; name?: string | null };
+
 export function useSession() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_e: unknown, s: Session | null) => {
-      setSession(s);
-      setLoading(false);
-    });
-    supabase.auth.getSession().then(({ data }: { data: { session: Session | null } }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
-  return { session, user: session?.user ?? null, loading };
+  const { data, isPending } = lovable.auth.useSession();
+  const user: User | null = data?.user ?? null;
+  return { session: data ?? null, user, loading: isPending && !user };
 }
 
 export function useRoles(user: User | null) {

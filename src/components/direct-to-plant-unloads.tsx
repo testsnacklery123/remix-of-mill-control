@@ -67,9 +67,13 @@ export function DirectToPlantUnloads() {
     <Card className="p-5" data-testid="direct-to-plant-unloads">
       <h3 className="mb-3 font-semibold">{t("Unloaded Direct to Plant")}</h3>
       {isError ? (
-        <p className="text-sm text-destructive">{t("Could not load the unloads. Refresh to try again.")}</p>
+        <p className="text-sm text-destructive">
+          {t("Could not load the unloads. Refresh to try again.")}
+        </p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("No truck has been unloaded Direct to Plant yet.")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t("No truck has been unloaded Direct to Plant yet.")}
+        </p>
       ) : (
         <div className="space-y-3">
           {rows.map((row) => (
@@ -80,13 +84,16 @@ export function DirectToPlantUnloads() {
               <div className="min-w-0 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-primary">{row.batchNumber}</span>
-                  <Badge variant="secondary">{row.completedAt ? t("Unloaded") : t("Unloading")}</Badge>
+                  <Badge variant="secondary">
+                    {row.completedAt ? t("Unloaded") : t("Unloading")}
+                  </Badge>
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {[row.owner, row.variety, row.truck].filter(Boolean).join(" · ")}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
-                  {t("Silo:")} <span className="text-foreground">{row.places}</span> · {t("Started:")}{" "}
+                  {t("Silo:")} <span className="text-foreground">{row.places}</span> ·{" "}
+                  {t("Started:")}{" "}
                   <span className="text-foreground">{fmtDateTime(row.startedAt)}</span>
                 </div>
               </div>

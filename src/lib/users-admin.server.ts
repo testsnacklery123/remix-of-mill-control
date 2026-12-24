@@ -1,11 +1,12 @@
 // Server-only account management for the Users & Roles page and first-time setup.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { ROLE_LABELS, type AppRole } from "./format";
-import { getDefaultTabsForRole, type AppAccessPermission } from "./tab-access";
+import { IdentityError } from "@lovableapis/identity";
+import type { AppRole } from "./format";
+import { getIdentity } from "./identity.server";
+import type { AppAccessPermission } from "./tab-access";
 
 export type NewAccount = {
   email: string;
-  password: string;
   full_name: string;
   role: AppRole;
   role_name: string;
@@ -13,28 +14,47 @@ export type NewAccount = {
 };
 
 async function removeAccount(userId: string, reason: string) {
-  const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-  if (error) console.error(`Could not roll back account after ${reason}:`, error);
+  try {
+    await getIdentity().deleteUser(userId);
+  } catch (error) {
+    console.error(`Could not roll back account after ${reason}:`, error);
+  }
 }
 
+/** The last path segment of an account name such as "tenants/x/users/<id>". */
+function accountId(user: { id?: string; name?: string }): string {
+  const id = user.id ?? user.name?.split("/").pop();
+  if (!id) throw new Error("User creation failed");
+  return id;
+}
+
+/**
+ * Creates the sign-in account for an email address and gives it a role and tabs.
+ * No password is set and no email is sent: the person signs in with this email
+ * and receives a code, or uses Google with the same address.
+ */
 export async function createAccount(input: NewAccount): Promise<{ id: string; email: string }> {
-  const username = input.email.split("@")[0] ?? input.email;
-  const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
-    email: input.email,
-    password: input.password,
-    email_confirm: true,
-    user_metadata: { full_name: input.full_name, username, role_name: input.role_name },
-  });
-  if (error || !created?.user) throw new Error(error?.message || "User creation failed");
-  const userId = created.user.id;
+  let userId: string;
+  try {
+    const created = await getIdentity().createUser({
+      email: input.email,
+      displayName: input.full_name,
+    });
+    userId = accountId(created);
+  } catch (error) {
+    if (error instanceof IdentityError && error.reason === "EMAIL_ALREADY_EXISTS") {
+      throw new Error("An account with this email already exists.");
+    }
+    console.error("Could not create the account:", error);
+    throw new Error("User creation failed");
+  }
 
   const profile = await supabaseAdmin.from("profiles").upsert(
     {
       id: userId,
-      username,
       full_name: input.full_name,
       role_name: input.role_name,
-      email: created.user.email ?? input.email,
+      email: input.email,
     },
     { onConflict: "id" },
   );
@@ -47,6 +67,7 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     .from("user_roles")
     .upsert({ user_id: userId, role: input.role }, { onConflict: "user_id,role" });
   if (role.error) {
+    await supabaseAdmin.from("profiles").delete().eq("id", userId);
     await removeAccount(userId, "role failure");
     throw new Error(role.error.message || "Role assignment failed");
   }
@@ -56,21 +77,29 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     { onConflict: "user_id,tab_path" },
   );
   if (tabs.error) {
+    await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
+    await supabaseAdmin.from("profiles").delete().eq("id", userId);
     await removeAccount(userId, "tab permission failure");
     throw new Error(tabs.error.message || "Tab access assignment failed");
   }
 
-  return { id: userId, email: created.user.email ?? input.email };
+  return { id: userId, email: input.email };
 }
 
+/** Removes the sign-in account, then the role and tabs that let it use the app. */
 export async function deleteAccount(userId: string) {
-  const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
-  if (error) throw new Error(error.message);
-}
-
-export async function setAccountPassword(userId: string, password: string) {
-  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password });
-  if (error) throw new Error(error.message);
+  try {
+    await getIdentity().deleteUser(userId);
+  } catch (error) {
+    if (!(error instanceof IdentityError && error.code === "NOT_FOUND")) {
+      console.error("Could not delete the account:", error);
+      throw new Error("Could not delete the account");
+    }
+  }
+  const roles = await supabaseAdmin.from("user_roles").delete().eq("user_id", userId);
+  if (roles.error) throw new Error(roles.error.message);
+  const profile = await supabaseAdmin.from("profiles").delete().eq("id", userId);
+  if (profile.error) throw new Error(profile.error.message);
 }
 
 export async function grantRole(userId: string, role: AppRole) {
@@ -92,45 +121,6 @@ export async function countOwners(): Promise<number> {
     .eq("role", "owner");
   if (error) throw new Error(error.message);
   return count ?? 0;
-}
-
-/**
- * First-time setup: creates the Owner account, and only while the mill has no
- * Owner and no accounts at all. Every later account is created by an Owner.
- */
-export async function createFirstOwner(input: {
-  email: string;
-  password: string;
-  full_name: string;
-}): Promise<{ id: string; email: string }> {
-  const refusal = "This mill already has an Owner. Ask them to create your account.";
-  if ((await countOwners()) > 0) throw new Error(refusal);
-  const { data: existing, error: listError } = await supabaseAdmin.auth.admin.listUsers({
-    page: 1,
-    perPage: 1,
-  });
-  if (listError) throw new Error(listError.message);
-  if (existing.users.length > 0) throw new Error(refusal);
-
-  const account = await createAccount({
-    ...input,
-    role: "owner",
-    role_name: ROLE_LABELS["owner"] ?? "Owner",
-    allowed_tabs: getDefaultTabsForRole("owner"),
-  });
-
-  // Two setups racing each other must not leave two Owners behind.
-  const { data: owners, error: ownersError } = await supabaseAdmin
-    .from("user_roles")
-    .select("user_id")
-    .eq("role", "owner")
-    .order("user_id", { ascending: true });
-  if (ownersError) throw new Error(ownersError.message);
-  if ((owners?.length ?? 0) > 1 && owners?.[0]?.user_id !== account.id) {
-    await removeAccount(account.id, "a concurrent first-time setup");
-    throw new Error(refusal);
-  }
-  return account;
 }
 
 /** Erases all transactional data. Callers must confirm the Owner first. */

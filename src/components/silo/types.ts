@@ -1,4 +1,5 @@
-export type SiloType = "paddy" | "mill-paddy" | "dryer" | "cooker" | "boiler" | "rice" | "final-rice" | "godown";
+export type SiloType =
+  "paddy" | "mill-paddy" | "dryer" | "cooker" | "boiler" | "rice" | "final-rice" | "godown";
 export type SiloStatus = "filling" | "holding" | "drying" | "cooking" | "discharging";
 
 export interface GraphicProps {

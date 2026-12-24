@@ -152,9 +152,10 @@ export function SiloCard({
   const canSelect =
     isSelectable && !lockWorkflow && isStorageLocationHolding(activity, drying_status);
   const clickable = canSelect && Boolean(onClick);
-  const blockedNote = blockedBy && isSelectable && (onClick || lockWorkflow)
-    ? `${t("Busy")}: ${t(blockedBy)} — ${t("it can be chosen once this is finished. VIEW BATCH still shows what is inside.")}`
-    : undefined;
+  const blockedNote =
+    blockedBy && isSelectable && (onClick || lockWorkflow)
+      ? `${t("Busy")}: ${t(blockedBy)} — ${t("it can be chosen once this is finished. VIEW BATCH still shows what is inside.")}`
+      : undefined;
   const [liveRuntimeSeconds, setLiveRuntimeSeconds] = useState(total_run_time_seconds);
   const [flipped, setFlipped] = useState(false);
   const filled = Number(quantity || 0);
@@ -189,7 +190,8 @@ export function SiloCard({
   const movementMetadata = recentActivity?.metadata ?? {};
   const movementMetadataVariety = clean(movementMetadata.variety) || clean(loading_variety);
   const movementMetadataProcess = clean(movementMetadata.process) || clean(loading_process);
-  const isMovement = ["loading", "unloading"].includes(String(activity).toLowerCase()) ||
+  const isMovement =
+    ["loading", "unloading"].includes(String(activity).toLowerCase()) ||
     ["loading_started", "loaded", "unloading_started", "unloaded"].includes(
       recentActivity?.eventType ?? "",
     );
@@ -297,9 +299,13 @@ export function SiloCard({
   const mixedDone =
     doneKnown && new Set(heldDone.map((entry) => doneSignature(entry.done ?? []))).size > 1;
   const singleRoute =
-    doneKnown && !mixedDone && !processDoneLabel && heldDone.some((entry) => (entry.done ?? []).length > 0)
+    doneKnown &&
+    !mixedDone &&
+    !processDoneLabel &&
+    heldDone.some((entry) => (entry.done ?? []).length > 0)
       ? doneText(
-          [...heldDone].sort((a, b) => (b.done ?? []).length - (a.done ?? []).length)[0]?.done ?? [],
+          [...heldDone].sort((a, b) => (b.done ?? []).length - (a.done ?? []).length)[0]?.done ??
+            [],
         )
       : "";
   const mixedBadge =
@@ -312,16 +318,17 @@ export function SiloCard({
       </Badge>
     ) : null;
   // Only a card that could otherwise be chosen explains why it cannot be.
-  const busyBadge = blockedBy && isSelectable && (onClick || lockWorkflow) ? (
-    <Badge
-      variant="outline"
-      data-testid="silo-card-busy"
-      className="mt-0.5 gap-1 border-foreground/30 bg-background px-1.5 py-0 text-[10px] font-semibold text-foreground"
-    >
-      <Lock aria-hidden className="size-3" />
-      {t("Busy")}: {t(blockedBy)}
-    </Badge>
-  ) : null;
+  const busyBadge =
+    blockedBy && isSelectable && (onClick || lockWorkflow) ? (
+      <Badge
+        variant="outline"
+        data-testid="silo-card-busy"
+        className="mt-0.5 gap-1 border-foreground/30 bg-background px-1.5 py-0 text-[10px] font-semibold text-foreground"
+      >
+        <Lock aria-hidden className="size-3" />
+        {t("Busy")}: {t(blockedBy)}
+      </Badge>
+    ) : null;
   const processDoneFront = mixedDone ? (
     <>
       <div className="font-semibold">
@@ -390,7 +397,12 @@ export function SiloCard({
       const destination = isCurrentMovementEvent
         ? clean(recentActivity?.destinationName) || clean(metadata.destination_name)
         : "";
-      return ["Loading", source && `From: ${source}`, destination && `To: ${destination}`, ...details]
+      return [
+        "Loading",
+        source && `From: ${source}`,
+        destination && `To: ${destination}`,
+        ...details,
+      ]
         .filter(Boolean)
         .join(" • ");
     }
@@ -467,8 +479,7 @@ export function SiloCard({
               : recentActivity.eventType === "unloaded"
                 ? "Unloaded"
                 : "";
-    const source =
-      clean(recentActivity.sourceName) || getMetadataText("source_name", "from");
+    const source = clean(recentActivity.sourceName) || getMetadataText("source_name", "from");
     const destination =
       clean(recentActivity.destinationName) || getMetadataText("destination_name", "to");
     const variety = getMetadataText("variety", "source_variety");
@@ -524,68 +535,96 @@ export function SiloCard({
   // The batch details sit on top of the card front, so the card keeps its size
   // when VIEW BATCH is tapped; longer details scroll inside it.
   const backFace = flipped ? (
-      <Card
-        className="absolute inset-0 z-20 cursor-default overflow-y-auto border border-primary bg-white p-3 opacity-100"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="sticky -top-3 z-10 -mx-3 -mt-3 flex items-start justify-between gap-2 border-b border-border bg-white px-3 pb-2 pt-3">
-          <div>
-            <div className="text-sm font-semibold leading-tight">{name}</div>
-            <div className="text-[10px] text-muted-foreground">{t("Current input batch details")}</div>
+    <Card
+      className="absolute inset-0 z-20 cursor-default overflow-y-auto border border-primary bg-white p-3 opacity-100"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <div className="sticky -top-3 z-10 -mx-3 -mt-3 flex items-start justify-between gap-2 border-b border-border bg-white px-3 pb-2 pt-3">
+        <div>
+          <div className="text-sm font-semibold leading-tight">{name}</div>
+          <div className="text-[10px] text-muted-foreground">
+            {t("Current input batch details")}
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="thumb-bar h-7 px-2 text-[10px]"
-            onClick={() => setFlipped(false)}
-          >
-            {t("BACK")}
-          </Button>
         </div>
-        <div className="mt-3 space-y-2 text-[11px]">
-          {inventory.length > 0 ? (
-            inventory.map((entry) => (
-              <div key={entry.id} className="rounded border border-border bg-slate-50 p-2">
-                <div className="font-semibold">{entry.sourceLabel || entry.lotNumber || t("Batch")}</div>
-                <div>{t("Quantity")}: {formatTonValue(Number(entry.quantity || 0))}</div>
-                {entry.product ? <div>{t("Product")}: {t(entry.product)}</div> : null}
-                <div>{t("Process")}: {entry.processStage || "—"}</div>
-                <div>
-                  {t("Process Done")}:{" "}
-                  {entry.historyBatchId && doneByBatch.get(String(entry.historyBatchId))
-                    ? doneText(doneByBatch.get(String(entry.historyBatchId)) ?? [])
-                    : entry.processDone ||
-                      (entry.historyBatchId ? <BatchProcessDone batchId={entry.historyBatchId} /> : "—")}
-                </div>
-                <div>{t("Variety")}: {entry.variety || "—"}</div>
-                {isMillBatchName(entry.sourceLabel) ? (
-                  // A Mill Batch holds several paddy batches: their reports open from a link.
-                  <MillBatchReportLink name={entry.sourceLabel} className="mt-1 text-[11px]" />
-                ) : entry.historyBatchId ? (
-                  <BatchHistory
-                    batchId={entry.historyBatchId}
-                    includeCurrent={entry.historyIncludeCurrent !== false}
-                    showTotals={false}
-                    className="mt-2"
-                  />
-                ) : entry.analysisRecords?.length ? (
-                  <div className="mt-2 border-t border-border pt-2">
-                    <div className="font-semibold">{t("Analysis")}</div>
-                    {entry.analysisRecords.map((record, index) => (
-                      <div key={`${entry.id}-analysis-${index}`} className="text-muted-foreground">
-                        {({ before: "Before Drying", during: "During Drying", after: "After Drying" } as Record<string, string>)[String(record.stage)] || record.stage || "—"}: Broken {record.broken ?? "—"}% · Rice {record.rice ?? "—"}% · Discolour {record.discolour_grain ?? "—"}% · Moisture {record.moisture ?? "—"}%
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="thumb-bar h-7 px-2 text-[10px]"
+          onClick={() => setFlipped(false)}
+        >
+          {t("BACK")}
+        </Button>
+      </div>
+      <div className="mt-3 space-y-2 text-[11px]">
+        {inventory.length > 0 ? (
+          inventory.map((entry) => (
+            <div key={entry.id} className="rounded border border-border bg-slate-50 p-2">
+              <div className="font-semibold">
+                {entry.sourceLabel || entry.lotNumber || t("Batch")}
               </div>
-            ))
-          ) : (
-            <div className="text-muted-foreground">{t("No current input batch.")}</div>
-          )}
-        </div>
-      </Card>
+              <div>
+                {t("Quantity")}: {formatTonValue(Number(entry.quantity || 0))}
+              </div>
+              {entry.product ? (
+                <div>
+                  {t("Product")}: {t(entry.product)}
+                </div>
+              ) : null}
+              <div>
+                {t("Process")}: {entry.processStage || "—"}
+              </div>
+              <div>
+                {t("Process Done")}:{" "}
+                {entry.historyBatchId && doneByBatch.get(String(entry.historyBatchId))
+                  ? doneText(doneByBatch.get(String(entry.historyBatchId)) ?? [])
+                  : entry.processDone ||
+                    (entry.historyBatchId ? (
+                      <BatchProcessDone batchId={entry.historyBatchId} />
+                    ) : (
+                      "—"
+                    ))}
+              </div>
+              <div>
+                {t("Variety")}: {entry.variety || "—"}
+              </div>
+              {isMillBatchName(entry.sourceLabel) ? (
+                // A Mill Batch holds several paddy batches: their reports open from a link.
+                <MillBatchReportLink name={entry.sourceLabel} className="mt-1 text-[11px]" />
+              ) : entry.historyBatchId ? (
+                <BatchHistory
+                  batchId={entry.historyBatchId}
+                  includeCurrent={entry.historyIncludeCurrent !== false}
+                  showTotals={false}
+                  className="mt-2"
+                />
+              ) : entry.analysisRecords?.length ? (
+                <div className="mt-2 border-t border-border pt-2">
+                  <div className="font-semibold">{t("Analysis")}</div>
+                  {entry.analysisRecords.map((record, index) => (
+                    <div key={`${entry.id}-analysis-${index}`} className="text-muted-foreground">
+                      {(
+                        {
+                          before: "Before Drying",
+                          during: "During Drying",
+                          after: "After Drying",
+                        } as Record<string, string>
+                      )[String(record.stage)] ||
+                        record.stage ||
+                        "—"}
+                      : Broken {record.broken ?? "—"}% · Rice {record.rice ?? "—"}% · Discolour{" "}
+                      {record.discolour_grain ?? "—"}% · Moisture {record.moisture ?? "—"}%
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))
+        ) : (
+          <div className="text-muted-foreground">{t("No current input batch.")}</div>
+        )}
+      </div>
+    </Card>
   ) : null;
 
   if (viewMode === "boxes") {
@@ -626,7 +665,9 @@ export function SiloCard({
                 formatTonValue(capacityNum)
               ) : (
                 <span
-                  title={t("Capacity not set — edit this silo in Storage → Silos to configure capacity")}
+                  title={t(
+                    "Capacity not set — edit this silo in Storage → Silos to configure capacity",
+                  )}
                   className="underline decoration-dotted cursor-help"
                 >
                   {t("Set capacity")}
@@ -655,10 +696,10 @@ export function SiloCard({
             <div className="leading-snug">{formatTonValue(available)}</div>
           </div>
           <div>
-            <div className="text-[10px] font-semibold text-muted-foreground">{t("Process Done")}</div>
-            <div className="leading-snug">
-              {processDoneFront}
+            <div className="text-[10px] font-semibold text-muted-foreground">
+              {t("Process Done")}
             </div>
+            <div className="leading-snug">{processDoneFront}</div>
           </div>
         </div>
         <div className="mt-3 border-t border-border pt-2 text-center text-[11px] font-semibold text-foreground">
@@ -688,11 +729,15 @@ export function SiloCard({
 
   return (
     <Card
-      className={embedded ? "relative border-0 bg-transparent p-0 shadow-none" : `relative p-2 transition ${
-        clickable ? "cursor-pointer hover:shadow-lg" : blockedNote ? "cursor-not-allowed" : ""
-      } ${!canSelect && !flipped ? "opacity-70" : ""} ${
-        isSelected ? "border-2 border-primary bg-primary/10" : toneClass
-      }`}
+      className={
+        embedded
+          ? "relative border-0 bg-transparent p-0 shadow-none"
+          : `relative p-2 transition ${
+              clickable ? "cursor-pointer hover:shadow-lg" : blockedNote ? "cursor-not-allowed" : ""
+            } ${!canSelect && !flipped ? "opacity-70" : ""} ${
+              isSelected ? "border-2 border-primary bg-primary/10" : toneClass
+            }`
+      }
       onClick={!embedded && canSelect ? onClick : undefined}
       aria-disabled={embedded ? undefined : !canSelect}
       title={embedded ? undefined : blockedNote}
@@ -734,7 +779,9 @@ export function SiloCard({
                   formatTonValue(capacityNum)
                 ) : (
                   <span
-                    title={t("Capacity not set — edit this silo in Storage → Silos to configure capacity")}
+                    title={t(
+                      "Capacity not set — edit this silo in Storage → Silos to configure capacity",
+                    )}
                     className="underline decoration-dotted cursor-help"
                   >
                     {t("Set capacity")}
@@ -764,34 +811,32 @@ export function SiloCard({
             </div>
             <div className="grid gap-0.5">
               <div className="text-[10px] font-bold text-muted-foreground">{t("Process Done")}</div>
-              <div className="leading-snug font-normal">
-                {processDoneFront}
-              </div>
+              <div className="leading-snug font-normal">{processDoneFront}</div>
             </div>
           </div>
           {embedded ? null : (
-          <>
-          <div className="mt-2 border-t border-border pt-2 text-center text-[11px] font-semibold text-foreground">
-            {activityLine}
-          </div>
-          {recentActivityLine ? (
-            <div className="mt-1 text-center text-[10px] font-normal text-muted-foreground">
-              {recentActivityLine}
-            </div>
-          ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="thumb-bar mt-2 w-full h-7 text-[10px]"
-            onClick={(event) => {
-              event.stopPropagation();
-              setFlipped(true);
-            }}
-          >
-            {t("VIEW BATCH")}
-          </Button>
-          </>
+            <>
+              <div className="mt-2 border-t border-border pt-2 text-center text-[11px] font-semibold text-foreground">
+                {activityLine}
+              </div>
+              {recentActivityLine ? (
+                <div className="mt-1 text-center text-[10px] font-normal text-muted-foreground">
+                  {recentActivityLine}
+                </div>
+              ) : null}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="thumb-bar mt-2 w-full h-7 text-[10px]"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setFlipped(true);
+                }}
+              >
+                {t("VIEW BATCH")}
+              </Button>
+            </>
           )}
         </div>
       </div>

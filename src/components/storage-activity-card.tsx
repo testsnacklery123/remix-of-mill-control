@@ -28,9 +28,9 @@ export function StorageActivityCard(
   // Only the batch in the place right now counts: an empty place shows nothing, and
   // runs that belonged to an earlier batch in the same place are left out.
   const historyRows = processHistory as any[];
-  const currentLineageKey = [...historyRows]
-    .sort((x, y) => new Date(y.started_at || 0).getTime() - new Date(x.started_at || 0).getTime())[0]
-    ?.lineage_key;
+  const currentLineageKey = [...historyRows].sort(
+    (x, y) => new Date(y.started_at || 0).getTime() - new Date(x.started_at || 0).getTime(),
+  )[0]?.lineage_key;
   const currentHistory =
     Number(props.quantity || 0) > 0
       ? historyRows.filter((row) => row.lineage_key === currentLineageKey)
@@ -170,31 +170,33 @@ function StorageActivityCardWithQuery(
             destinationName: props.movement_destination_name ?? null,
             metadata: {},
           }
-      : props.loaded_at ||
-          (Number(props.quantity || 0) > 0 && props.activity?.toLowerCase() === "holding")
-        ? {
-            eventType: "loaded",
-            label: t("Loaded"),
-            quantity: Number(props.quantity || 0),
-            unit: "ton",
-            timestamp: String(props.loaded_at || new Date().toISOString()),
-            workflowType: "storage",
-            workflowId: null,
-            sourcePlaceId: null,
-            destinationPlaceId: props.id,
-            sourceName: props.movement_source_name ?? null,
-            destinationName: props.name,
-            metadata: {
-              process: props.loading_process,
-              variety: props.loading_variety,
-            },
-          }
-        : null;
+        : props.loaded_at ||
+            (Number(props.quantity || 0) > 0 && props.activity?.toLowerCase() === "holding")
+          ? {
+              eventType: "loaded",
+              label: t("Loaded"),
+              quantity: Number(props.quantity || 0),
+              unit: "ton",
+              timestamp: String(props.loaded_at || new Date().toISOString()),
+              workflowType: "storage",
+              workflowId: null,
+              sourcePlaceId: null,
+              destinationPlaceId: props.id,
+              sourceName: props.movement_source_name ?? null,
+              destinationName: props.name,
+              metadata: {
+                process: props.loading_process,
+                variety: props.loading_variety,
+              },
+            }
+          : null;
 
   return (
     <SiloCard
       {...cardProps}
-      recentActivity={props.recentActivityOverride ?? storedActivity ?? (isPending ? null : fallbackActivity)}
+      recentActivity={
+        props.recentActivityOverride ?? storedActivity ?? (isPending ? null : fallbackActivity)
+      }
     />
   );
 }

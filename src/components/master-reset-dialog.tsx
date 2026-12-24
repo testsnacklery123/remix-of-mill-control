@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -10,7 +19,13 @@ import { useLanguage } from "@/lib/language";
 import { useServerFn } from "@tanstack/react-start";
 import { ownerExportBackup, ownerMasterReset } from "@/lib/users-admin.functions";
 
-export function MasterResetDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function MasterResetDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const { t } = useLanguage();
   const qc = useQueryClient() as any;
   const [confirm, setConfirm] = useState("");
@@ -50,13 +65,27 @@ export function MasterResetDialog({ open, onOpenChange }: { open: boolean; onOpe
   });
 
   return (
-    <AlertDialog open={open} onOpenChange={(v) => { if (!v) setConfirm(""); onOpenChange(v); }}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) setConfirm("");
+        onOpenChange(v);
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-destructive">Master Reset — Erase Everything</AlertDialogTitle>
+          <AlertDialogTitle className="text-destructive">
+            Master Reset — Erase Everything
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete <b>all batches, intakes, procurements, production runs, sales, collections, payments, expenses and audit history</b>, and reset all inventory & opening balances to zero.
-            <br /><br />
+            This will permanently delete{" "}
+            <b>
+              all batches, intakes, procurements, production runs, sales, collections, payments,
+              expenses and audit history
+            </b>
+            , and reset all inventory & opening balances to zero.
+            <br />
+            <br />
             All silos will be reset (not deleted) with:
             <ul className="list-disc list-inside mt-2 space-y-1 ml-2">
               <li>Quantities set to zero</li>
@@ -65,7 +94,8 @@ export function MasterResetDialog({ open, onOpenChange }: { open: boolean; onOpe
             </ul>
             <br />
             User accounts, parties, customers, suppliers and agencies are preserved.
-            <br /><br />
+            <br />
+            <br />
             Type <b>RESET</b> to confirm.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -73,21 +103,39 @@ export function MasterResetDialog({ open, onOpenChange }: { open: boolean; onOpe
           <div className="mb-4 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 p-3">
             <div>
               <div className="text-sm font-medium">Optional backup</div>
-              <div className="text-xs text-muted-foreground">Download current data before resetting.</div>
+              <div className="text-xs text-muted-foreground">
+                Download current data before resetting.
+              </div>
             </div>
-            <Button type="button" variant="outline" onClick={() => backup.mutate()} disabled={backup.isPending || reset.isPending}>
-              {backup.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => backup.mutate()}
+              disabled={backup.isPending || reset.isPending}
+            >
+              {backup.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 h-4 w-4" />
+              )}
               {backup.isPending ? "Downloading…" : "Download backup"}
             </Button>
           </div>
           <Label className="sr-only">Confirm</Label>
-          <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Type RESET" />
+          <Input
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder="Type RESET"
+          />
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             disabled={confirm !== "RESET" || reset.isPending}
-            onClick={(e) => { e.preventDefault(); reset.mutate(); }}
+            onClick={(e) => {
+              e.preventDefault();
+              reset.mutate();
+            }}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
             {reset.isPending ? "Erasing…" : "Erase everything"}

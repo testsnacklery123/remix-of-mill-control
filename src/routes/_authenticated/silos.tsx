@@ -81,7 +81,11 @@ import { dryerSourceAllocations, newDryingSessionId, planDryerUnload } from "@/l
 import { allowedDestinations, DESTINATION_TYPES } from "@/lib/transfer-rules";
 import { useTransferRules } from "@/lib/use-transfer-rules";
 import { TransferAdjustmentsEditor } from "@/components/transfer-adjustments";
-import { adjustmentPayload, adjustmentsError, type AdjustmentEntry } from "@/lib/transfer-adjustments";
+import {
+  adjustmentPayload,
+  adjustmentsError,
+  type AdjustmentEntry,
+} from "@/lib/transfer-adjustments";
 import {
   isGodownKind,
   isRiceKind,
@@ -621,7 +625,15 @@ function siloTransferKinds(sourceType: string | null | undefined): string[] {
   return transferKindsFor(sourceType, DESTINATION_TYPES);
 }
 /** A source that must name where its grain goes; the others may also leave the mill's stock. */
-const NEEDS_DESTINATION = ["paddy_silo", "godown", "godown_silos", "rice_silo", "dryer", "cooker", "boiler"];
+const NEEDS_DESTINATION = [
+  "paddy_silo",
+  "godown",
+  "godown_silos",
+  "rice_silo",
+  "dryer",
+  "cooker",
+  "boiler",
+];
 
 export const Route = createFileRoute("/_authenticated/silos")({
   head: () => ({ meta: [{ title: "Silos — Rice Mill Ops" }] }),
@@ -697,14 +709,16 @@ function Page() {
       // The godown details as rows; each movement saves them in its own database step.
       const godownPlanRows = (part: number, source: string) =>
         godown && destinationId
-          ? [{
-              godown_id: destinationId,
-              lot_number: godown.lot,
-              product: godown.product,
-              variety: godown.variety,
-              quantity: part,
-              source,
-            }]
+          ? [
+              {
+                godown_id: destinationId,
+                lot_number: godown.lot,
+                product: godown.product,
+                variety: godown.variety,
+                quantity: part,
+                source,
+              },
+            ]
           : null;
       const sourceSilo = (silosWithDerivedQty ?? []).find(
         (silo: StorageSilo) => String(silo.id) === String(sourceId),
@@ -815,8 +829,12 @@ function Page() {
         if (!operation)
           throw new Error(
             boiler
-              ? t("This boiler has no batch ready to unload. An unload already started is completed in Plant.")
-              : t("This cooker has no batch ready to unload. An unload already started is completed in Plant."),
+              ? t(
+                  "This boiler has no batch ready to unload. An unload already started is completed in Plant.",
+                )
+              : t(
+                  "This cooker has no batch ready to unload. An unload already started is completed in Plant.",
+                ),
           );
         const { error } = await supabase.rpc("start_cooker_unload", {
           p_cooker_operation_id: operation.id,
@@ -849,16 +867,26 @@ function Page() {
         const plan = planDryerUnload(driedRows ?? [], pendingRows ?? [], qtyValue);
         if (plan === null)
           throw new Error(
-            t("This dryer does not have that much finished drying to unload. Finish the drying in Plant first."),
+            t(
+              "This dryer does not have that much finished drying to unload. Finish the drying in Plant first.",
+            ),
           );
         // Every part and its godown details in one step: all saved, or none.
         const { error } = await supabase.rpc("start_dryer_unloads", {
           p_batches: plan.map((part) => ({
             dried_batch_id: part.driedBatchId,
             unload_quantity: part.quantity,
-            allocations: [{ target_silo_id: destinationId, quantity: part.quantity, lot_number: godown?.lot ?? null }],
+            allocations: [
+              {
+                target_silo_id: destinationId,
+                quantity: part.quantity,
+                lot_number: godown?.lot ?? null,
+              },
+            ],
           })),
-          p_godown_plans: plan.flatMap((part) => godownPlanRows(part.quantity, "Dryer unload") ?? []),
+          p_godown_plans: plan.flatMap(
+            (part) => godownPlanRows(part.quantity, "Dryer unload") ?? [],
+          ),
         });
         if (error) throw error;
         return t("Unload started. Complete it in Plant under Unload Dryer, Active Batches.");
@@ -1112,7 +1140,7 @@ function Page() {
           .eq("event_type", "loaded")
           .order("event_at", { ascending: true })
       ).data ?? [],
-        refetchInterval: 3000,
+    refetchInterval: 3000,
   });
 
   const { data: dryerUnloadActivityEvents = [] } = useQuery({
@@ -1126,7 +1154,7 @@ function Page() {
           .eq("event_type", "loaded")
           .order("event_at", { ascending: true })
       ).data ?? [],
-        refetchInterval: 3000,
+    refetchInterval: 3000,
   });
 
   const latestUnloadMetadataBySiloId = useMemo(() => {
@@ -1135,7 +1163,10 @@ function Page() {
       const siloId = String(event.physical_place_id || "");
       if (!siloId) return;
       const current = latest.get(siloId);
-      if (!current || new Date(event.event_at || 0).getTime() >= new Date(current.event_at || 0).getTime()) {
+      if (
+        !current ||
+        new Date(event.event_at || 0).getTime() >= new Date(current.event_at || 0).getTime()
+      ) {
         latest.set(siloId, event);
       }
     });
@@ -1543,7 +1574,8 @@ function Page() {
       );
     if (silo.type === "dryer")
       return lotsFromInventory(buildCurrentDryerEntries(id, quantity, dryingEvents ?? []));
-    if (isCookerLikeType(silo.type)) return lotsFromInventory(buildCookerEntries(id, dryingEvents ?? []));
+    if (isCookerLikeType(silo.type))
+      return lotsFromInventory(buildCookerEntries(id, dryingEvents ?? []));
     return [];
   };
   // What this dialog can move, narrowed to what Settings allows for this kind of container.
@@ -1637,21 +1669,26 @@ function Page() {
       toast.error(godownProblem);
       return;
     }
-    const transferGodown = transferGodownEntries[0] ? godownArrivals.arrival(transferGodownEntries[0]) : undefined;
+    const transferGodown = transferGodownEntries[0]
+      ? godownArrivals.arrival(transferGodownEntries[0])
+      : undefined;
     void mismatchGuard.run(
-      godownArrivals.guard({
-        movement: "Storage transfer",
-        incoming: transferSourceLots,
-        destinations: transferDestinationSilo
-          ? [
-              {
-                id: String(transferDestinationSilo.id),
-                name: transferDestinationSilo.name,
-                inside: transferDestinationLots,
-              },
-            ]
-          : [],
-      }, transferGodownEntries),
+      godownArrivals.guard(
+        {
+          movement: "Storage transfer",
+          incoming: transferSourceLots,
+          destinations: transferDestinationSilo
+            ? [
+                {
+                  id: String(transferDestinationSilo.id),
+                  name: transferDestinationSilo.name,
+                  inside: transferDestinationLots,
+                },
+              ]
+            : [],
+        },
+        transferGodownEntries,
+      ),
       async () => {
         await unloadMutation.mutateAsync({
           godown: transferGodown,
@@ -1661,7 +1698,9 @@ function Page() {
           remarks: transferRemarks,
           adjustments: transferTakesAdjustments
             ? adjustmentPayload(
-                transferAdjustments.filter((entry) => entry.destinationId === String(transferDestinationSilo?.id ?? "")),
+                transferAdjustments.filter(
+                  (entry) => entry.destinationId === String(transferDestinationSilo?.id ?? ""),
+                ),
               )
             : [],
         });
@@ -1741,7 +1780,8 @@ function Page() {
       if (silo.type === "mill_paddy_silo")
         return buildMillPaddyHistoryEntries(silo.id, dryingEvents ?? []);
       if (silo.type === "dryer") return buildDryerHistoryEntries(silo.id, dryingEvents ?? []);
-      if (isCookerLikeType(silo.type)) return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
+      if (isCookerLikeType(silo.type))
+        return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
       if (isGodownKind(silo.type))
         return (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
@@ -1989,7 +2029,9 @@ function Page() {
 
     if (selectedSilo.type === "final_rice_silo") {
       return addCookerUnloadEntries(
-        attachAnalysis(buildFinalRiceEntries(selectedSilo.id, finalRiceDestinations ?? [], dryingEvents ?? [])),
+        attachAnalysis(
+          buildFinalRiceEntries(selectedSilo.id, finalRiceDestinations ?? [], dryingEvents ?? []),
+        ),
       );
     }
 
@@ -2128,7 +2170,10 @@ function Page() {
         <div className="flex h-full flex-col items-center justify-center rounded-3xl border border-border bg-slate-50 p-8 text-center text-sm text-muted-foreground">
           <div className="font-semibold">{t("Select a silo card to view detailed status.")}</div>
           <div className="mt-3">
-            {t("The live inventory, lot list and movement history appear here for the selected silo.")}</div>
+            {t(
+              "The live inventory, lot list and movement history appear here for the selected silo.",
+            )}
+          </div>
         </div>
       );
 
@@ -2140,7 +2185,8 @@ function Page() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="text-sm uppercase tracking-wide text-muted-foreground">
-                    {t("Selected silo")}</div>
+                    {t("Selected silo")}
+                  </div>
                   <div className="mt-2 text-xl font-semibold">{selectedSilo.name}</div>
                   <div className="text-xs text-muted-foreground mt-1">
                     {TYPE_LABELS[selectedSilo.type] || selectedSilo.type}
@@ -2156,7 +2202,8 @@ function Page() {
                     size="sm"
                     onClick={() => openTransferDialog(selectedSilo.id)}
                   >
-                    {t("Unload / Transfer")}</Button>
+                    {t("Unload / Transfer")}
+                  </Button>
                 </div>
               </div>
             </div>
@@ -2165,18 +2212,22 @@ function Page() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                    {t("Current holding")}</div>
+                    {t("Current holding")}
+                  </div>
                   <div className="mt-1 font-semibold">{formatStoredExact(selectedQuantity)}</div>
                 </div>
                 <div>
                   <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                    {t("Capacity")}</div>
+                    {t("Capacity")}
+                  </div>
                   <div className="mt-1 font-semibold">
                     {selectedCapacity != null ? formatStoredExact(selectedCapacity) : "—"}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Fill")}</div>
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    {t("Fill")}
+                  </div>
                   <div className="mt-1 font-semibold">
                     {selectedCapacity != null ? `${selectedFillPercent}%` : "—"}
                   </div>
@@ -2192,19 +2243,25 @@ function Page() {
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Overview")}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t("Overview")}
+              </div>
               <div className="mt-2 text-sm">{getSiloSummary(selectedSilo.type)}</div>
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Process")}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t("Process")}
+              </div>
               <div className="mt-2 text-sm">
                 {selectedSiloProcesses.length > 0 ? selectedSiloProcesses.join(", ") : ""}
               </div>
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Variety")}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t("Variety")}
+              </div>
               <div className="mt-2 text-sm">
                 {selectedSiloVarieties.length > 0 ? selectedSiloVarieties.join(", ") : ""}
               </div>
@@ -2212,7 +2269,8 @@ function Page() {
 
             <div className="rounded-3xl border border-border p-4 bg-background">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                {t("Current inventory")}</div>
+                {t("Current inventory")}
+              </div>
               {selectedInventory.length > 0 ? (
                 <div className="mt-3 space-y-2">
                   {selectedInventory.map((entry: InventoryEntry) => (
@@ -2227,20 +2285,25 @@ function Page() {
                         <Badge variant="secondary">{formatStoredExact(entry.quantity)}</Badge>
                       </div>
                       <div className="mt-1 text-xs text-muted-foreground">
-                        {t("Var:")}{' '}{entry.variety} {' '}{t("· Stage:")}{' '}{sentenceCaseProcess(entry.processStage)} {' '}{t("· Source:")}{' '}{entry.sourceLabel}
+                        {t("Var:")} {entry.variety} {t("· Stage:")}{" "}
+                        {sentenceCaseProcess(entry.processStage)} {t("· Source:")}{" "}
+                        {entry.sourceLabel}
                       </div>
                       <MillBatchReportLink name={entry.sourceLabel} className="mt-1" />
                       {entry.analysisRecords && entry.analysisRecords.length > 0 ? (
                         <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-white p-2">
                           <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                            {t("Batch Analysis")}</div>
+                            {t("Batch Analysis")}
+                          </div>
                           <table className="w-full border-collapse text-xs">
                             <thead>
                               <tr className="border-b border-slate-200">
                                 <th className="py-1 pr-2 text-left">{t("Stage")}</th>
                                 <th className="py-1 pr-2 text-center">{t("Broken (%)")}</th>
                                 <th className="py-1 pr-2 text-center">{t("Rice (%)")}</th>
-                                <th className="py-1 pr-2 text-center">{t("Discolour Grain (%)")}</th>
+                                <th className="py-1 pr-2 text-center">
+                                  {t("Discolour Grain (%)")}
+                                </th>
                                 <th className="py-1 pr-2 text-center">{t("Moisture (%)")}</th>
                                 <th className="py-1 text-right">{t("Recorded")}</th>
                               </tr>
@@ -2296,13 +2359,15 @@ function Page() {
                 </div>
               ) : (
                 <div className="mt-3 text-sm text-muted-foreground">
-                  {t("No live lots are currently assigned to this silo.")}</div>
+                  {t("No live lots are currently assigned to this silo.")}
+                </div>
               )}
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                {t("Batch history")}</div>
+                {t("Batch history")}
+              </div>
               {selectedHistory.length > 0 ? (
                 <div className="mt-3 space-y-3">
                   {selectedHistory.map((entry: InventoryEntry) => (
@@ -2317,7 +2382,7 @@ function Page() {
                           </div>
                           {entry.lotNumber && entry.lotNumber !== "—" ? (
                             <div className="text-xs text-muted-foreground">
-                              {t("Lot")}{' '}{entry.lotNumber}
+                              {t("Lot")} {entry.lotNumber}
                             </div>
                           ) : null}
                         </div>
@@ -2328,33 +2393,38 @@ function Page() {
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Variety")}</div>
+                            {t("Variety")}
+                          </div>
                           <div className="mt-1 font-medium">{entry.variety}</div>
                         </div>
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Process")}</div>
+                            {t("Process")}
+                          </div>
                           <div className="mt-1 font-medium">
                             {sentenceCaseProcess(entry.processStage)}
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Loading start time")}</div>
+                            {t("Loading start time")}
+                          </div>
                           <div className="mt-1 font-medium">
                             {entry.loading_started_at ? fmtDateTime(entry.loading_started_at) : "—"}
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Loading end time")}</div>
+                            {t("Loading end time")}
+                          </div>
                           <div className="mt-1 font-medium">
                             {entry.loading_ended_at ? fmtDateTime(entry.loading_ended_at) : "—"}
                           </div>
                         </div>
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Unloading start time")}</div>
+                            {t("Unloading start time")}
+                          </div>
                           <div className="mt-1 font-medium">
                             {entry.unloading_started_at
                               ? fmtDateTime(entry.unloading_started_at)
@@ -2363,7 +2433,8 @@ function Page() {
                         </div>
                         <div>
                           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                            {t("Unloading end time")}</div>
+                            {t("Unloading end time")}
+                          </div>
                           <div className="mt-1 font-medium">
                             {entry.unloading_ended_at ? fmtDateTime(entry.unloading_ended_at) : "—"}
                           </div>
@@ -2371,7 +2442,8 @@ function Page() {
                         {selectedSilo?.type === "dryer" ? (
                           <div className="sm:col-span-2">
                             <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                              {t("Dry runs")}</div>
+                              {t("Dry runs")}
+                            </div>
                             <div className="mt-1 font-medium">
                               {entry.dryCount ? `Dry runs: ${entry.dryCount}` : "—"}
                             </div>
@@ -2384,7 +2456,7 @@ function Page() {
                             return unloadInfo.total > 0 ? (
                               <div className="mt-3 rounded-2xl border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
                                 <div className="font-medium">
-                                  {t("Unloaded total:")}{' '}{formatStoredExact(unloadInfo.total)}
+                                  {t("Unloaded total:")} {formatStoredExact(unloadInfo.total)}
                                 </div>
                                 {unloadInfo.last ? (
                                   <div>
@@ -2396,7 +2468,7 @@ function Page() {
                                   <div className="mt-2 space-y-1">
                                     {unloadInfo.events.map((movement, idx) => (
                                       <div key={`${entry.id}-unload-${idx}`}>
-                                        • {formatStoredExact(movement.qty)} {' '}{t("at")}{" "}
+                                        • {formatStoredExact(movement.qty)} {t("at")}{" "}
                                         {movement.createdAt
                                           ? fmtDateTime(new Date(movement.createdAt))
                                           : "—"}
@@ -2413,13 +2485,15 @@ function Page() {
                 </div>
               ) : (
                 <div className="mt-3 text-sm text-muted-foreground">
-                  {t("No batch history is available for this silo yet.")}</div>
+                  {t("No batch history is available for this silo yet.")}
+                </div>
               )}
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                {t("Movement history")}</div>
+                {t("Movement history")}
+              </div>
               {siloMovements.length > 0 ? (
                 <div className="mt-3">
                   <Tabs value={movementTab} onValueChange={(v) => setMovementTab(v as any)}>
@@ -2488,7 +2562,8 @@ function Page() {
                                           }
                                         }}
                                       >
-                                        {t("View batch")}</Button>
+                                        {t("View batch")}
+                                      </Button>
                                     </div>
                                   </div>
                                 </div>
@@ -2570,7 +2645,8 @@ function Page() {
                                           }
                                         }}
                                       >
-                                        {t("View batch")}</Button>
+                                        {t("View batch")}
+                                      </Button>
                                     </div>
                                   </div>
                                 </div>
@@ -2652,7 +2728,8 @@ function Page() {
                                           }
                                         }}
                                       >
-                                        {t("View batch")}</Button>
+                                        {t("View batch")}
+                                      </Button>
                                     </div>
                                   </div>
                                 </div>
@@ -2678,20 +2755,25 @@ function Page() {
                 </div>
               ) : (
                 <div className="mt-3 text-sm text-muted-foreground">
-                  {t("No movement history is available for this silo yet.")}</div>
+                  {t("No movement history is available for this silo yet.")}
+                </div>
               )}
             </div>
 
             <div className="rounded-3xl border border-border p-4 bg-background">
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Summary")}</div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                {t("Summary")}
+              </div>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 <Badge variant="outline">
-                  {t("Varieties:")}{' '}{uniqueVarieties.length > 0 ? uniqueVarieties.join(", ") : "—"}
+                  {t("Varieties:")} {uniqueVarieties.length > 0 ? uniqueVarieties.join(", ") : "—"}
                 </Badge>
                 <Badge variant="outline">
-                  {t("Stages:")}{' '}{uniqueProcesses.length > 0 ? uniqueProcesses.join(", ") : "—"}
+                  {t("Stages:")} {uniqueProcesses.length > 0 ? uniqueProcesses.join(", ") : "—"}
                 </Badge>
-                <Badge variant="outline">{t("Lots:")}{' '}{selectedInventory.length}</Badge>
+                <Badge variant="outline">
+                  {t("Lots:")} {selectedInventory.length}
+                </Badge>
               </div>
             </div>
           </div>
@@ -2713,12 +2795,15 @@ function Page() {
                   </div>
                 ))
               ) : (
-                <div className="text-sm text-muted-foreground">{t("No movements for this batch.")}</div>
+                <div className="text-sm text-muted-foreground">
+                  {t("No movements for this batch.")}
+                </div>
               )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setBatchHistoryDialogOpen(false)}>
-                {t("Close")}</Button>
+                {t("Close")}
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -2879,7 +2964,9 @@ function Page() {
     <div className="max-w-7xl mx-auto">
       <PageHeader
         title={t("Silos")}
-        description={t("Live silo inventory derived from production transactions and movement events.")}
+        description={t(
+          "Live silo inventory derived from production transactions and movement events.",
+        )}
       />
 
       <div className="flex justify-end mb-4">
@@ -2901,7 +2988,9 @@ function Page() {
             <div className="space-y-2">
               <div className="text-sm font-medium">{t("Batch traceability search")}</div>
               <Input
-                placeholder={t("Search lot number to view current location, silo and movement history")}
+                placeholder={t(
+                  "Search lot number to view current location, silo and movement history",
+                )}
                 value={traceabilityQuery}
                 onChange={(event) => setTraceabilityQuery(event.target.value)}
               />
@@ -2913,12 +3002,15 @@ function Page() {
                       className="rounded-2xl border border-border bg-background p-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold">{t("Lot")}{' '}{match.lotNumber}</div>
+                        <div className="font-semibold">
+                          {t("Lot")} {match.lotNumber}
+                        </div>
                         <Badge variant="secondary">{match.currentSilo}</Badge>
                       </div>
                       <div className="mt-2 text-sm text-muted-foreground">
-                        {t("Location:")}{' '}{match.currentLocation} {' '}{t("· Quantity:")}{' '}{ton(match.quantityRemaining)}{" "}
-                        {t("· Process:")}{' '}{sentenceCaseProcess(match.processStage)}
+                        {t("Location:")} {match.currentLocation} {t("· Quantity:")}{" "}
+                        {ton(match.quantityRemaining)} {t("· Process:")}{" "}
+                        {sentenceCaseProcess(match.processStage)}
                       </div>
                       <div className="mt-2 text-xs text-muted-foreground">
                         {match.movementHistory
@@ -2933,19 +3025,27 @@ function Page() {
                 </div>
               ) : traceabilityQuery ? (
                 <div className="text-sm text-muted-foreground">
-                  {t("No matching lot found for \"")}{traceabilityQuery}{t("\" in the current transaction history.")}</div>
+                  {t('No matching lot found for "')}
+                  {traceabilityQuery}
+                  {t('" in the current transaction history.')}
+                </div>
               ) : null}
             </div>
           </Card>
 
           <Card className="p-6">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Ask Silo AI")}</div>
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">
+              {t("Ask Silo AI")}
+            </div>
             <div className="mt-3 space-y-3">
               <Textarea
                 rows={3}
                 value={assistantQuestion}
                 onChange={(event) => setAssistantQuestion(event.target.value)}
-                placeholder={t("Search {type} by total stock, inventory, varieties, movement or status", { type: TYPE_LABELS[activeTab]?.toLowerCase() || activeTab })}
+                placeholder={t(
+                  "Search {type} by total stock, inventory, varieties, movement or status",
+                  { type: TYPE_LABELS[activeTab]?.toLowerCase() || activeTab },
+                )}
                 onKeyDown={(event) => {
                   if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                     event.preventDefault();
@@ -2955,12 +3055,16 @@ function Page() {
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-muted-foreground">
-                  {t("Ask at the silo-type level for totals and live status.")}</div>
+                  {t("Ask at the silo-type level for totals and live status.")}
+                </div>
                 <Button type="button" size="sm" onClick={handleAssistantAsk}>
-                  {t("Ask")}</Button>
+                  {t("Ask")}
+                </Button>
               </div>
               {assistantStatus ? (
-                <div className="text-xs text-muted-foreground">{t("Status:")}{' '}{assistantStatus}</div>
+                <div className="text-xs text-muted-foreground">
+                  {t("Status:")} {assistantStatus}
+                </div>
               ) : null}
               <div className="rounded-2xl border border-border bg-slate-50 p-3 text-sm text-muted-foreground">
                 {assistantAnswer ?? "Ask a question and the AI response will appear here."}
@@ -2974,16 +3078,20 @@ function Page() {
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-3xl border border-border p-4 bg-background">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">
-              {t("Selected silo type")}</div>
+              {t("Selected silo type")}
+            </div>
             <div className="mt-2 text-lg font-semibold">{TYPE_LABELS[activeTab] || "Unknown"}</div>
           </div>
           <div className="rounded-3xl border border-border p-4 bg-background">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">{t("Silos")}</div>
+            <div className="text-xs uppercase tracking-wide text-muted-foreground">
+              {t("Silos")}
+            </div>
             <div className="mt-2 text-lg font-semibold">{selectedSilos.length}</div>
           </div>
           <div className="rounded-3xl border border-border p-4 bg-background">
             <div className="text-xs uppercase tracking-wide text-muted-foreground">
-              {t("Total quantity")}</div>
+              {t("Total quantity")}
+            </div>
             <div className="mt-2 text-lg font-semibold">{ton(totalQuantity)}</div>
           </div>
         </div>
@@ -3015,7 +3123,8 @@ function Page() {
                 <div className="space-y-4">
                   {typeSilos.length === 0 ? (
                     <Card className="p-6 text-sm text-muted-foreground">
-                      {t("No")}{' '}{type.label.toLowerCase()} {' '}{t("configured yet.")}</Card>
+                      {t("No")} {type.label.toLowerCase()} {t("configured yet.")}
+                    </Card>
                   ) : (
                     <>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3070,11 +3179,22 @@ function Page() {
                                 dryingEvents ?? [],
                               );
                             if (silo.type === "final_rice_silo")
-                              return buildFinalRiceEntries(silo.id, finalRiceDestinations ?? [], dryingEvents ?? []);
+                              return buildFinalRiceEntries(
+                                silo.id,
+                                finalRiceDestinations ?? [],
+                                dryingEvents ?? [],
+                              );
                             return [] as InventoryEntry[];
                           })();
-                          const inventoryEntries: InventoryEntry[] = ["paddy_silo", "mill_paddy_silo"].includes(silo.type)
-                            ? finalizeSiloEntries(baseInventoryEntries as InventoryEntry[], quantity, cookerOperations as any[])
+                          const inventoryEntries: InventoryEntry[] = [
+                            "paddy_silo",
+                            "mill_paddy_silo",
+                          ].includes(silo.type)
+                            ? finalizeSiloEntries(
+                                baseInventoryEntries as InventoryEntry[],
+                                quantity,
+                                cookerOperations as any[],
+                              )
                             : (baseInventoryEntries as InventoryEntry[]);
                           const siloHistoryEntries = (() => {
                             if (silo.type === "paddy_silo")
@@ -3163,7 +3283,8 @@ function Page() {
                           const latestEntryProcessDone = [...inventoryEntries]
                             .sort(
                               (a, b) =>
-                                new Date(b.loadedAt || 0).getTime() - new Date(a.loadedAt || 0).getTime(),
+                                new Date(b.loadedAt || 0).getTime() -
+                                new Date(a.loadedAt || 0).getTime(),
                             )
                             .find((entry) => entry.processDone)?.processDone;
                           const storedProcesses =
@@ -3180,19 +3301,17 @@ function Page() {
                                   .map((value) => value.trim())
                                   .filter(Boolean)
                               : [];
-                          const displayProcesses =
-                            unloadMetadata.process
-                              ? [sentenceCaseProcess(String(unloadMetadata.process))]
-                              : isCookerLikeType(silo.type) && cookerMetadata?.process && quantity > 0
-                                ? [cookerMetadata.process]
+                          const displayProcesses = unloadMetadata.process
+                            ? [sentenceCaseProcess(String(unloadMetadata.process))]
+                            : isCookerLikeType(silo.type) && cookerMetadata?.process && quantity > 0
+                              ? [cookerMetadata.process]
                               : siloProcesses.length > 0
                                 ? siloProcesses
                                 : storedProcesses;
-                          const displayVarieties =
-                            unloadMetadata.variety
-                              ? [String(unloadMetadata.variety)]
-                              : isCookerLikeType(silo.type) && cookerMetadata?.variety && quantity > 0
-                                ? [cookerMetadata.variety]
+                          const displayVarieties = unloadMetadata.variety
+                            ? [String(unloadMetadata.variety)]
+                            : isCookerLikeType(silo.type) && cookerMetadata?.variety && quantity > 0
+                              ? [cookerMetadata.variety]
                               : siloVarieties.length > 0
                                 ? siloVarieties
                                 : storedVarieties;
@@ -3200,37 +3319,35 @@ function Page() {
                           const persistedActivity = silo.activity_status;
                           const persistedLoadedAt = silo.loaded_at;
                           const persistedLoadingStartedAt = silo.loading_started_at;
-                          const currentCookerOperation =
-                            isCookerLikeType(silo.type)
-                              ? (cookerOperations as any[]).find(
-                                  (operation) =>
-                                    String(operation.cooker_id) === String(silo.id) &&
-                                    ["issued", "cooking", "completed", "unloading"].includes(
-                                      operation.status,
-                                    ),
+                          const currentCookerOperation = isCookerLikeType(silo.type)
+                            ? (cookerOperations as any[]).find(
+                                (operation) =>
+                                  String(operation.cooker_id) === String(silo.id) &&
+                                  ["issued", "cooking", "completed", "unloading"].includes(
+                                    operation.status,
+                                  ),
+                              )
+                            : null;
+                          const cardActivity = isCookerLikeType(silo.type)
+                            ? currentCookerOperation?.status === "cooking"
+                              ? silo.type === "boiler"
+                                ? "Boiling"
+                                : "Cooking"
+                              : currentCookerOperation?.status === "issued" &&
+                                  !currentCookerOperation.transfer_completed_at
+                                ? "Loading"
+                                : currentCookerOperation?.status === "unloading"
+                                  ? "Unloading"
+                                  : restingStatus(quantity)
+                            : silo.type === "dryer"
+                              ? String(silo.drying_status ?? "").toLowerCase() === "drying" ||
+                                (dryerRuns as any[]).some(
+                                  (run) =>
+                                    String(run.dryer_id) === String(silo.id) && !run.ended_at,
                                 )
-                              : null;
-                          const cardActivity =
-                            isCookerLikeType(silo.type)
-                              ? currentCookerOperation?.status === "cooking"
-                                ? silo.type === "boiler"
-                                  ? "Boiling"
-                                  : "Cooking"
-                                : currentCookerOperation?.status === "issued" &&
-                                    !currentCookerOperation.transfer_completed_at
-                                  ? "Loading"
-                                  : currentCookerOperation?.status === "unloading"
-                                    ? "Unloading"
-                                    : restingStatus(quantity)
-                              : silo.type === "dryer"
-                                ? String(silo.drying_status ?? "").toLowerCase() === "drying" ||
-                                  (dryerRuns as any[]).some(
-                                    (run) =>
-                                      String(run.dryer_id) === String(silo.id) && !run.ended_at,
-                                  )
-                                  ? "Drying"
-                                  : persistedActivity || restingStatus(quantity)
-                                : (persistedActivity ?? "");
+                                ? "Drying"
+                                : persistedActivity || restingStatus(quantity)
+                              : (persistedActivity ?? "");
                           const activeUnloadDestinationName =
                             silo.type === "dryer"
                               ? activeUnloadBatches
@@ -3299,20 +3416,26 @@ function Page() {
                               unloading_started_at={silo.unloading_started_at ?? null}
                               // What is on its way in: only while the place is being loaded.
                               loading_process={
-                                String(cardActivity).toLowerCase() === "loading" ? silo.loading_process : null
+                                String(cardActivity).toLowerCase() === "loading"
+                                  ? silo.loading_process
+                                  : null
                               }
                               loading_variety={
-                                String(cardActivity).toLowerCase() === "loading" ? silo.loading_variety : null
+                                String(cardActivity).toLowerCase() === "loading"
+                                  ? silo.loading_variety
+                                  : null
                               }
                               movement_destination_name={activeUnloadDestinationName}
                               processDoneLabel={
                                 latestEntryProcessDone
                                   ? latestEntryProcessDone
                                   : unloadMetadata.process_done
-                                  ? String(unloadMetadata.process_done)
-                                  : isCookerLikeType(silo.type)
-                                  ? (quantity > 0 ? cookerProcessDoneById.get(String(silo.id)) : undefined)
-                                  : undefined
+                                    ? String(unloadMetadata.process_done)
+                                    : isCookerLikeType(silo.type)
+                                      ? quantity > 0
+                                        ? cookerProcessDoneById.get(String(silo.id))
+                                        : undefined
+                                      : undefined
                               }
                               total_run_time_seconds={
                                 silo.type === "dryer"
@@ -3342,7 +3465,9 @@ function Page() {
           <DialogHeader>
             <DialogTitle>{t("Unload / transfer inventory")}</DialogTitle>
             <DialogDescription>
-              {t("Move stock from")}{' '}{transferSourceSilo?.name || "the selected silo"} {' '}{t("to a destination allowed in Settings.")}</DialogDescription>
+              {t("Move stock from")} {transferSourceSilo?.name || "the selected silo"}{" "}
+              {t("to a destination allowed in Settings.")}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
@@ -3358,7 +3483,9 @@ function Page() {
               <TransferSideBox
                 heading={t("Destination")}
                 name={transferDestinationSilo?.name ?? null}
-                kind={transferDestinationSilo ? TYPE_LABELS[transferDestinationSilo.type] : undefined}
+                kind={
+                  transferDestinationSilo ? TYPE_LABELS[transferDestinationSilo.type] : undefined
+                }
                 lots={transferDestinationLots}
                 quantity={Number(transferDestinationSilo?.quantity || 0)}
                 capacity={transferDestinationSilo?.capacity}
@@ -3377,10 +3504,10 @@ function Page() {
                       transferNoDestinationLabel
                         ? transferNoDestinationLabel
                         : transferDestinationOptions.length > 0
-                        ? t("Choose destination")
-                        : transferNeedsDestination
-                          ? t("No destination is allowed in Settings")
-                          : t("Unload this from Plant")
+                          ? t("Choose destination")
+                          : transferNeedsDestination
+                            ? t("No destination is allowed in Settings")
+                            : t("Unload this from Plant")
                     }
                   />
                 </SelectTrigger>
@@ -3428,7 +3555,9 @@ function Page() {
               />
             ) : transferDestinationSilo ? (
               <p className="text-sm text-muted-foreground">
-                {t("Deductions and additions for this move are entered on its active batch in Plant.")}
+                {t(
+                  "Deductions and additions for this move are entered on its active batch in Plant.",
+                )}
               </p>
             ) : null}
 
@@ -3450,7 +3579,8 @@ function Page() {
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setTransferDialogOpen(false)}>
-              {t("Cancel")}</Button>
+              {t("Cancel")}
+            </Button>
             <Button
               type="button"
               onClick={() => submitTransfer()}
