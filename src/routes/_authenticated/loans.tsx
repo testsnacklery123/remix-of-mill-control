@@ -249,7 +249,7 @@ function Loans() {
     if (toDate < fromDate) return 0;
 
     const years = toDate.getFullYear() - fromDate.getFullYear();
-    let months = years * 12 + toDate.getMonth() - fromDate.getMonth();
+    const months = years * 12 + toDate.getMonth() - fromDate.getMonth();
     const dayDiff = toDate.getDate() - fromDate.getDate();
     const partialMonth = Math.max(0, dayDiff) / 30;
     const totalMonths = Math.max(0, months + partialMonth);

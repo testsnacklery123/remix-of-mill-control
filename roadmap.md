@@ -1,13 +1,14 @@
 # Roadmap
 
-## Set up in this project (23 Dec 2026)
+## Set up in this project (24 Dec 2026)
 
-Brought over from the GitHub repository shyam123126/3-allow-any-mill-control-room with a new, empty database.
+Brought over from the GitHub repository Varalaxmivaralaxmi979/3-mill-control-room with a new, empty database. Sign-in is by email (code or Google); the project owner's account is the mill Owner and adds everyone else on Users & Roles.
 
-- [ ] Create the Owner account on the sign-in page — the first account becomes the Owner, so it must be the owner's own.
-- [ ] Walk through the signed-in screens once the Owner exists — none were exercised here yet. Settings (processes, transfer rules, mismatch and route alerts) and batch history run on database pieces rebuilt from the app's code, so check those first.
+- [ ] Walk through the grain workflows with real data — only opening the screens and adding/removing a person were checked here.
+- [ ] Check that a second, non-owner person sees only their tabs.
 - [ ] Alarm check every minute (1,440 runs a day) is not switched on here — waits on the owner's go-ahead.
 - [ ] Staff must press ENABLE ALARM NOTIFICATIONS again in this app — it has its own notification key.
+- [ ] Telugu wording for the new sign-in and Users texts.
 
 ## Carried over from the repository
 
@@ -16,7 +17,7 @@ The notes below were written in the project this was copied from; tests they men
 Open items from the original GitHub import. Each waits on something only the owner can supply.
 
 - [ ] Import existing records — waits on CSV/JSON exports of the application tables from the old database.
-- [ ] Import existing staff accounts — waits on a users export (email/username and original user id). Old passwords cannot be moved; the Owner sets a new password for each person on the Users page.
+- [ ] Import existing staff accounts — waits on a users export (email and original user id). Passwords and usernames are not used here; each person signs in with their email.
 - [ ] Import existing godown photos and payment proofs — waits on the files from the old storage.
 - [ ] Confirm alarm notifications arrive on a real phone or desktop browser after publishing (cannot be exercised in the test browser).
 - [ ] Decide when to switch over from the old site (mill-operationss.vercel.app).

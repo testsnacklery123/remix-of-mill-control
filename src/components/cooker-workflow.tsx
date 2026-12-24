@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useContext, useEffect, useMemo, useState } from "react";

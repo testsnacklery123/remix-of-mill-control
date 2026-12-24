@@ -45,6 +45,9 @@ export async function createAccount(input: NewAccount): Promise<{ id: string; em
     if (error instanceof IdentityError && error.reason === "EMAIL_ALREADY_EXISTS") {
       throw new Error("An account with this email already exists.");
     }
+    if (error instanceof IdentityError && error.code === "INVALID_ARGUMENT") {
+      throw new Error("Enter an email address that can receive email.");
+    }
     console.error("Could not create the account:", error);
     throw new Error("User creation failed");
   }

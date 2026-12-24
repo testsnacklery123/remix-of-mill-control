@@ -4,16 +4,16 @@
     {
       "capability": "code",
       "source": "TanStack Start app (React 19), 40 signed-in screens, 30 test files",
-      "outcome": "Not copied yet",
-      "status": "in_progress",
-      "next_action": "Copy into this project and build"
+      "outcome": "All screens, components and tests copied; lint, typecheck and all 213 tests pass. Dashboard, Users, Settings, Silos, Plant, Paddy Intake and Storage opened signed in without errors.",
+      "status": "verified",
+      "next_action": ""
     },
     {
       "capability": "schema",
       "source": "SQL under .lovable/migrate-external-project/sql, .lovable/security and drizzle/migrations in the repository",
-      "outcome": "Not applied yet",
-      "status": "in_progress",
-      "next_action": "Apply to this project's new Lovable Cloud database"
+      "outcome": "Applied to this project's Lovable Cloud database from the repository SQL (see applied/). Every table, column, view, enum and database function in the repository's type list exists here. Links to auth.users were left out: accounts live in Lovable Auth.",
+      "status": "verified",
+      "next_action": "Workflows not exercised with data: the database is empty."
     },
     {
       "capability": "records",
@@ -25,37 +25,37 @@
     {
       "capability": "auth identities",
       "source": "email + password accounts created by the Owner",
-      "outcome": "No accounts in the repository",
-      "status": "pending",
-      "next_action": "User creates the Owner account on the sign-in page, or supplies a users export"
+      "outcome": "Sign-in moved to Lovable Auth (email code, Google, Lovable), sign-up off. The project owner's account is the mill Owner. Usernames and Owner-set passwords do not exist here: staff sign in with the email the Owner adds on the Users page.",
+      "status": "verified",
+      "next_action": "User supplies a users export if old accounts must be carried over."
     },
     {
       "capability": "authorization",
       "source": "user_roles, user_tab_permissions, is_owner/has_role/is_staff",
-      "outcome": "Not applied yet",
+      "outcome": "Roles, tab access and staff-only rules applied unchanged. Owner add and delete of a person checked in the browser; a second non-owner account seeing only its tabs was not checked.",
       "status": "in_progress",
-      "next_action": "Apply with the schema"
+      "next_action": "Check with a real second account."
     },
     {
       "capability": "uploaded file bytes",
       "source": "private storage buckets godown-photos, payment-proofs",
-      "outcome": "No files in the repository",
+      "outcome": "Private buckets godown-photos and payment-proofs created with staff-only rules; no files in the repository.",
       "status": "pending",
-      "next_action": "Create buckets; user supplies files if history must be kept"
+      "next_action": "User supplies files if history must be kept."
     },
     {
       "capability": "external providers",
       "source": "Web Push (own Web Crypto implementation, VAPID_KEY_SEED)",
-      "outcome": "Not set up yet",
+      "outcome": "Web Push code carried over; new VAPID_KEY_SEED generated, so devices enable alarm notifications again here.",
       "status": "in_progress",
-      "next_action": "Generate a new VAPID_KEY_SEED for this project"
+      "next_action": "Confirm on a real browser after publishing."
     },
     {
       "capability": "public endpoints",
       "source": "/api/public/push/send, /api/public/push/check-alarms",
-      "outcome": "Not copied yet",
+      "outcome": "Push endpoints carried over; not called here yet.",
       "status": "in_progress",
-      "next_action": "Copy with the code"
+      "next_action": "Confirm after the first alarm."
     },
     {
       "capability": "callbacks",
@@ -81,9 +81,9 @@
     {
       "capability": "secrets",
       "source": "VAPID_KEY_SEED, PUSH_CRON_SECRET (optional)",
-      "outcome": "Not set yet",
-      "status": "in_progress",
-      "next_action": "Generate VAPID_KEY_SEED"
+      "outcome": "VAPID_KEY_SEED generated. PUSH_CRON_SECRET not set, so /api/public/push/send refuses every caller.",
+      "status": "verified",
+      "next_action": ""
     },
     {
       "capability": "cutover",
@@ -95,9 +95,9 @@
     {
       "capability": "verification",
       "source": "",
-      "outcome": "Nothing checked yet",
+      "outcome": "Lint, typecheck, 213 tests, database comparison, sign-in button reaching the hosted sign-in page, seven signed-in screens, add and delete a person. No grain workflow was run: the database is empty.",
       "status": "in_progress",
-      "next_action": "Build, tests, sign-in page"
+      "next_action": "Walk through the workflows with real data."
     }
   ]
 }

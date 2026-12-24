@@ -2058,7 +2058,7 @@ function PendingInputBatchEditor({
     },
     onSuccess: () => {
       toast.success(t("Output recorded for input batch"));
-      onSaved && onSaved();
+      if (onSaved) onSaved();
       // Ensure relevant queries refresh so the pending group is removed
       qc.invalidateQueries({ queryKey: ["runs-all"] });
       qc.invalidateQueries({ queryKey: ["rice-batches-all"] });

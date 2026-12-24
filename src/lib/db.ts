@@ -11,7 +11,6 @@ const auth = {
   getSession: async () => (await getAuth()).getSession(),
 };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const supabase: any = new Proxy(typedSupabase, {
   get(target, prop, receiver) {
     if (prop === "auth") return auth;

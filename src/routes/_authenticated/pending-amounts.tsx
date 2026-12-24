@@ -261,16 +261,14 @@ function BatchAmountRow({ batch }: { batch: any }) {
             .limit(1)
             .maybeSingle();
           if (!existingPay) {
-            const { error: spErr } = await supabase
-              .from("supplier_payments")
-              .insert({
-                payment_date: new Date().toISOString().slice(0, 10),
-                supplier_id: supId,
-                amount: t,
-                payment_mode: paymentMode,
-                reference: ref,
-                batch_id: batch.id,
-              });
+            const { error: spErr } = await supabase.from("supplier_payments").insert({
+              payment_date: new Date().toISOString().slice(0, 10),
+              supplier_id: supId,
+              amount: t,
+              payment_mode: paymentMode,
+              reference: ref,
+              batch_id: batch.id,
+            });
             if (spErr) throw spErr;
           }
         }
@@ -312,16 +310,14 @@ function BatchAmountRow({ batch }: { batch: any }) {
             .limit(1)
             .maybeSingle();
           if (!existingPay) {
-            const { error: spErr } = await supabase
-              .from("supplier_payments")
-              .insert({
-                payment_date: new Date().toISOString().slice(0, 10),
-                supplier_id: sid,
-                amount: t,
-                payment_mode: paymentMode,
-                reference: ref,
-                batch_id: batch.id,
-              });
+            const { error: spErr } = await supabase.from("supplier_payments").insert({
+              payment_date: new Date().toISOString().slice(0, 10),
+              supplier_id: sid,
+              amount: t,
+              payment_mode: paymentMode,
+              reference: ref,
+              batch_id: batch.id,
+            });
             if (spErr) throw spErr;
           }
         }
@@ -333,17 +329,25 @@ function BatchAmountRow({ batch }: { batch: any }) {
       // Invalidate supplier payments and recent list so Supplier Payments and ledgers refresh
       try {
         qc.invalidateQueries(["recent-supplier-payments"]);
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries(["supplier-payments"]);
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       // Ensure ledger pages refresh for cash and bank views
       try {
         qc.invalidateQueries(["ledger", "cash"]);
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries(["ledger", "bank"]);
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
 
       if (paymentMode === "cash" || paymentMode === "bank") {
         toast.success(t("Amount saved — payment recorded"));

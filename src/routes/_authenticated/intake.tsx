@@ -211,7 +211,9 @@ function Intake() {
       const serialized = JSON.stringify(value);
       sessionStorage.setItem(key, serialized);
       localStorage.setItem(key, serialized);
-    } catch (e) {}
+    } catch {
+      // A refresh or draft save that fails is not worth stopping for.
+    }
   };
   const [form, setForm] = useState(() => loadDraft(DRAFT_KEY, defaultForm));
   const createIssueBox = () => ({
@@ -741,7 +743,6 @@ function Intake() {
       };
       return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingIntakes, pendingIntakesLoaded, openUnloadId]);
 
   const { data: lotRows = [] } = useQuery({
@@ -1149,22 +1150,34 @@ function Intake() {
       // Ensure related views reload immediately
       try {
         qc.invalidateQueries({ queryKey: ["pending-unloads"] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries({ queryKey: ["recent-intakes"] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries({ queryKey: ["storage-places"] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries({ queryKey: ["silos-storage-places"] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries({ queryKey: ["storage-place", selectedSiloId] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       try {
         qc.invalidateQueries({ queryKey: ["bag-sizes"] });
-      } catch (e) {}
+      } catch {
+        // A refresh or draft save that fails is not worth stopping for.
+      }
       const finishedId: string | undefined = pendingComplete?.id;
       if (finishedId) {
         setUnloadDrafts(({ [finishedId]: _done, ...rest }) => rest);
