@@ -99,6 +99,13 @@ export type InventoryEntry = {
   loading_ended_at?: string | number | null;
   unloading_started_at?: string | number | null;
   unloading_ended_at?: string | number | null;
+  /** Loading and unloading times read straight from the batch's own record, when it has one. */
+  recordedTimes?: {
+    loadingStart: number | null;
+    loadingEnd: number | null;
+    unloadingStart: number | null;
+    unloadingEnd: number | null;
+  };
   movementHistory: InventoryMovementHistory[];
   sourceItem?: any;
   batchId?: string | null;

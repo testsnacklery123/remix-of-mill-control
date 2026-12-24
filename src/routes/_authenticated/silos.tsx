@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/db";
 import { batchTimes, type PlaceActivity } from "@/lib/batch-times";
+import { buildMachineHistoryEntries } from "@/lib/machine-history";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,7 +60,6 @@ import {
   buildMillPaddyEntries,
   buildMillPaddyHistoryEntries,
   buildCookerEntries,
-  buildCookerHistoryEntries,
   buildDryerEntries,
   buildCurrentDryerEntries,
   buildDryerHistoryEntries,
@@ -1122,7 +1122,7 @@ function Page() {
         await supabase
           .from("cooker_operations")
           .select(
-            "id, cooker_id, source_paddy_silo_id, status, issued_at, transfer_completed_at, process, process_done, source_process, source_variety, paddy_batches(variety), cooker_operation_sources(source_paddy_silo_id, paddy_batches(variety), dried_plant_batch_id, dried_plant_batches(id)), cooker_plant_batches(id, batch_number, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooked_plant_batches(id, batch_number, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooker_runs(process_done, started_at, ended_at, target_duration_seconds)",
+            "id, cooker_id, source_paddy_silo_id, status, quantity, batch_number, plant_batch_id, issued_at, transfer_completed_at, unload_started_at, unload_completed_at, process, process_done, source_process, source_variety, paddy_batches(variety), cooker_operation_sources(source_paddy_silo_id, plant_batch_id, paddy_batches(variety), dried_plant_batch_id, dried_plant_batches(id)), cooker_plant_batches(id, batch_number, total_quantity, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooked_plant_batches(id, batch_number, process, process_done, variety, cooker_analysis_records(id, stage, broken, rice, discolour_grain, moisture, created_at)), cooker_runs(process_done, started_at, ended_at, target_duration_seconds)",
           )
           .in("status", ["issued", "cooking", "completed", "unloading", "unloaded"])
           .not("transfer_completed_at", "is", null)
@@ -1130,6 +1130,29 @@ function Page() {
       ).data ?? [],
     refetchInterval: 3000,
   });
+
+  // Loads that reached a cooker or boiler from another place, for its Batch History.
+  const { data: cookerHoldings = [] } = useQuery({
+    queryKey: ["silos-cooker-holdings"],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("cooker_holding_entries")
+          .select(
+            "id, cooker_id, plant_batch_id, quantity, status, entered_at, transferred_at, plant_batches(plant_batch_number, process, variety)",
+          )
+          .order("entered_at", { ascending: false })
+          .limit(1000)
+      ).data ?? [],
+    refetchInterval: 5000,
+  });
+  const machineHistory = (machine: { id: unknown; type: unknown }) =>
+    buildMachineHistoryEntries({
+      machineId: machine.id,
+      machineType: machine.type,
+      operations: cookerOperations as any[],
+      holdings: cookerHoldings as any[],
+    });
 
   const { data: cookerUnloadEvents = [] } = useQuery({
     queryKey: ["silos-cooker-unload-events"],
@@ -1782,8 +1805,7 @@ function Page() {
       if (silo.type === "mill_paddy_silo")
         return buildMillPaddyHistoryEntries(silo.id, dryingEvents ?? []);
       if (silo.type === "dryer") return buildDryerHistoryEntries(silo.id, dryingEvents ?? []);
-      if (isCookerLikeType(silo.type))
-        return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
+      if (isCookerLikeType(silo.type)) return machineHistory(silo);
       if (isGodownKind(silo.type))
         return (godownLotInventory ?? [])
           .filter((lot: any) => String(lot.godown_id) === String(silo.id))
@@ -1817,6 +1839,8 @@ function Page() {
       return [] as InventoryEntry[];
     });
   }, [
+    cookerOperations,
+    cookerHoldings,
     selectedSilos,
     issued,
     dryingEvents,
@@ -2070,7 +2094,7 @@ function Page() {
     }
 
     if (isCookerLikeType(selectedSilo.type)) {
-      return buildCookerHistoryEntries(selectedSilo.id, dryingEvents ?? []);
+      return machineHistory(selectedSilo);
     }
 
     if (isGodownKind(selectedSilo.type)) {
@@ -2113,6 +2137,8 @@ function Page() {
   }, [
     selectedSilo,
     selectedInventory,
+    cookerOperations,
+    cookerHoldings,
     issued,
     dryingEvents,
     productionRuns,
@@ -2141,6 +2167,7 @@ function Page() {
   });
 
   const historyTimes = (entry: InventoryEntry) =>
+    entry.recordedTimes ??
     batchTimes(
       // A mill paddy silo's history keeps the arrival under "unloaded" (from the dryer).
       selectedSilo?.type === "mill_paddy_silo"
@@ -3235,8 +3262,7 @@ function Page() {
                               return buildMillPaddyHistoryEntries(silo.id, dryingEvents ?? []);
                             if (silo.type === "dryer")
                               return buildDryerHistoryEntries(silo.id, dryingEvents ?? []);
-                            if (isCookerLikeType(silo.type))
-                              return buildCookerHistoryEntries(silo.id, dryingEvents ?? []);
+                            if (isCookerLikeType(silo.type)) return machineHistory(silo);
                             if (isGodownKind(silo.type))
                               return (godownLotInventory ?? [])
                                 .filter((lot: any) => String(lot.godown_id) === String(silo.id))
