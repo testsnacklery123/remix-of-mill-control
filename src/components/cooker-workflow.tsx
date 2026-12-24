@@ -44,6 +44,7 @@ import {
 } from "@/lib/storage-moves";
 import { useRiceLotRecords } from "@/lib/use-rice-lots";
 import { lotsFromInventory, useMismatchGuard } from "@/components/grain-mismatch-guard";
+import { machineLots as lotsInMachine } from "@/lib/machine-lots";
 import {
   useGodownArrivals,
   type GodownArrivalEntry,
@@ -253,6 +254,19 @@ function sourceBatchId(source: any) {
 
 function firstRelation(value: any) {
   return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+}
+
+/**
+ * The number a load is known by from issue to transfer: its Cooking (or Boiling) Batch number,
+ * the same one the history and the silo cards show. The finished batch counts separately in the
+ * database, so its own number is only a fallback for a load that has no cooking batch.
+ */
+function loadBatchNumber(operation: any, finishedBatch?: any) {
+  return (
+    firstRelation(operation?.cooker_plant_batches)?.batch_number ??
+    finishedBatch?.batch_number ??
+    null
+  );
 }
 
 function cookerSourceRows(operation: any, silos: any[], plantBatches: any[] = []) {
@@ -515,7 +529,7 @@ function CookerCard({
     const cookedBatch = firstRelation(operation.cooked_plant_batches);
     return (cookedBatch?.cooker_analysis_records ?? []).map((record: any) => ({
       ...record,
-      plantBatchNumber: cookedBatch.batch_number,
+      plantBatchNumber: loadBatchNumber(operation, cookedBatch),
     }));
   });
   const displayedAnalysisRecords = [
@@ -1152,7 +1166,7 @@ function CookerCard({
               : analysisBatch?.id
                 ? {
                     id: analysisBatch.id,
-                    batchNumber: analysisBatch.batch_number,
+                    batchNumber: loadBatchNumber(currentOperation, analysisBatch),
                     batchType: analysisBatch === cookedBatch ? "cooked" : "plant",
                     beforeOnly:
                       currentOperation?.status === "issued" &&
@@ -1300,28 +1314,17 @@ export function CookerWorkflow({
   const [batchId, setBatchId] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isIssuing, setIsIssuing] = useState(false);
-  const [unloadOperationId, setUnloadOperationId] = useState(() =>
-    readCookerUnloadSessionValue(sk + "cooker-unload-operation", ""),
-  );
-  const [selectedUnloadCookerId, setSelectedUnloadCookerId] = useState(() =>
-    readCookerUnloadSessionValue(sk + "cooker-unload-cooker", ""),
-  );
+  // An unload is chosen afresh each time the screen is opened: a unit, batch or destination
+  // kept from an earlier visit could name grain that has since moved.
+  const [unloadOperationId, setUnloadOperationId] = useState("");
+  const [selectedUnloadCookerId, setSelectedUnloadCookerId] = useState("");
   const [unloadDestinationCategory, setUnloadDestinationCategory] =
-    useState<CookerUnloadDestinationCategory>(() =>
-      readCookerUnloadSessionValue<CookerUnloadDestinationCategory>(
-        sk + "cooker-unload-category",
-        "paddy",
-      ),
-    );
-  const [destinationId, setDestinationId] = useState(() =>
-    readCookerUnloadSessionValue(sk + "cooker-unload-destination", ""),
-  );
-  const [unloadQuantity, setUnloadQuantity] = useState(() =>
-    readCookerUnloadSessionValue(sk + "cooker-unload-quantity", ""),
-  );
+    useState<CookerUnloadDestinationCategory>("paddy");
+  const [destinationId, setDestinationId] = useState("");
+  const [unloadQuantity, setUnloadQuantity] = useState("");
   const [allocations, setAllocations] = useState<
     Array<{ destination_silo_id: string; quantity: string }>
-  >(() => readCookerUnloadSessionValue(sk + "cooker-unload-allocations", []));
+  >([]);
   const [isStartingUnload, setIsStartingUnload] = useState(false);
   const [isCompletingUnload, setIsCompletingUnload] = useState(false);
   const [isCompletingIssue, setIsCompletingIssue] = useState(false);
@@ -1352,25 +1355,16 @@ export function CookerWorkflow({
   }, [sourceSiloIds, sourceSiloQuantities, cookerId, cookerQuantity]);
 
   useEffect(() => {
-    const values: Record<string, unknown> = {
-      "cooker-unload-operation": unloadOperationId,
-      "cooker-unload-cooker": selectedUnloadCookerId,
-      "cooker-unload-category": unloadDestinationCategory,
-      "cooker-unload-destination": destinationId,
-      "cooker-unload-quantity": unloadQuantity,
-      "cooker-unload-allocations": allocations,
-    };
-    Object.entries(values).forEach(([key, value]) =>
-      window.sessionStorage.setItem(sk + key, JSON.stringify(value)),
-    );
-  }, [
-    unloadOperationId,
-    selectedUnloadCookerId,
-    unloadDestinationCategory,
-    destinationId,
-    unloadQuantity,
-    allocations,
-  ]);
+    // Drafts saved by an earlier version are dropped.
+    [
+      "cooker-unload-operation",
+      "cooker-unload-cooker",
+      "cooker-unload-category",
+      "cooker-unload-destination",
+      "cooker-unload-quantity",
+      "cooker-unload-allocations",
+    ].forEach((key) => window.sessionStorage.removeItem(sk + key));
+  }, [sk]);
 
   const { data: silos = [] } = useQuery({
     queryKey: ["cooker-source-paddy-silos"],
@@ -1945,10 +1939,11 @@ export function CookerWorkflow({
     pendingByPlantBatchId: pendingAnalysisByPlantBatchId,
     operations,
   });
-  const unloadSourceTotal = Math.max(
-    Number(unloadBatch?.remaining_quantity || 0),
-    Number(selectedUnloadCooker?.quantity || 0),
-  );
+  // What can be unloaded is what is left of the chosen batch. The unit's own total can be
+  // larger, because it may also hold loads that are still waiting to be cooked.
+  const unloadBatchRemaining = Number(unloadBatch?.remaining_quantity || 0);
+  const unloadSourceTotal =
+    unloadBatchRemaining > 0 ? unloadBatchRemaining : Number(selectedUnloadCooker?.quantity || 0);
   const unloadDestinationTotal =
     allocations.reduce((sum, allocation) => sum + Number(allocation.quantity || 0), 0) +
     (allocations.length === 0 ? Number(unloadQuantity || 0) : 0);
@@ -2205,6 +2200,19 @@ export function CookerWorkflow({
     }
   };
 
+  // What a cooker or boiler holds, for that heads-up: the batch being cooked or waiting to be
+  // unloaded, and the loads that have arrived and are waiting to start.
+  const machineLots = (machineId: unknown) =>
+    lotsInMachine({
+      machineId,
+      operations: allOperations as any[],
+      holdings: allCookerHoldingEntries as any[],
+      plantBatches: plantBatches as any[],
+      describe: (operation) => ({
+        variety: operation["source_variety"] || operationMetadata(operation).variety,
+        process: operation["source_process"] || operationMetadata(operation).process,
+      }),
+    });
   // A heads-up when the machine already holds different grain. Never a block.
   const mismatchGuard = useMismatchGuard();
   // `muteRoute` turns off further route warnings for these batches once the issue has gone through.
@@ -2221,46 +2229,14 @@ export function CookerWorkflow({
           {
             id: cookerId,
             name: String(selectedCooker?.name || w("Cooker")),
-            inside:
-              Number(selectedCooker?.quantity || 0) > 0
-                ? operations
-                    .filter(
-                      (operation: any) =>
-                        String(operation.cooker_id) === String(cookerId) &&
-                        ["issued", "cooking", "completed", "unloading"].includes(
-                          operation.status,
-                        ) &&
-                        !operation.transfer_completed_at,
-                    )
-                    .map((operation: any) => ({
-                      variety: operation.source_variety || operationMetadata(operation).variety,
-                      process: operation.source_process || operationMetadata(operation).process,
-                      batchId: operation.id,
-                    }))
-                : [],
+            inside: Number(selectedCooker?.quantity || 0) > 0 ? machineLots(cookerId) : [],
           },
           ...Object.keys(extraCookers).map((id) => {
             const cooker: any = cookers.find((item: any) => String(item.id) === id);
             return {
               id,
               name: String(cooker?.name || w("Cooker")),
-              inside:
-                Number(cooker?.quantity || 0) > 0
-                  ? operations
-                      .filter(
-                        (operation: any) =>
-                          String(operation.cooker_id) === id &&
-                          ["issued", "cooking", "completed", "unloading"].includes(
-                            operation.status,
-                          ) &&
-                          !operation.transfer_completed_at,
-                      )
-                      .map((operation: any) => ({
-                        variety: operation.source_variety || operationMetadata(operation).variety,
-                        process: operation.source_process || operationMetadata(operation).process,
-                        batchId: operation.id,
-                      }))
-                  : [],
+              inside: Number(cooker?.quantity || 0) > 0 ? machineLots(id) : [],
             };
           }),
         ],
@@ -2460,20 +2436,7 @@ export function CookerWorkflow({
               inside: !holdsGrain
                 ? []
                 : ["cooker", "boiler"].includes(String(place?.type))
-                  ? operations
-                      .filter(
-                        (operation: any) =>
-                          String(operation.cooker_id) === String(id) &&
-                          ["issued", "cooking", "completed", "unloading"].includes(
-                            operation.status,
-                          ) &&
-                          !operation.transfer_completed_at,
-                      )
-                      .map((operation: any) => ({
-                        variety: operation.source_variety || operationMetadata(operation).variety,
-                        process: operation.source_process || operationMetadata(operation).process,
-                        batchId: operation.id,
-                      }))
+                  ? machineLots(id)
                   : lotsFromInventory(siloEntries(String(id))),
             };
           }),
@@ -2586,7 +2549,7 @@ export function CookerWorkflow({
           <div className={`flex items-start justify-between border-b ${border} pb-3`}>
             <div>
               <div className="text-lg font-semibold">
-                {w("COOKING BATCH")} {entryBatch?.batch_number ?? "—"}
+                {w("COOKING BATCH")} {loadBatchNumber(entryOperation, entryBatch) ?? "—"}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {entryCooker?.name || w("Cooker")} ·{" "}
@@ -2629,7 +2592,7 @@ export function CookerWorkflow({
               </Badge>
               <div className="font-medium">{entryCooker?.name || w("Cooker")}</div>
               <div className="font-medium">
-                {w("COOKING BATCH")} {entryBatch?.batch_number ?? "—"}
+                {w("COOKING BATCH")} {loadBatchNumber(entryOperation, entryBatch) ?? "—"}
               </div>
               <div className="text-muted-foreground">{ton(entry.unload_quantity)}</div>
             </div>
@@ -2727,7 +2690,7 @@ export function CookerWorkflow({
                 onClick={() =>
                   setAnalysisBatch({
                     id: entryBatch?.id,
-                    batchNumber: entryBatch?.batch_number,
+                    batchNumber: loadBatchNumber(entryOperation, entryBatch),
                     batchType: "cooked",
                     beforeOnly: false,
                   })
@@ -3821,7 +3784,10 @@ export function CookerWorkflow({
                                               }
                                             : {
                                                 id: analysisBatch.id,
-                                                batchNumber: analysisBatch.batch_number,
+                                                batchNumber: loadBatchNumber(
+                                                  operation,
+                                                  analysisBatch,
+                                                ),
                                                 batchType:
                                                   operation.status === "cooking"
                                                     ? "plant"
@@ -4130,7 +4096,14 @@ export function CookerWorkflow({
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <div className="text-lg font-semibold">
-                                COOKED BATCH {entry.cooked_plant_batches?.batch_number || ""}
+                                {w("COOKED BATCH")}{" "}
+                                {loadBatchNumber(
+                                  operations.find(
+                                    (operation: any) =>
+                                      String(operation.id) === String(entry.cooker_operation_id),
+                                  ),
+                                  firstRelation(entry.cooked_plant_batches),
+                                ) ?? ""}
                               </div>
                               <div className="mt-1 text-xs text-muted-foreground">
                                 Transfer completed:{" "}
@@ -4338,7 +4311,7 @@ export function CookerWorkflow({
                                   }}
                                 >
                                   {cooker?.name || w("Cooker")} · CB-
-                                  {cookedBatch?.batch_number || "—"}
+                                  {loadBatchNumber(operation, cookedBatch) ?? "—"}
                                   <span>{ton(cookedBatch?.remaining_quantity)}</span>
                                 </Button>
                               );
@@ -4354,7 +4327,8 @@ export function CookerWorkflow({
                             <div className="rounded-2xl border border-border bg-white p-4">
                               <div className="font-semibold text-base">{unloadBatchType}</div>
                               <div className="text-sm text-muted-foreground">
-                                Batch {unloadBatch.batch_number || "—"} • {ton(unloadSourceTotal)}
+                                Batch {loadBatchNumber(unloadOperation, unloadBatch) ?? "—"} •{" "}
+                                {ton(unloadSourceTotal)}
                               </div>
                             </div>
                             <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm text-muted-foreground">
@@ -4435,9 +4409,10 @@ export function CookerWorkflow({
                                     onClick={() =>
                                       setAnalysisBatch({
                                         id: unloadCookedBatch?.id || unloadCookerPlantBatch?.id,
-                                        batchNumber:
-                                          unloadCookedBatch?.batch_number ||
-                                          unloadCookerPlantBatch?.batch_number,
+                                        batchNumber: loadBatchNumber(
+                                          unloadOperation,
+                                          unloadCookedBatch,
+                                        ),
                                         batchType: unloadCookedBatch ? "cooked" : "plant",
                                         beforeOnly:
                                           !unloadCookedBatch &&
@@ -4827,7 +4802,14 @@ export function CookerWorkflow({
                                       ? "Completed"
                                       : "Transfer Pending"}
                                     · CB-
-                                    {entry.cooked_plant_batches?.batch_number || "—"}
+                                    {loadBatchNumber(
+                                      operations.find(
+                                        (operation: any) =>
+                                          String(operation.id) ===
+                                          String(entry.cooker_operation_id),
+                                      ),
+                                      firstRelation(entry.cooked_plant_batches),
+                                    ) ?? "—"}
                                   </span>
                                   <span>{ton(entry.unload_quantity)}</span>
                                 </div>

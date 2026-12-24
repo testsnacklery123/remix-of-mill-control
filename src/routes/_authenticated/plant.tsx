@@ -726,7 +726,7 @@ function PlantPage() {
     });
     Array.from(rowsByDryer.entries())
       .flatMap(([dryerId, rows]) =>
-        currentLoadRuns(
+        currentLoadRuns<any>(
           rows,
           (dryers ?? []).find((dryer: any) => String(dryer.id) === dryerId)?.loaded_at,
         ),
@@ -1693,13 +1693,15 @@ function PlantPage() {
     // Get active/running status
     const dryerRunHistory = useMemo(
       () =>
-        (dryerRuns ?? [])
-          .filter((run: any) => String(run.dryer_id) === String(dryer.id))
-          .sort(
-            (a: any, b: any) =>
-              new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
-          ),
-      [dryerRuns, dryer.id],
+        // Only the runs of the load the dryer holds now: a load that has not run yet shows none.
+        currentLoadRuns<any>(
+          (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
+          dryer.loaded_at,
+        ).sort(
+          (a: any, b: any) =>
+            new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
+        ),
+      [dryerRuns, dryer.id, dryer.loaded_at],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;
@@ -2540,13 +2542,15 @@ function PlantPage() {
     const batches = getAssignedPlantBatchesForDryer(dryer);
     const dryerRunHistory = useMemo(
       () =>
-        (dryerRuns ?? [])
-          .filter((run: any) => String(run.dryer_id) === String(dryer.id))
-          .sort(
-            (a: any, b: any) =>
-              new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
-          ),
-      [dryerRuns, dryer.id],
+        // Only the runs of the load the dryer holds now: a load that has not run yet shows none.
+        currentLoadRuns<any>(
+          (dryerRuns ?? []).filter((run: any) => String(run.dryer_id) === String(dryer.id)),
+          dryer.loaded_at,
+        ).sort(
+          (a: any, b: any) =>
+            new Date(b.started_at || 0).getTime() - new Date(a.started_at || 0).getTime(),
+        ),
+      [dryerRuns, dryer.id, dryer.loaded_at],
     );
     const activeRun = dryerRunHistory.find((run: any) => !run.ended_at) ?? null;
     const lastRun = dryerRunHistory.find((run: any) => run.ended_at) ?? null;

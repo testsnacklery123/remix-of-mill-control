@@ -213,6 +213,17 @@ describe("time spent on a step", () => {
       "Boiling time differs by 30s (none allowed)",
     ]);
   });
+  it("warns about a difference of one second when no difference is allowed", () => {
+    const cooked = (seconds: number): GrainLot[] => [
+      { variety: "BPT 5204", process: "steam rice", done: [{ step: "steam", seconds }] },
+    ];
+    const none = { ...NO_TIME_RULES, steam: { on: true, minutes: 0 } };
+    expect(findMismatches(cooked(12), cooked(11), none)).toEqual(["process_done"]);
+    expect(timeGapNotes(cooked(12), cooked(11), none)).toEqual([
+      "Cooking time differs by 1s (none allowed)",
+    ]);
+    expect(findMismatches(cooked(11), cooked(11), none)).toEqual([]);
+  });
   it("stays quiet when the difference is within the allowed minutes", () => {
     expect(findMismatches(inside, incoming, rules(false, true, 30))).toEqual([]);
     expect(findMismatches(inside, incoming, rules(true, true, 40))).toEqual([]);
