@@ -46,6 +46,7 @@ import { useTransferRules } from "@/lib/use-transfer-rules";
 import { ActiveTransferAdjustments } from "@/components/transfer-adjustments";
 import { flushTransferAdjustments } from "@/lib/transfer-adjustment-saves";
 import { useMismatchGuard } from "@/components/grain-mismatch-guard";
+import { dryerLots } from "@/lib/machine-lots";
 import { ton, sentenceCaseProcess } from "@/lib/format";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/language";
@@ -270,6 +271,20 @@ export function IssueToDryerPanel() {
           .select("id, drying_session_id, plant_batch_number, process, variety")
           .order("plant_batch_number")
       ).data ?? [],
+  });
+  // Batches a dryer is drying or still holds after drying, for the mismatch warning.
+  const { data: driedBatchesInDryers = [] } = useQuery({
+    queryKey: ["issue-dryer-dried-batches"],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("dried_plant_batches")
+          .select(
+            "id, dryer_id, total_quantity, unloaded_quantity, remaining_quantity, process, variety",
+          )
+          .gt("remaining_quantity", 0)
+      ).data ?? [],
+    refetchInterval: 5000,
   });
   const { data: analyses = [] } = useQuery({
     queryKey: ["issue-dryer-analysis"],
@@ -653,17 +668,24 @@ export function IssueToDryerPanel() {
         destinations: selectedDryers.map((selection) => ({
           id: selection.id,
           name: selection.name,
-          inside: events
-            .filter(
-              (event: any) =>
-                String(event.dryer_id) === String(selection.id) && event.status === "issued",
-            )
-            .map((event: any) => ({
-              variety: metadata(event).variety,
-              process: metadata(event).process,
-              batchId: event.plant_batch_id || null,
-              quantity: event.qty,
-            })),
+          // Everything the dryer holds: waiting loads, direct loads and a batch already dried.
+          inside: dryerLots({
+            dryerId: selection.id,
+            holdings: dryerHoldingEntries as any[],
+            plantBatches: plantBatches as any[],
+            driedBatches: driedBatchesInDryers as any[],
+            issued: events
+              .filter(
+                (event: any) =>
+                  String(event.dryer_id) === String(selection.id) && event.status === "issued",
+              )
+              .map((event: any) => ({
+                variety: metadata(event).variety,
+                process: metadata(event).process,
+                batchId: event.plant_batch_id || null,
+                quantity: event.qty,
+              })),
+          }),
         })),
       },
       async () => {

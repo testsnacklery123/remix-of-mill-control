@@ -1223,6 +1223,9 @@ function Page() {
     const result = new Map<string, { process: string; variety: string }>();
     for (const operation of cookerOperations as any[]) {
       const cookerId = String(operation.cooker_id ?? "");
+      // Only the batch still in the machine counts: one already unloaded says nothing about
+      // the load that arrived after it.
+      if (operation.status === "unloaded") continue;
       if (!cookerId || result.has(cookerId)) continue;
       const source = operation.cooker_operation_sources?.find(Boolean);
       const batch = Array.isArray(operation.paddy_batches)
@@ -1260,6 +1263,9 @@ function Page() {
     const result = new Map<string, string>();
     for (const operation of cookerOperations as any[]) {
       const cookerId = String(operation.cooker_id ?? "");
+      // Only the batch still in the machine counts: one already unloaded says nothing about
+      // the load that arrived after it.
+      if (operation.status === "unloaded") continue;
       if (!cookerId || result.has(cookerId)) continue;
       const runs = operation.cooker_runs ?? [];
       const drySeconds = (operation.cooker_operation_sources ?? [])
@@ -1441,6 +1447,9 @@ function Page() {
     const result = new Map<string, number>();
     for (const operation of cookerOperations as any[]) {
       const cookerId = String(operation.cooker_id ?? "");
+      // Only the batch still in the machine counts: one already unloaded says nothing about
+      // the load that arrived after it.
+      if (operation.status === "unloaded") continue;
       if (!cookerId || result.has(cookerId)) continue;
       const runtimeSeconds = (operation.cooker_runs ?? []).reduce((total: number, run: any) => {
         if (!run.started_at) return total;

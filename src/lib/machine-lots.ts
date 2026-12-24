@@ -3,7 +3,7 @@
 export type MachineLot = {
   variety?: unknown;
   process?: unknown;
-  batchId: string;
+  batchId: string | null;
   quantity?: unknown;
 };
 
@@ -53,4 +53,56 @@ export function machineLots(input: {
       };
     });
   return [...batches, ...waiting];
+}
+
+/**
+ * The grain inside one dryer: loads waiting to be dried, and the batch that is drying or has
+ * been dried and not fully unloaded. The dried batch carries its drying, so grain that was
+ * dried is never compared as fresh.
+ */
+export function dryerLots(input: {
+  dryerId: unknown;
+  /** Loads waiting in a dryer, open or still on their way in. */
+  holdings: readonly Row[];
+  plantBatches: readonly Row[];
+  driedBatches: readonly Row[];
+  /** Loads recorded only as an issue to the dryer, with their variety and process. */
+  issued: readonly MachineLot[];
+}): MachineLot[] {
+  const id = String(input.dryerId ?? "");
+  if (!id) return [];
+  const waiting = input.holdings
+    .filter(
+      (entry) =>
+        String(entry["dryer_id"]) === id &&
+        entry["plant_batch_id"] &&
+        (entry["status"] === "open" || entry["status"] === "pending"),
+    )
+    .map((entry) => {
+      const plantBatch = input.plantBatches.find(
+        (batch) => String(batch["id"]) === String(entry["plant_batch_id"]),
+      );
+      return {
+        variety: plantBatch?.["variety"],
+        process: plantBatch?.["process"],
+        batchId: String(entry["plant_batch_id"]),
+        quantity: entry["quantity"],
+      };
+    });
+  const dried = input.driedBatches
+    .filter((batch) => {
+      const left =
+        batch["remaining_quantity"] ??
+        Number(batch["total_quantity"] || 0) - Number(batch["unloaded_quantity"] || 0);
+      return String(batch["dryer_id"]) === id && Number(left) > 0.0001;
+    })
+    .map((batch) => ({
+      variety: batch["variety"],
+      process: batch["process"],
+      batchId: String(batch["id"]),
+      quantity: batch["remaining_quantity"],
+    }));
+  const known = new Set([...waiting, ...dried].map((lot) => lot.batchId));
+  const issued = input.issued.filter((lot) => !lot.batchId || !known.has(String(lot.batchId)));
+  return [...dried, ...waiting, ...issued];
 }

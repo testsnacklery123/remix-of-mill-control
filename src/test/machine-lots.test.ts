@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { machineLots } from "@/lib/machine-lots";
+import { dryerLots, machineLots } from "@/lib/machine-lots";
 
 const describeBatch = (operation: Record<string, any>) => ({
   variety: operation["source_variety"],
@@ -37,5 +37,30 @@ describe("what a cooker or boiler holds for the mismatch warning", () => {
   it("leaves out batches that have been unloaded and other machines", () => {
     expect(lots("cooker-2").map((lot) => lot.batchId)).toEqual(["op-9"]);
     expect(lots("cooker-3")).toEqual([]);
+  });
+});
+
+describe("what a dryer holds for the mismatch warning", () => {
+  const lots = (dryerId: string) =>
+    dryerLots({
+      dryerId,
+      holdings: [
+        { dryer_id: "dryer-1", plant_batch_id: "pb-2", quantity: 5, status: "open" },
+        { dryer_id: "dryer-1", plant_batch_id: "pb-1", quantity: 10, status: "closed" },
+      ],
+      plantBatches: [{ id: "pb-2", variety: "VAR-B", process: "raw rice" }],
+      driedBatches: [
+        { id: "db-1", dryer_id: "dryer-2", remaining_quantity: 10, variety: "VAR-A" },
+        { id: "db-0", dryer_id: "dryer-2", remaining_quantity: 0, variety: "VAR-C" },
+      ],
+      issued: dryerId === "dryer-1" ? [{ batchId: "pb-2", variety: "VAR-B" }] : [],
+    });
+
+  it("lists a direct load waiting in the dryer once, without loads that were started", () => {
+    expect(lots("dryer-1").map((lot) => lot.batchId)).toEqual(["pb-2"]);
+  });
+
+  it("lists a dried batch still in the dryer by its drying batch, so it is not fresh", () => {
+    expect(lots("dryer-2").map((lot) => lot.batchId)).toEqual(["db-1"]);
   });
 });
